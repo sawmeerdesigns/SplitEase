@@ -41,7 +41,9 @@ export default function RootLayout() {
           <Stack.Screen name="settle" options={{ title: 'Settle up' }} />
           <Stack.Screen name="group/new" options={{ title: 'New group' }} />
           <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
-          <Stack.Screen name="friend/new" options={{ title: 'Add friend' }} />
+          <Stack.Screen name="friend/new" options={{ title: 'Add person' }} />
+          <Stack.Screen name="payments" options={{ title: 'Payments' }} />
+          <Stack.Screen name="payment-qr" options={{ title: 'Payment QR' }} />
           <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
         </Stack.Protected>
         <Stack.Screen name="login" options={{ headerShown: false }} />

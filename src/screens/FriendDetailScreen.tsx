@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '../store';
@@ -6,10 +6,13 @@ import { friendBalances } from '../utils/balances';
 import { pairwiseDebts } from '../utils/debtSimplifier';
 import { formatMoney } from '../utils/currency';
 import { Text } from '../components/Text';
-import { CategoryTile, Icon } from '../components/icons';
-import { Avatar, Button, Card, DateStamp, Empty, LedgerLine } from '../components/ui';
+import { CategoryTile } from '../components/icons';
+import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '../components/ui';
+import { SettlementCard } from '../components/SettlementCard';
+import { distinguishing } from '../utils/people';
+import { findProfileByEmail, linkGuestRemote } from '../services/sync';
 import { sendReminder } from './FriendsScreen';
-import type { Expense, Settlement } from '../types';
+import type { Expense, Settlement, User } from '../types';
 
 type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
 
@@ -47,7 +50,7 @@ export default function FriendDetailScreen() {
           <Avatar user={friend} size={64} />
           <View className="ml-4 flex-1">
             <Text className="text-[22px] font-semibold tracking-tight text-ink">{friend.name}</Text>
-            <Text className="mt-0.5 text-[13px] text-muted">{friend.email}</Text>
+            <Text className="mt-0.5 text-[13px] text-muted">{distinguishing(friend, me)}</Text>
           </View>
         </View>
         <View className="mt-5 rounded-2xl border border-line bg-surface p-5">
@@ -73,8 +76,13 @@ export default function FriendDetailScreen() {
             {bal.total > 0 && <View className="flex-1"><Button variant="secondary" title="Remind" onPress={() => sendReminder(friend, bal.total, defaultCurrency, logReminder)} /></View>}
             <View className="flex-1"><Button variant={bal.lines.length ? 'secondary' : 'primary'} icon="add" title="Expense" onPress={() => router.push({ pathname: '/expense/add', params: { friendId: friend.id } })} /></View>
           </View>
+          {!friend.guest && (
+            <View className="mt-2"><Button small variant="ghost" icon="qr-code" title={`View ${first}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: friend.id } })} /></View>
+          )}
         </View>
       </View>
+
+      {friend.guest?.createdBy === me && <LinkGuest guest={friend} />}
 
       <View className="px-4 pt-2">
         {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}
@@ -109,15 +117,7 @@ export default function FriendDetailScreen() {
                   </View>
                 </Card>
               ) : (
-                <View className="mb-2 flex-row items-center rounded-2xl border border-line p-3">
-                  <DateStamp d={d} />
-                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-owed/10"><Icon name="cash" color="#22c55e" /></View>
-                  <View className="ml-3 flex-1">
-                    <Text className="text-[15px] font-medium text-ink">{it.s.fromId === me ? `You paid ${first}` : `${first} paid you`}</Text>
-                    <Text className="mt-0.5 text-xs text-muted">{it.s.method} · {groupName(it.s.groupId)}</Text>
-                  </View>
-                  <Text className="text-sm font-semibold text-ink">{formatMoney(it.s.amount, it.s.currency)}</Text>
-                </View>
+                <SettlementCard s={it.s} />
               )}
             </Fragment>
           );
@@ -127,3 +127,46 @@ export default function FriendDetailScreen() {
   );
 }
 
+/** Guest -> account: look the account up, show exactly who it is, then move everything after an explicit OK. */
+function LinkGuest({ guest }: { guest: User }) {
+  const { session, users, linkGuest } = useStore();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const link = async () => {
+    setError('');
+    const e = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(e)) return setError('Enter their account email');
+    setBusy(true);
+    try {
+      const target = session?.mode === 'cloud' ? await findProfileByEmail(e) : users.find((u) => !u.guest && u.email.toLowerCase() === e) ?? null;
+      if (!target) return setError(session?.mode === 'cloud' ? 'No SplitEase account uses that email' : 'No one in this demo workspace uses that email');
+      const ok = await confirm(
+        `Link ${guest.name} to ${target.name}?`,
+        `Every expense, group and payment of guest “${guest.name}” moves to ${target.name} (${target.email}). Balances stay the same. This can’t be undone.`,
+      );
+      if (!ok) return;
+      if (session?.mode === 'cloud') await linkGuestRemote(guest.id, target.id);
+      else linkGuest(guest.id, target.id);
+      notify('Linked', `${guest.name}’s history now belongs to ${target.name}.`);
+      router.replace(`/friend/${target.id}`);
+    } catch (err: any) {
+      setError(err?.message ?? 'Linking failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="px-4">
+      <Disclosure title="Link to a SplitEase account" summary={`When ${guest.name.split(' ')[0]} signs up, move their history to the account`}>
+        <View className="mt-3">
+          <Field label="Their account email" value={email} onChangeText={setEmail} placeholder="name@example.com" autoCapitalize="none" keyboardType="email-address" />
+          {!!error && <Banner ok={false} text={error} />}
+          <Button variant="secondary" icon="link" title="Find and link" pending={busy && 'Linking…'} onPress={link} />
+        </View>
+      </Disclosure>
+    </View>
+  );
+}

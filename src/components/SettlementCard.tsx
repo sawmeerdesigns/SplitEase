@@ -1,0 +1,81 @@
+import { View } from 'react-native';
+import { useStore, useMe } from '../store';
+import { canRespond, statusOf } from '../utils/settlements';
+import { formatMoney } from '../utils/currency';
+import { Text } from './Text';
+import { Icon } from './icons';
+import { Avatar, Button, confirm, notify } from './ui';
+import type { Settlement, SettlementStatus } from '../types';
+
+const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; bg: string; fg: string }> = {
+  pending: { label: 'Pending', icon: 'time', color: '#0099ff', bg: 'bg-brand/10', fg: 'text-brand' },
+  confirmed: { label: 'Confirmed', icon: 'checkmark-circle', color: '#22c55e', bg: 'bg-owed/10', fg: 'text-owed' },
+  rejected: { label: 'Rejected', icon: 'close-circle', color: '#ff5577', bg: 'bg-owe/10', fg: 'text-owe' },
+};
+
+export function StatusChip({ status }: { status: SettlementStatus }) {
+  const c = CHIP[status];
+  return (
+    <View className={`flex-row items-center self-start rounded-full px-2 py-0.5 ${c.bg}`}>
+      <Icon name={c.icon} size={12} color={c.color} />
+      <Text className={`ml-1 text-[11px] font-medium ${c.fg}`}>{c.label}</Text>
+    </View>
+  );
+}
+
+/** One payment: who paid whom, amount, currency, date, status and note; Confirm / Reject for its recipient. */
+export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGroup?: boolean }) {
+  const me = useMe();
+  const users = useStore((x) => x.users);
+  const groups = useStore((x) => x.groups);
+  const respondSettlement = useStore((x) => x.respondSettlement);
+  const user = (id: string) => users.find((u) => u.id === id);
+  const nm = (id: string, start: boolean) => (id === me ? (start ? 'You' : 'you') : user(id)?.name ?? 'Someone');
+  const status = statusOf(s);
+  const when = new Date(s.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const where = s.groupId ? groups.find((g) => g.id === s.groupId)?.name ?? 'Group' : 'Non-group';
+
+  const answer = async (accept: boolean) => {
+    const money = formatMoney(s.amount, s.currency);
+    const ok = await confirm(accept ? 'Confirm payment?' : 'Reject payment?', accept
+      ? `Confirm you received ${money} from ${nm(s.fromId, true)}. Balances update once confirmed.`
+      : `Say you did not receive ${money} from ${nm(s.fromId, true)}. Their balance stays as it is.`);
+    if (!ok) return;
+    try {
+      respondSettlement(s.id, accept);
+    } catch (e: any) {
+      notify('Couldn’t update the payment', e?.message ?? String(e));
+    }
+  };
+
+  return (
+    <View className="mb-2 rounded-2xl border border-line p-3">
+      <View className="flex-row items-center">
+        <Avatar user={user(s.fromId)} size={28} />
+        <View className="mx-1"><Icon name="arrow-forward" size={12} /></View>
+        <Avatar user={user(s.toId)} size={28} />
+        <View className="ml-3 flex-1">
+          <Text className="text-[15px] font-medium text-ink" numberOfLines={2}>
+            {nm(s.fromId, true)} {status === 'pending' ? (s.fromId === me ? 'say you paid' : 'says they paid') : 'paid'} {nm(s.toId, false)}
+          </Text>
+          <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{when} · {s.method}{showGroup ? ` · ${where}` : ''}</Text>
+        </View>
+        <View className="ml-2 items-end">
+          <Text className="text-sm font-semibold text-ink">{formatMoney(s.amount, s.currency)}</Text>
+          <Text className="text-[11px] text-muted">{s.currency}</Text>
+        </View>
+      </View>
+      <View className="ml-[76px] mt-2">
+        <StatusChip status={status} />
+        {!!s.note && <Text className="mt-1.5 text-[13px] text-muted">“{s.note}”</Text>}
+        {status === 'pending' && s.toId !== me && <Text className="mt-1.5 text-xs text-muted">Waiting for {nm(s.toId, true)} to confirm. It doesn’t change balances until then.</Text>}
+      </View>
+      {canRespond(me, s) && (
+        <View className="mt-3 flex-row gap-2">
+          <View className="flex-1"><Button small title="Confirm received" onPress={() => answer(true)} /></View>
+          <View className="flex-1"><Button small variant="danger" title="Reject" onPress={() => answer(false)} /></View>
+        </View>
+      )}
+    </View>
+  );
+}

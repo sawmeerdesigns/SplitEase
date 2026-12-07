@@ -1,4 +1,5 @@
-import type { Activity, Currency, Expense, Group, Recurrence, Settlement, SplitInput, SplitMode, User, Category } from '../types';
+import type { Activity, AppNotification, Currency, Expense, Group, PaymentProfile, Recurrence, Settlement, SplitInput, SplitMode, User, Category } from '../types';
+import { DEMO_QR_DATA_URI } from './demoQr';
 import { allocate, calculateSplit } from '../utils/splitCalculator';
 import { detectCategory } from '../utils/categories';
 import { formatMoney, fxRate } from '../utils/currency';
@@ -18,6 +19,12 @@ export function buildDemoWorkspace() {
     { id: 'demo-emma', name: 'Emma Wilson', email: 'emma@splitease.demo', color: '#0891B2' },
   ];
   const [me, priya, rohan, sita, bikash, emma] = users.map((u) => u.id);
+  // Demo guests (people without an account). One shares Priya's first name, to show how pickers tell them apart.
+  const hari = 'demo-guest-hari', priyaGuest = 'demo-guest-priya';
+  users.push(
+    { id: hari, name: 'Hari Thapa', email: '', color: '#4F46E5', guest: { createdBy: me, note: 'Sita’s cousin, no app (demo guest)' } },
+    { id: priyaGuest, name: 'Priya', email: '', color: '#DB2777', guest: { createdBy: me, note: 'Yoga class friend (demo guest)' } },
+  );
 
   const group = (name: string, emoji: string, color: string, memberIds: string[], currency: Currency, days: number, simplifyDebts = true): Group =>
     ({ id: uid(), name, emoji, color, memberIds, currency, simplifyDebts, createdAt: ago(days) });
@@ -26,6 +33,7 @@ export function buildDemoWorkspace() {
   const flat = group('Flat 4B', 'home', '#8B5CF6', [me, bikash, sita], 'NPR', 120, false);
   const goa = group('Goa Weekend', 'umbrella', '#F59E0B', [me, rohan, priya], 'INR', 25);
   const lunch = group('Office Lunch Club', 'restaurant', '#10B981', [me, bikash, priya], 'NPR', 60);
+  const trek = group('Mustang Trek (with guests)', 'compass', '#F43F5E', [me, sita, hari, priyaGuest], 'NPR', 18);
 
   const expenses: Expense[] = [];
   const add = (o: {
@@ -52,7 +60,7 @@ export function buildDemoWorkspace() {
       amount, currency, originalAmount: Math.round(o.amt * 100), originalCurrency: origCur, exchangeRate: rate,
       payers, splits, splitMode: mode, splitInputs: inputs, date: ago(o.days), notes: o.notes ?? '', receiptUri: null,
       recurring: o.recurring ?? 'none', lastRecurredAt: o.recurring && o.recurring !== 'none' ? ago(o.days) : undefined,
-      comments: [], createdBy: o.payers[0][0],
+      comments: [], createdBy: users.find((u) => u.id === o.payers[0][0])?.guest ? me : o.payers[0][0], // guests can't add expenses
     });
   };
 
@@ -78,14 +86,41 @@ export function buildDemoWorkspace() {
   // Office lunch — fully settled
   add({ g: lunch, desc: 'Momo Friday', amt: 1500, payers: [[me, 1]], days: 14 });
 
+  // Mustang Trek — guests pay and owe like anyone else
+  add({ g: trek, desc: 'Jeep Jomsom to Muktinath', amt: 12000, payers: [[hari, 1]], days: 16 });
+  add({ g: trek, desc: 'Trekking permits', amt: 8000, payers: [[me, 1]], days: 17 });
+  add({ g: trek, desc: 'Apple pie at Marpha', amt: 1400, payers: [[priyaGuest, 1]], days: 15 });
+
   // Non-group 1-on-1
   add({ g: null, desc: 'Coffee & cake', amt: 24, cur: 'USD', payers: [[emma, 1]], inputs: [[me, 0], [emma, 0]], days: 6 });
   add({ g: null, desc: 'Movie night', amt: 1200, payers: [[me, 1]], inputs: [[me, 0], [bikash, 0]], days: 3 });
 
+  const done = (days: number) => ({ date: ago(days), status: 'confirmed' as const, confirmedAt: ago(days) });
   const settlements: Settlement[] = [
-    { id: uid(), groupId: lunch.id, fromId: bikash, toId: me, amount: 50000, currency: 'NPR', method: 'Digital Wallet', date: ago(10) },
-    { id: uid(), groupId: lunch.id, fromId: priya, toId: me, amount: 50000, currency: 'NPR', method: 'Cash', date: ago(9) },
-    { id: uid(), groupId: trip.id, fromId: sita, toId: me, amount: 300000, currency: 'NPR', method: 'Bank Transfer', date: ago(15) },
+    { id: uid(), groupId: lunch.id, fromId: bikash, toId: me, amount: 50000, currency: 'NPR', method: 'Digital Wallet', createdBy: me, ...done(10) },
+    { id: uid(), groupId: lunch.id, fromId: priya, toId: me, amount: 50000, currency: 'NPR', method: 'Cash', createdBy: me, ...done(9) },
+    { id: uid(), groupId: trip.id, fromId: sita, toId: me, amount: 300000, currency: 'NPR', method: 'Bank Transfer', createdBy: sita, ...done(15) },
+    // A guest can't confirm, so whoever records a payment with a guest records it as confirmed.
+    { id: uid(), groupId: trek.id, fromId: me, toId: hari, amount: 200000, currency: 'NPR', method: 'Cash', createdBy: me, note: 'Cash at Jomsom airport', ...done(14) },
+  ];
+  // Waiting for YOU to confirm (tap Confirm / Reject in Activity → Payments).
+  const incoming: Settlement = {
+    id: uid(), groupId: trip.id, fromId: rohan, toId: me, amount: 150000, currency: 'NPR', method: 'Digital Wallet', date: ago(1),
+    status: 'pending', createdBy: rohan, note: 'eSewa ref DEMO-88213',
+  };
+  // Waiting for Bikash: in the demo nobody else is online, so it stays pending.
+  const outgoing: Settlement = {
+    id: uid(), groupId: flat.id, fromId: me, toId: bikash, amount: 200000, currency: 'NPR', method: 'Bank Transfer', date: ago(2),
+    status: 'pending', createdBy: me, note: 'Rent share, NIC Asia transfer',
+  };
+  settlements.push(incoming, outgoing);
+  const notifications: AppNotification[] = [{
+    id: uid(), type: 'settlement_reported', title: 'Payment to confirm', at: incoming.date, settlementId: incoming.id, groupId: trip.id,
+    message: 'Rohan Mehta says they paid you 1,500.00 NPR. Confirm it once you have received it. (demo)',
+  }];
+  const paymentProfiles: PaymentProfile[] = [
+    { userId: priya, providerName: 'eSewa (demo)', accountDisplayName: 'Priya Gurung · 98XXXXXXXX', qrUri: DEMO_QR_DATA_URI, demo: true },
+    { userId: rohan, providerName: 'Khalti (demo)', accountDisplayName: 'Rohan Mehta', qrUri: null, demo: true },
   ];
 
   expenses.find((e) => e.description.startsWith('Dinner'))!.comments.push(
@@ -94,18 +129,18 @@ export function buildDemoWorkspace() {
   );
 
   const name = (id: string) => `@{${id}}`; // rendered per viewer by the Activity screen
-  const groupName = (id: string | null) => [trip, flat, goa, lunch].find((g) => g.id === id)?.name;
+  const groupName = (id: string | null) => [trip, flat, goa, lunch, trek].find((g) => g.id === id)?.name;
   const activity: Activity[] = [
-    ...[trip, flat, goa, lunch].map((g) => ({ id: uid(), type: 'group_created' as const, text: `@{${me}} created the group "${g.name}"`, at: g.createdAt, userId: me, groupId: g.id })),
+    ...[trip, flat, goa, lunch, trek].map((g) => ({ id: uid(), type: 'group_created' as const, text: `@{${me}} created the group "${g.name}"`, at: g.createdAt, userId: me, groupId: g.id })),
     ...expenses.map((e) => ({
       id: uid(), type: 'expense_created' as const, at: e.date, userId: e.createdBy, groupId: e.groupId, expenseId: e.id, category: e.category,
       text: `${name(e.createdBy)} added "${e.description}"${e.groupId ? ` in ${groupName(e.groupId)}` : ''}`,
     })),
     ...settlements.map((s) => ({
-      id: uid(), type: 'settlement' as const, at: s.date, userId: s.fromId, groupId: s.groupId,
-      text: `${name(s.fromId)} paid ${name(s.toId)} ${formatMoney(s.amount, s.currency)} via ${s.method}`,
+      id: uid(), type: 'settlement' as const, at: s.date, userId: s.createdBy!, groupId: s.groupId,
+      text: `${name(s.fromId)} ${s.status === 'pending' ? 'reported paying' : 'paid'} ${name(s.toId)} ${formatMoney(s.amount, s.currency)} via ${s.method}`,
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  return { users, groups: [trip, flat, goa, lunch], expenses, settlements, activity, meId: me };
+  return { users, groups: [trip, trek, flat, goa, lunch], expenses, settlements, activity, notifications, paymentProfiles, meId: me };
 }

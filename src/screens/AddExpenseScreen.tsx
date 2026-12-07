@@ -11,6 +11,8 @@ import { Text } from '../components/Text';
 import { CategoryTile, Icon, groupIcon } from '../components/icons';
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '../components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '../types';
+import { labelFor } from '../utils/people';
+import { AddPersonByName } from '../components/AddPersonByName';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
@@ -77,7 +79,13 @@ export default function AddExpenseScreen() {
   const total = parseMoney(amountText); // in `currency`
   const rate = currency === baseCurrency ? 1 : Number(rateText) || 0;
   const baseTotal = convertAmount(total, rate);
-  const name = (id: string) => (id === me ? 'You' : users.find((u) => u.id === id)?.name.split(' ')[0] ?? '?');
+  const firstOf = (id: string) => users.find((u) => u.id === id)?.name.trim().split(' ')[0] ?? '?';
+  const name = (id: string) => {
+    if (id === me) return 'You';
+    const u = users.find((x) => x.id === id);
+    // Two people here share a first name: show what tells them apart.
+    return u && people.some((p) => p !== id && p !== me && firstOf(p).toLowerCase() === firstOf(id).toLowerCase()) ? labelFor(u, users, me) : firstOf(id);
+  };
 
   const inputs: SplitInput[] = people.map((id) => {
     const t = valueText[id] ?? '';
@@ -204,9 +212,14 @@ export default function AddExpenseScreen() {
           <View className="mt-2 flex-row flex-wrap gap-y-2">
             {users.filter((u) => u.id !== me).map((u) => {
               const on = friendIds.includes(u.id);
-              return <Pill key={u.id} label={u.name} active={on} onPress={() => setFriendIds(on ? friendIds.filter((x) => x !== u.id) : [...friendIds, u.id])} />;
+              return <Pill key={u.id} label={labelFor(u, users, me)} active={on} onPress={() => setFriendIds(on ? friendIds.filter((x) => x !== u.id) : [...friendIds, u.id])} />;
             })}
           </View>
+        )}
+        {!groupId && !editing && (
+          <Disclosure title="Someone not listed?" summary="Add a guest by name, no account needed">
+            <AddPersonByName showNote={false} cta="Add to this expense" exclude={friendIds} onPick={(id) => setFriendIds((f) => (f.includes(id) ? f : [...f, id]))} />
+          </Disclosure>
         )}
 
         {/* 2. What and how much: description and amount sit together as one group */}

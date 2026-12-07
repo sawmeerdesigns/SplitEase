@@ -1,0 +1,34 @@
+/// <reference types="node" />
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { linkGuestLocally } from './guestLink.ts';
+import type { Expense, Settlement } from '../types/index.ts';
+
+const exp = (id: string, payers: [string, number][], splits: [string, number][]): Expense => ({
+  id, groupId: 'g', description: id, category: 'general', amount: 900, currency: 'NPR', originalAmount: 900, originalCurrency: 'NPR', exchangeRate: 1,
+  payers: payers.map(([userId, amount]) => ({ userId, amount })), splits: splits.map(([userId, amount]) => ({ userId, amount })),
+  splitMode: 'exact', splitInputs: splits.map(([userId, value]) => ({ userId, value, included: true })), date: '', notes: '', receiptUri: null,
+  recurring: 'none', comments: [], createdBy: 'me',
+});
+const st = (id: string, fromId: string, toId: string): Settlement => ({ id, groupId: 'g', fromId, toId, amount: 100, currency: 'NPR', method: 'Cash', date: '', status: 'confirmed' });
+
+test('linking moves every reference, merges shares exactly, drops self-payments', () => {
+  const d = {
+    groups: [{ id: 'g', memberIds: ['me', 'guest', 'acct'] }, { id: 'h', memberIds: ['me'] }],
+    expenses: [exp('e1', [['guest', 900]], [['me', 300], ['guest', 300], ['acct', 300]]), exp('e2', [['me', 900]], [['me', 900]])],
+    settlements: [st('s1', 'guest', 'acct'), st('s2', 'guest', 'me'), st('s3', 'me', 'acct')],
+    activity: [{ id: 'a', text: '@{me} added "x" for @{guest} and @{guest}' }],
+  };
+  const r = linkGuestLocally(d, 'guest', 'acct');
+  assert.deepEqual(r.groups[0].memberIds, ['me', 'acct']);
+  assert.equal(r.groups[1], d.groups[1]);
+  const e1 = r.expenses[0];
+  assert.deepEqual(e1.payers, [{ userId: 'acct', amount: 900 }]);
+  assert.deepEqual(e1.splits, [{ userId: 'me', amount: 300 }, { userId: 'acct', amount: 600 }]);
+  assert.equal(e1.splits.reduce((a, s) => a + s.amount, 0), e1.amount);
+  assert.deepEqual(e1.splitInputs.map((x) => x.userId), ['me', 'acct']);
+  assert.equal(r.expenses[1], d.expenses[1]);
+  assert.deepEqual(r.settlements.map((s) => [s.id, s.fromId, s.toId]), [['s2', 'acct', 'me'], ['s3', 'me', 'acct']]);
+  assert.equal(r.activity[0].text, '@{me} added "x" for @{acct} and @{acct}');
+  assert.deepEqual(r.changed.sort(), ['e1', 'g']);
+});

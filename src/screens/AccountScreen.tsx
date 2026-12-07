@@ -9,6 +9,7 @@ import { signOut, syncNow } from '../services/sync';
 import { Text } from '../components/Text';
 import { Avatar, Button, Card, Pill, SectionTitle, Segmented, confirm, notify, relDate } from '../components/ui';
 import { BarChart, RankList } from '../components/Charts';
+import { PaymentQrEditor } from '../components/PaymentQrEditor';
 import type { Category } from '../types';
 
 const monthKey = (d: Date) => d.getFullYear() * 12 + d.getMonth(); // local time, not UTC
@@ -61,8 +62,8 @@ export default function AccountScreen() {
     exportFile('splitease-expenses.csv', 'text/csv', rows.map((r) => r.map(csvCell).join(',')).join('\n'));
   };
   const exportJson = () => {
-    const { users, groups, expenses, settlements, activity } = s;
-    exportFile('splitease-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity }, null, 2));
+    const { users, groups, expenses, settlements, activity, notifications } = s;
+    exportFile('splitease-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity, notifications }, null, 2));
   };
 
   const doSync = async () => {
@@ -103,6 +104,9 @@ export default function AccountScreen() {
           </View>
         </View>
       </Card>
+
+      <SectionTitle>Your payment QR</SectionTitle>
+      <PaymentQrEditor />
 
       <SectionTitle>Default currency</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>

@@ -7,7 +7,11 @@ export type SplitMode = 'equal' | 'exact' | 'percent' | 'shares' | 'adjust';
 export type Recurrence = 'none' | 'weekly' | 'monthly';
 export type PaymentMethod = 'Cash' | 'Bank Transfer' | 'Digital Wallet';
 
-export interface User { id: string; name: string; email: string; color: string }
+/** Present only on guests: people without an account. Their id is a permanent uuid (guest_profiles.id). */
+export interface GuestInfo { createdBy: string; note: string }
+
+/** A registered person or a guest. Guests share the id space, so balances/splits treat both alike. */
+export interface User { id: string; name: string; email: string; color: string; guest?: GuestInfo }
 
 export interface Group {
   id: string;
@@ -53,15 +57,45 @@ export interface Expense {
   deletedAt?: string; // soft delete so the audit log and sync keep a tombstone
 }
 
+/** pending until the recipient confirms. Only confirmed settlements count towards balances. */
+export type SettlementStatus = 'pending' | 'confirmed' | 'rejected';
+
 export interface Settlement {
   id: string;
   groupId: string | null;
-  fromId: string; // payer (debtor)
-  toId: string; // receiver (creditor)
+  fromId: string; // payer (debtor): profile or guest id
+  toId: string; // receiver (creditor): profile or guest id
   amount: number;
   currency: Currency;
   method: PaymentMethod;
   date: string;
+  /** Missing on rows saved before confirmation existed: those were final, i.e. confirmed. */
+  status?: SettlementStatus;
+  note?: string;
+  createdBy?: string;
+  confirmedAt?: string;
+  rejectedAt?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string; // settlement_reported | settlement_confirmed | settlement_rejected
+  title: string;
+  message: string;
+  at: string;
+  readAt?: string;
+  settlementId?: string;
+  groupId?: string | null;
+}
+
+/** QR / account details someone shows so others can pay them. Never a payment gateway. */
+export interface PaymentProfile {
+  userId: string;
+  providerName: string; // eSewa, Khalti, bank name…
+  accountDisplayName: string;
+  /** local file/data URI, or "storage:<path>" in the private payment-qr bucket; null = no QR uploaded */
+  qrUri: string | null;
+  demo?: boolean;
 }
 
 export type ActivityType =

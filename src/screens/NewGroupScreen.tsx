@@ -6,6 +6,8 @@ import { CURRENCIES } from '../utils/currency';
 import { Text } from '../components/Text';
 import { GROUP_ICONS, Icon } from '../components/icons';
 import { Banner, Button, Field, Pill, SectionTitle } from '../components/ui';
+import { AddPersonByName } from '../components/AddPersonByName';
+import { labelFor } from '../utils/people';
 import type { Currency } from '../types';
 
 
@@ -50,9 +52,11 @@ export default function NewGroupScreen() {
         <Pill label="You" active onPress={() => {}} />
         {users.filter((u) => u.id !== me).map((u) => {
           const on = members.includes(u.id);
-          return <Pill key={u.id} label={u.name} active={on} onPress={() => setMembers(on ? members.filter((m) => m !== u.id) : [...members, u.id])} />;
+          return <Pill key={u.id} label={labelFor(u, users, me)} active={on} onPress={() => setMembers(on ? members.filter((m) => m !== u.id) : [...members, u.id])} />;
         })}
       </View>
+      <SectionTitle>Add someone by name</SectionTitle>
+      <AddPersonByName cta="Add to group" exclude={members} onPick={(id) => setMembers((m) => (m.includes(id) ? m : [...m, id]))} />
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-6"><Button title="Create group" onPress={create} /></View>
       <Text className="mt-3 text-center text-xs text-muted">Simplify debts is on by default, and you can change it any time</Text>

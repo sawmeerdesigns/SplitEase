@@ -1,0 +1,116 @@
+import { useEffect, useState } from 'react';
+import { Image, Platform, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useStore, useMe } from '../store';
+import { deletePaymentProfileRemote, qrImageUrl, savePaymentProfileRemote } from '../services/sync';
+import { Text } from './Text';
+import { Banner, Button, Card, Field, Pill, confirm, notify } from './ui';
+
+const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];
+
+/** Account → your payment QR: upload (gallery or camera), preview, replace, remove; provider + display name. */
+export function PaymentQrEditor() {
+  const me = useMe();
+  const cloud = useStore((s) => s.session?.mode === 'cloud');
+  const current = useStore((s) => s.paymentProfiles.find((p) => p.userId === me));
+  const setPaymentProfile = useStore((s) => s.setPaymentProfile);
+  const [provider, setProvider] = useState(current?.providerName ?? '');
+  const [display, setDisplay] = useState(current?.accountDisplayName ?? '');
+  const [picked, setPicked] = useState<string | null>(null); // new local image, not saved yet
+  const [removed, setRemoved] = useState(false);
+  const [resolved, setResolved] = useState<{ from: string; url: string } | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const shown = picked ?? (removed ? null : current?.qrUri ?? null);
+  const preview = resolved?.from === shown ? resolved.url : null;
+  useEffect(() => {
+    if (!shown) return;
+    let live = true;
+    qrImageUrl(shown).then((url) => live && setResolved({ from: shown, url }), () => live && setError('Couldn’t load your saved QR'));
+    return () => {
+      live = false;
+    };
+  }, [shown]);
+
+  const pick = async (camera: boolean) => {
+    setError('');
+    const web = Platform.OS === 'web';
+    if (camera && !web && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setError('Allow camera access in Settings to take a photo');
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, base64: web };
+    const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (r.canceled) return;
+    const a = r.assets[0];
+    setPicked(web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri);
+    setRemoved(false);
+  };
+
+  const save = async () => {
+    setError('');
+    const p = provider.trim(), d = display.trim();
+    if (!p) return setError('Choose or type a provider, e.g. eSewa');
+    if (p.length > 40 || d.length > 80) return setError('Provider up to 40 characters, name up to 80');
+    setBusy(true);
+    try {
+      if (cloud) await savePaymentProfileRemote(me, p, d, picked ?? (removed ? 'remove' : 'keep'));
+      else setPaymentProfile(me, { userId: me, providerName: p, accountDisplayName: d, qrUri: shown, demo: true });
+      setPicked(null);
+      setRemoved(false);
+      notify('Saved', shown ? 'People who owe you can now open your payment QR.' : 'Your payment details are saved.');
+    } catch (e: any) {
+      setError(e?.message ?? 'Saving failed. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteAll = async () => {
+    if (!(await confirm('Delete payment details?', 'Your QR and provider details will be removed.'))) return;
+    setBusy(true);
+    try {
+      if (cloud) await deletePaymentProfileRemote(me);
+      else setPaymentProfile(me, null);
+      setProvider('');
+      setDisplay('');
+      setPicked(null);
+      setRemoved(false);
+    } catch (e: any) {
+      setError(e?.message ?? 'Deleting failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <Text className="text-[13px] leading-[18px] text-muted">
+        Upload your eSewa, Khalti or bank QR so friends can pay you from their own app. Only people you share a group or expense with can see it. SplitEase never handles the money.
+      </Text>
+      <View className="mt-3 flex-row flex-wrap gap-y-2">
+        {PROVIDERS.map((p) => <Pill key={p} label={p} active={provider === p} onPress={() => setProvider(p)} />)}
+      </View>
+      <View className="mt-3">
+        <Field label="Provider" value={provider} onChangeText={setProvider} placeholder="eSewa, Khalti, bank name…" maxLength={40} />
+        <Field label="Name on the account (shown to payers)" value={display} onChangeText={setDisplay} placeholder="e.g. Aarav Shrestha · 98XXXXXXXX" maxLength={80} />
+      </View>
+      {shown ? (
+        <View className="items-center">
+          <View className="rounded-2xl bg-white p-2">
+            {preview ? <Image source={{ uri: preview }} style={{ width: 180, height: 180 }} resizeMode="contain" accessibilityLabel="Your payment QR" /> : <View style={{ width: 180, height: 180 }} />}
+          </View>
+          {picked && <Text className="mt-2 text-xs text-brand">New QR, not saved yet</Text>}
+        </View>
+      ) : (
+        <Text className="mb-1 text-sm text-muted">No QR uploaded</Text>
+      )}
+      <View className="mt-3 flex-row gap-2">
+        <View className="flex-1"><Button small variant="secondary" icon="image" title={shown ? 'Replace' : 'Gallery'} onPress={() => pick(false)} /></View>
+        <View className="flex-1"><Button small variant="secondary" icon="camera" title="Camera" onPress={() => pick(true)} /></View>
+        {shown && <View className="flex-1"><Button small variant="danger" icon="trash" title="Remove" onPress={() => { setPicked(null); setRemoved(true); }} /></View>}
+      </View>
+      {!!error && <Banner ok={false} text={error} />}
+      <View className="mt-3"><Button title="Save payment details" pending={busy && 'Saving…'} onPress={save} /></View>
+      {current && <View className="mt-2"><Button small variant="ghost" title="Delete payment details" onPress={deleteAll} /></View>}
+    </Card>
+  );
+}

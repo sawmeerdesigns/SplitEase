@@ -7,9 +7,10 @@ import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/currency';
 import { Text } from '../components/Text';
 import { CategoryTile, GroupTile, Icon } from '../components/icons';
-import { Avatar, AvatarStack, Button, Card, DateStamp, Empty, SectionTitle, Segmented, Toggle, relDate } from '../components/ui';
+import { Avatar, AvatarStack, Button, Card, DateStamp, Empty, SectionTitle, Segmented, Toggle } from '../components/ui';
 import { RankList } from '../components/Charts';
-import type { Category, Expense, Settlement } from '../types';
+import type { Category, Expense } from '../types';
+import { SettlementCard } from '../components/SettlementCard';
 
 type Tab = 'expenses' | 'balances' | 'charts';
 
@@ -24,7 +25,8 @@ export default function GroupDetailScreen() {
   const data = { expenses, settlements };
   const bal = groupBalances(data, g.id);
   const transfers = groupTransfers(data, g);
-  const { expenses: gx, settlements: gs } = groupData(data, g.id);
+  const { expenses: gx } = groupData(data, g.id);
+  const gs = settlements.filter((s) => s.groupId === g.id); // feed shows pending and rejected too, with their status
   const user = (uid: string) => users.find((u) => u.id === uid);
   const first = (uid: string) => (uid === me ? 'You' : user(uid)?.name.split(' ')[0] ?? '?');
   const money = (v: number) => formatMoney(v, g.currency);
@@ -81,6 +83,7 @@ export default function GroupDetailScreen() {
               <View key={m} className="w-36 items-center rounded-2xl border border-line bg-surface px-3 py-4">
                 <Avatar user={user(m)} size={40} />
                 <Text className="mt-2 text-sm font-medium text-ink" numberOfLines={1}>{first(m)}</Text>
+                {user(m)?.guest && <Text className="text-[11px] text-muted">guest</Text>}
                 <Text className="mt-1 text-xs text-muted">{v === 0 ? 'settled' : v > 0 ? 'gets back' : 'owes'}</Text>
                 {v !== 0 && <Text className={`text-[13px] font-semibold ${v > 0 ? 'text-owed' : 'text-owe'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{money(Math.abs(v))}</Text>}
               </View>
@@ -96,7 +99,7 @@ export default function GroupDetailScreen() {
               {feed.length === 0 && (
                 <Empty icon="receipt" title="Expenses in this group will show here" body="Each one updates everyone’s balance straight away" action={{ label: 'Add the first expense', onPress: addExpense }} />
               )}
-              {feed.map((f) => (f.kind === 'e' ? <ExpenseRow key={f.e.id} e={f.e} me={me} first={first} /> : <SettlementRow key={f.s.id} s={f.s} first={first} money={money} />))}
+              {feed.map((f) => (f.kind === 'e' ? <ExpenseRow key={f.e.id} e={f.e} me={me} first={first} /> : <SettlementCard key={f.s.id} s={f.s} showGroup={false} />))}
             </View>
           )}
 
@@ -170,19 +173,5 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
         {net !== 0 && <Text className={`text-sm font-semibold ${net > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(net), e.currency)}</Text>}
       </View>
     </Card>
-  );
-}
-
-function SettlementRow({ s, first, money }: { s: Settlement; first: (id: string) => string; money: (v: number) => string }) {
-  return (
-    <View className="mb-2 flex-row items-center rounded-2xl border border-line p-3">
-      <DateStamp d={new Date(s.date)} />
-      <View className="h-10 w-10 items-center justify-center rounded-xl bg-owed/10"><Icon name="cash" color="#22c55e" /></View>
-      <View className="ml-3 flex-1">
-        <Text className="text-[15px] font-medium text-ink">{first(s.fromId)} paid {first(s.toId) === 'You' ? 'you' : first(s.toId)}</Text>
-        <Text className="mt-0.5 text-xs text-muted">{s.method} · {relDate(s.date)}</Text>
-      </View>
-      <Text className="text-sm font-semibold text-ink">{money(s.amount)}</Text>
-    </View>
   );
 }

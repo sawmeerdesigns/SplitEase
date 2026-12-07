@@ -2,15 +2,17 @@ import type { Currency, Expense, Group, Settlement, Transfer } from '../types/in
 import { netBalances, pairwiseDebts, simplifyDebts } from './debtSimplifier.ts';
 import { fxRate } from './currency.ts';
 import { convertAmount } from './splitCalculator.ts';
+import { isConfirmed } from './settlements.ts';
 
 type Data = { expenses: Expense[]; settlements: Settlement[] };
 
 const live = (es: Expense[]) => es.filter((e) => !e.deletedAt);
 
+/** Live expenses and *confirmed* settlements: pending or rejected payments never move a balance. */
 export function groupData(d: Data, groupId: string | null) {
   return {
     expenses: live(d.expenses).filter((e) => e.groupId === groupId),
-    settlements: d.settlements.filter((s) => s.groupId === groupId),
+    settlements: d.settlements.filter((s) => s.groupId === groupId && isConfirmed(s)),
   };
 }
 

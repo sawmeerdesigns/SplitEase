@@ -1,15 +1,48 @@
 // RLS + save_expense regression suite: runs schema.sql in in-memory Postgres (PGlite) as 3 users.
-// Supabase specifics are stubbed: auth.uid() reads a session setting; storage policies are skipped.
+// Supabase specifics are stubbed: auth.uid() reads a session setting; storage.objects is a plain RLS table.
+// Also checks that schema.sql == every migration applied in order (same tables, constraints, policies, functions, grants).
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
-const db = new PGlite();
-let sql = fs.readFileSync(new URL('./schema.sql', import.meta.url),'utf8');
-sql = sql.replace(/create extension[^;]*;/,'').split('-- ---------- Receipts storage')[0];
-await db.exec(`create role authenticated nologin; create schema auth; create table auth.users(id uuid primary key, email text);
+const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').replace(/create extension[^;]*;/, '');
+const STUB = `create role authenticated nologin; create schema auth; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true),'')::uuid $$;
 create function auth.email() returns text language sql stable security definer as $$ select email from auth.users where id = auth.uid() $$;
-grant usage on schema auth to authenticated; grant usage on schema public to authenticated;`);
-await db.exec(sql);
+create schema storage; create table storage.buckets(id text primary key, name text, public boolean);
+create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid default auth.uid(), unique (bucket_id, name));
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
+create function storage.filename(name text) returns text language sql immutable as $$ select (string_to_array(name,'/'))[array_length(string_to_array(name,'/'),1)] $$;
+grant usage on schema auth, storage, public to authenticated; grant select, insert, update, delete on storage.objects to authenticated;`;
+const boot = async (files) => {
+  const pg = new PGlite();
+  await pg.exec(STUB);
+  for (const f of files) await pg.exec(read(f)).catch((e) => { console.log(`XXXX ${f}: ${e.message}`); process.exit(1); });
+  return pg;
+};
+const db = await boot(['./schema.sql']);
+
+// schema.sql must stay equivalent to the migrations (column order and NOT VALID aside).
+const CATALOG = `
+select 'col '||table_name||'.'||column_name||' '||data_type||' '||is_nullable||' '||coalesce(column_default,'') x from information_schema.columns where table_schema='public'
+union all select 'con '||conrelid::regclass||' '||conname||' '||replace(pg_get_constraintdef(oid),' NOT VALID','') from pg_constraint where connamespace='public'::regnamespace
+union all select 'pol '||schemaname||'.'||tablename||' '||policyname||' '||cmd||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
+union all select 'fn '||proname||' '||md5(prosrc)||' '||prosecdef from pg_proc where pronamespace='public'::regnamespace
+union all select 'trg '||tgrelid::regclass||' '||tgname||' '||tgtype from pg_trigger where not tgisinternal
+union all select 'idx '||indexdef from pg_indexes where schemaname='public'
+union all select 'grant '||table_name||' '||privilege_type from information_schema.role_table_grants where grantee='authenticated' and table_schema='public'
+union all select 'colgrant '||table_name||'.'||column_name||' '||privilege_type from information_schema.column_privileges where grantee='authenticated' and table_schema='public'
+union all select 'bucket '||id||' '||public from storage.buckets`;
+{
+  const migrations = fs.readdirSync(new URL('./migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => `./migrations/${f}`);
+  const fromMigrations = new Set((await (await boot(migrations)).query(CATALOG)).rows.map((r) => r.x));
+  const fromSchema = new Set((await db.query(CATALOG)).rows.map((r) => r.x));
+  const diff = [...[...fromSchema].filter((x) => !fromMigrations.has(x)).map((x) => `schema.sql only: ${x}`), ...[...fromMigrations].filter((x) => !fromSchema.has(x)).map((x) => `migrations only: ${x}`)];
+  if (diff.length) {
+    console.log('XXXX schema.sql differs from migrations:\n' + diff.join('\n'));
+    process.exit(1);
+  }
+  console.log(`PASS schema.sql matches ${migrations.length} migrations (${fromSchema.size} catalog entries)`);
+}
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b', C='00000000-0000-4000-8000-00000000000c';
 await db.exec(`insert into auth.users values ('${A}','a@x'),('${B}','b@x'),('${C}','c@x');
 insert into profiles(id,email,name) values ('${A}','a@x','A'),('${B}','b@x','B'),('${C}','c@x','C');`);
@@ -60,11 +93,11 @@ await as(B,'F7 B logs group activity', `insert into activity(group_id,expense_id
 await as(A,'F7 A sees B activity', `select text from activity`, (o) => o.includes('updated'));
 await as(C,'F7 C cannot see it', `select text from activity`, (o) => o === '[]');
 await as(B,'F7 B cannot forge activity as A', `insert into activity(user_id,type,text) values ('${A}','reminder','x')`, false);
-const st2 = (id, gid, from, to) => `insert into settlements(id,group_id,from_id,to_id,amount,currency,method) values ('${id}',${gid ? `'${gid}'` : 'null'},'${from}','${to}',99999900,'NPR','Cash') on conflict (id) do nothing`;
+const st2 = (id, gid, from, to, status = 'pending') => `insert into settlements(id,group_id,from_id,to_id,amount,currency,method,status) values ('${id}',${gid ? `'${gid}'` : 'null'},'${from}','${to}',99999900,'NPR','Cash','${status}') on conflict (id) do nothing`;
 await as(C,'N1 outsider C settles into foreign group (A paid C)', st2('30000000-0000-4000-8000-0000000000c1',G,A,C), false);
 await as(C,'N1 outsider C settles into foreign group (C paid A)', st2('30000000-0000-4000-8000-0000000000c2',G,C,A), false);
 await as(B,'N1 member B settles between non-member C and A in G', st2('30000000-0000-4000-8000-0000000000c3',G,C,A), false);
-await as(B,'N1 member B settles between A and B in G', st2('30000000-0000-4000-8000-0000000000b1',G,A,B), true);
+await as(B,'N1 member B (recipient) records A paid B in G as confirmed', st2('30000000-0000-4000-8000-0000000000b1',G,A,B,'confirmed'), true);
 await as(C,'N1 C non-group settlement with A (C is a party)', st2('30000000-0000-4000-8000-0000000000c4',null,C,A), true);
 await as(C,'N1 C non-group settlement between A and B (not a party)', st2('30000000-0000-4000-8000-0000000000c5',null,A,B), false);
 await as(A,'N1 A sees no outsider settlements in G', `select from_id,to_id from settlements where group_id='${G}'`, (o) => !o.includes(C));
@@ -85,5 +118,99 @@ await as(A,'negative exchange_rate rejected', `select save_expense(${ej2({ excha
 await as(A,'A soft-deletes E', `select save_expense(${ej2({ deleted_at: new Date().toISOString() })}, ${sh([[A,1000]])}, ${sh([[A,500],[B,500]])})`, true);
 await as(B,'B stale edit of E (deleted_at null)', save(E,G,[[B,1200]],[[A,600],[B,600]],'Stale',1200), true);
 await as(A,'  E stays deleted', `select deleted_at from expenses where id='${E}'`, (o) => !o.includes('null'));
+
+// ---------- Batch A: guests ----------
+const GH='50000000-0000-4000-8000-000000000001', GX='50000000-0000-4000-8000-000000000002', GC='50000000-0000-4000-8000-00000000000c';
+const guest = (id, name='Hari') => `insert into guest_profiles(id,display_name,note) values ('${id}','${name}','cousin') on conflict (id) do update set display_name=excluded.display_name, note=excluded.note`;
+const shp = (arr) => `'${JSON.stringify(arr.map(([id, amount, kind]) => (kind === 'g' ? { guest_id: id, amount } : { user_id: id, amount })))}'::jsonb`;
+const saveP = (id, gid, payers, splits, amt=1000) => `select save_expense(${ej(id,gid,'Guesty',amt)}, ${shp(payers)}, ${shp(splits)})`;
+await as(A,'G1 A creates guest Hari (upsert)', guest(GH), true);
+await as(A,'G1 A re-pushes guest (upsert)', guest(GH), true);
+await as(A,'G1 A creates a second, same-named guest (never merged)', guest(GX), true);
+await as(A,'G1 both same-named guests exist separately', `select id from guest_profiles where display_name='Hari'`, (o) => o.includes(GH) && o.includes(GX));
+await as(B,'G1 B cannot forge a guest as A', `insert into guest_profiles(display_name,created_by) values ('x','${A}')`, false);
+await as(B,'G2 B cannot see A guest before sharing anything', `select id from guest_profiles`, (o) => o === '[]');
+await as(C,'C creates own guest', guest(GC, 'Cee guest'), true);
+await as(A,'G2 A adds guest Hari to group G', `insert into group_members(group_id,guest_id) values ('${G}','${GH}') on conflict (group_id,guest_id) do nothing`, true);
+await as(A,'G2 member row must not name both a user and a guest', `insert into group_members(group_id,user_id,guest_id) values ('${G}','${C}','${GX}')`, false);
+await as(B,'G2 B (member of G) now sees Hari, not the other Hari', `select id from guest_profiles`, (o) => o.includes(GH) && !o.includes(GX));
+await as(C,'G2 C sees only own guest', `select id from guest_profiles`, (o) => o.includes(GC) && !o.includes(GH));
+await as(C,'G2 C cannot add A guest to G (not a member, cannot see guest)', `insert into group_members(group_id,guest_id) values ('${G}','${GX}')`, false);
+await as(B,'G2 B cannot add A unseen guest GX to G', `insert into group_members(group_id,guest_id) values ('${G}','${GX}')`, false);
+await as(B,'G2 B cannot set A guest linked_profile_id directly', `update guest_profiles set linked_profile_id='${B}' where id='${GH}' returning id`, (o) => o === '[]');
+await as(A,'G2 A cannot set linked_profile_id directly either', `update guest_profiles set linked_profile_id='${A}' where id='${GH}'`, false);
+const EG='20000000-0000-4000-8000-0000000000a1', EG2='20000000-0000-4000-8000-0000000000a2';
+await as(A,'G3 group expense paid by guest, split A/B/guest', saveP(EG,G,[[GH,900,'g']],[[A,300],[B,300],[GH,300,'g']],900), true);
+await as(B,'  B reads guest payer/split rows', `select guest_id, amount from expense_splits where expense_id='${EG}' and guest_id is not null`, (o) => o.includes(GH));
+await as(A,'G3 guest not in group rejected', saveP(EG,G,[[A,900]],[[A,450],[GX,450,'g']],900), false);
+await as(A,'G3 participant with both ids rejected', `select save_expense(${ej(EG,G,'x',900)}, '[{"user_id":"${A}","guest_id":"${GH}","amount":900}]'::jsonb, ${shp([[A,900]])})`, false);
+await as(A,'G3 non-group expense with own guest', saveP(EG2,null,[[A,1000]],[[A,500],[GX,500,'g']]), true);
+await as(C,'G3 C cannot use A guest in own non-group expense', saveP('20000000-0000-4000-8000-0000000000a3',null,[[C,1000]],[[C,500],[GX,500,'g']]), false);
+await as(B,'G3 B does not see A-only non-group guest expense', `select id from expenses where id='${EG2}'`, (o) => o === '[]');
+
+// ---------- Batch A: settlement confirmation ----------
+const SP='30000000-0000-4000-8000-0000000000d1', SQ='30000000-0000-4000-8000-0000000000d2';
+const stx = (id, cols, vals) => `insert into settlements(id,group_id,amount,currency,method,${cols}) values ('${id}','${G}',500,'NPR','Cash',${vals}) on conflict (id) do nothing`;
+await as(B,'S1 B (debtor) marks paid to A as confirmed: rejected', stx(SP,'from_id,to_id,status',`'${B}','${A}','confirmed'`), false);
+await as(B,'S1 B (debtor) marks paid to A as rejected: rejected', stx(SP,'from_id,to_id,status',`'${B}','${A}','rejected'`), false);
+await as(B,'S1 B (debtor) marks paid to A -> pending', stx(SP,'from_id,to_id,status,note',`'${B}','${A}','pending','eSewa ref 123'`), true);
+await as(B,'S1 B re-push is a no-op', stx(SP,'from_id,to_id,status,note',`'${B}','${A}','pending','eSewa ref 123'`), true);
+await as(A,'S1 A got a settlement_reported notification', `select type, message from notifications where settlement_id='${SP}'`, (o) => o.includes('settlement_reported') && o.includes('5.00 NPR'));
+await as(B,'S1 B (actor) got no notification for own report', `select id from notifications where settlement_id='${SP}'`, (o) => o === '[]');
+await as(B,'S2 B cannot confirm own payment', `select respond_settlement('${SP}', true)`, false);
+await as(C,'S2 outsider C cannot confirm', `select respond_settlement('${SP}', true)`, false);
+await as(B,'S2 B cannot flip status directly', `update settlements set status='confirmed' where id='${SP}'`, false);
+await as(A,'S2 recipient A confirms', `select respond_settlement('${SP}', true)`, true);
+await as(A,'S2 confirm retry is idempotent', `select respond_settlement('${SP}', true)`, true);
+await as(A,'S2 status confirmed with timestamp', `select status, confirmed_at is not null as stamped from settlements where id='${SP}'`, (o) => o.includes('"confirmed"') && o.includes('"stamped":true'));
+await as(A,'S2 cannot reject an already confirmed payment', `select respond_settlement('${SP}', false)`, false);
+await as(B,'S2 B got settlement_confirmed notification', `select type from notifications where settlement_id='${SP}'`, (o) => o.includes('settlement_confirmed'));
+await as(B,'S3 B reports another payment', stx(SQ,'from_id,to_id',`'${B}','${A}'`), true);
+await as(A,'S3 A rejects it', `select respond_settlement('${SQ}', false)`, true);
+await as(B,'S3 B sees rejected + notification', `select s.status, n.type from settlements s join notifications n on n.settlement_id = s.id where s.id='${SQ}'`, (o) => o.includes('rejected') && o.includes('settlement_rejected'));
+await as(B,'S3 B cannot delete A-confirmed payment B recorded', `delete from settlements where id='${SP}' returning id`, (o) => o === '[]');
+await as(A,'S4 recipient A records guest paid A as confirmed', stx('30000000-0000-4000-8000-0000000000d3','from_guest_id,to_id,status',`'${GH}','${A}','confirmed'`), true);
+await as(A,'S4 A pays guest: confirmed directly (guest cannot confirm)', stx('30000000-0000-4000-8000-0000000000d4','from_id,to_guest_id,status',`'${A}','${GH}','confirmed'`), true);
+await as(A,'S4 pending payment to a guest rejected (nobody could confirm it)', stx('30000000-0000-4000-8000-0000000000d5','from_id,to_guest_id,status',`'${A}','${GH}','pending'`), false);
+await as(B,'S4 B pays guest not in group rejected', stx('30000000-0000-4000-8000-0000000000d6','from_id,to_guest_id,status',`'${B}','${GX}','confirmed'`), false);
+await as(A,'S4 party with both ids rejected', stx('30000000-0000-4000-8000-0000000000d7','from_id,from_guest_id,to_id,status',`'${B}','${GH}','${A}','confirmed'`), false);
+
+// ---------- Batch A: notifications ----------
+await as(C,'N C sees no notifications of others', `select id from notifications`, (o) => o === '[]');
+await as(B,'N B cannot insert notifications', `insert into notifications(user_id,type,title) values ('${A}','x','spam')`, false);
+await as(B,'N B cannot rewrite own notification text', `update notifications set title='x' where user_id='${B}'`, false);
+await as(B,'N B marks own notifications read', `update notifications set read_at=now() where user_id='${B}' returning id`, (o) => o !== '[]');
+await as(B,'N B cannot mark A notifications read', `update notifications set read_at=now() where user_id='${A}' returning id`, (o) => o === '[]');
+
+// ---------- Batch A: payment profiles + payment-qr storage ----------
+await as(A,'P1 A creates own payment profile', `insert into payment_profiles(user_id,provider_name,account_display_name,qr_path) values ('${A}','eSewa','A Shrestha','${A}/qr.jpg')`, true);
+await as(B,'P1 B cannot create a profile for A', `insert into payment_profiles(user_id,provider_name) values ('${A}','Khalti')`, false);
+await as(B,'P1 B qr_path outside own folder rejected', `insert into payment_profiles(user_id,provider_name,qr_path) values ('${B}','Khalti','${A}/qr.jpg')`, false);
+await as(B,'P1 B (shares group) reads A payment profile', `select provider_name from payment_profiles`, (o) => o.includes('eSewa'));
+await as(C,'P1 C (has a settlement with A, so counts as a friend) reads it', `select provider_name from payment_profiles`, (o) => o.includes('eSewa'));
+await as(B,'P1 B cannot update A profile', `update payment_profiles set provider_name='x' where user_id='${A}' returning id`, (o) => o === '[]');
+await as(A,'Q1 A uploads own QR', `insert into storage.objects(bucket_id,name) values ('payment-qr','${A}/qr.jpg')`, true);
+await as(A,'Q1 A replaces own QR', `update storage.objects set owner=owner where bucket_id='payment-qr' and name='${A}/qr.jpg' returning id`, (o) => o !== '[]');
+await as(B,'Q1 B cannot upload into A folder', `insert into storage.objects(bucket_id,name) values ('payment-qr','${A}/evil.jpg')`, false);
+await as(B,'Q1 B cannot replace A QR', `update storage.objects set name='${A}/qr.jpg' where bucket_id='payment-qr' returning id`, (o) => o === '[]');
+await as(B,'Q1 B cannot delete A QR', `delete from storage.objects where bucket_id='payment-qr' returning id`, (o) => o === '[]');
+await as(B,'Q1 B (shares group) can read A QR', `select name from storage.objects where bucket_id='payment-qr'`, (o) => o.includes(`${A}/qr.jpg`));
+const D='00000000-0000-4000-8000-00000000000d';
+await db.exec(`insert into auth.users values ('${D}','d@x'); insert into profiles(id,email,name) values ('${D}','d@x','D');`);
+await as(D,'Q1 stranger D cannot read A QR', `select name from storage.objects where bucket_id='payment-qr'`, (o) => o === '[]');
+await as(D,'P1 stranger D cannot read A payment profile', `select id from payment_profiles`, (o) => o === '[]');
+await as(B,'Q1 B uploads own QR', `insert into storage.objects(bucket_id,name) values ('payment-qr','${B}/qr.jpg')`, true);
+await as(A,'Q1 A deletes own QR', `delete from storage.objects where bucket_id='payment-qr' and name='${A}/qr.jpg' returning id`, (o) => o !== '[]');
+
+// ---------- Batch A: link a guest to an account ----------
+await as(B,'L1 B cannot link A guest', `select link_guest('${GH}','${B}')`, false);
+await as(A,'L1 A links Hari to D (explicit, atomic)', `select link_guest('${GH}','${D}')`, true);
+await as(A,'L1 guest rows moved: D member of G, D in split, no guest rows left', `select (select count(*) from group_members where group_id='${G}' and user_id='${D}') m, (select count(*) from expense_splits where expense_id='${EG}' and user_id='${D}') s, (select count(*) from expense_payers where guest_id='${GH}') + (select count(*) from expense_splits where guest_id='${GH}') + (select count(*) from group_members where guest_id='${GH}') + (select count(*) from settlements where '${GH}' in (from_guest_id,to_guest_id)) g`, (o) => o === '[{"m":1,"s":1,"g":0}]');
+await as(A,'L1 expense totals unchanged after link', `select sum(amount) from expense_splits where expense_id='${EG}'`, (o) => o.includes('900'));
+await as(A,'L1 guest marked linked', `select linked_profile_id from guest_profiles where id='${GH}'`, (o) => o.includes(D));
+await as(A,'L1 cannot link twice', `select link_guest('${GH}','${A}')`, false);
+await as(A,'L1 linked guest cannot be used in new expenses', saveP(EG,G,[[A,900]],[[A,450],[GH,450,'g']],900), false);
+await as(A,'L2 A links GX to A where both are in one expense: shares merge', `select link_guest('${GX}','${A}')`, true);
+await as(A,'L2 merged split row is the sum', `select amount from expense_splits where expense_id='${EG2}' and user_id='${A}'`, (o) => o.includes('1000'));
 console.log(bad ? `\n${bad} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(bad ? 1 : 0);

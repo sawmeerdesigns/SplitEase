@@ -43,3 +43,26 @@ test('settlement in a group clears that line only', () => {
   assert.equal(fb.b.total, 300);
   assert.deepEqual(groupTransfers({ expenses, settlements }, groups[0]), [{ from: 'b', to: 'me', amount: 300 }]);
 });
+
+test('pending and rejected settlements do not move balances; confirmed and legacy ones do', () => {
+  const groups = [group('g', 'NPR', false)];
+  const expenses = [exp('e1', 'g', 'NPR', 'me', [['me', 300], ['a', 300], ['b', 300]])];
+  const base = { groupId: 'g', toId: 'me', currency: 'NPR' as const, method: 'Cash' as const, date: '' };
+  const settlements: Settlement[] = [
+    { ...base, id: 's1', fromId: 'a', amount: 300, status: 'pending' },
+    { ...base, id: 's2', fromId: 'b', amount: 300, status: 'rejected' },
+  ];
+  assert.deepEqual(groupTransfers({ expenses, settlements }, groups[0]), [{ from: 'a', to: 'me', amount: 300 }, { from: 'b', to: 'me', amount: 300 }]);
+  settlements.push({ ...base, id: 's3', fromId: 'a', amount: 300, status: 'confirmed' }, { ...base, id: 's4', fromId: 'b', amount: 100 }); // s4: legacy, no status
+  assert.deepEqual(groupTransfers({ expenses, settlements }, groups[0]), [{ from: 'b', to: 'me', amount: 200 }]);
+});
+
+test('guests take part in balances and debt simplification like anyone else', () => {
+  const g: Group = { ...group('g', 'NPR'), memberIds: ['me', 'a', 'guest'] };
+  // guest paid 900 for all three; a paid 300 for me alone.
+  const expenses = [exp('e1', 'g', 'NPR', 'guest', [['me', 300], ['a', 300], ['guest', 300]]), exp('e2', 'g', 'NPR', 'a', [['me', 300]])];
+  const t = groupTransfers({ expenses, settlements: [] }, g);
+  assert.deepEqual(t, [{ from: 'me', to: 'guest', amount: 600 }]); // a's two debts cancel out: one transfer instead of two
+  const fb = friendBalances({ expenses, settlements: [{ id: 's', groupId: 'g', fromId: 'me', toId: 'guest', amount: 600, currency: 'NPR', method: 'Cash', date: '', status: 'confirmed' }] }, [g], 'me', 'NPR');
+  assert.equal(fb.guest, undefined);
+});

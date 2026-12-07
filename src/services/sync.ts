@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import { isRejection, mergeExpenses, mergeRows } from '../utils/syncMerge';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
-import type { Activity, Comment, Expense, Group, Settlement, User } from '../types';
+import type { Activity, AppNotification, Comment, Expense, Group, PaymentProfile, Settlement, User } from '../types';
 
 const db = () => {
   if (!supabase) throw new Error('Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env');
@@ -25,7 +25,7 @@ export async function signIn(email: string, password: string, isSignUp: boolean,
   if (!data.session) throw new Error('Check your inbox to confirm your email, then sign in.');
   const id = data.user!.id;
   email = data.user!.email ?? email;
-  const profile: User = { id, email, name: name || data.user!.user_metadata?.name || email.split('@')[0], color: COLORS[parseInt(id.slice(0, 2), 16) % COLORS.length] }; // stable per account
+  const profile: User = { id, email, name: name || data.user!.user_metadata?.name || email.split('@')[0], color: colorFor(id) };
   check(await db().from('profiles').upsert({ id, email, name: profile.name, color: profile.color }, { onConflict: 'id', ignoreDuplicates: true }));
   useStore.getState().startSession({ userId: id, mode: 'cloud' }, { users: [profile] });
   await syncNow();
@@ -59,7 +59,9 @@ export const syncNow = () =>
 
 type Row = { id: string };
 const findRow = (s: Data, id: string): Row | undefined =>
-  s.groups.find((x) => x.id === id) ?? s.expenses.find((x) => x.id === id) ?? s.settlements.find((x) => x.id === id) ?? s.activity.find((x) => x.id === id);
+  s.groups.find((x) => x.id === id) ?? s.expenses.find((x) => x.id === id) ?? s.settlements.find((x) => x.id === id) ?? s.activity.find((x) => x.id === id)
+  ?? s.users.find((x) => x.id === id) ?? s.notifications.find((x) => x.id === id);
+const colorFor = (id: string) => COLORS[parseInt(id.slice(0, 2), 16) % COLORS.length]; // stable per person
 
 async function doSync() {
   const s = useStore.getState();
@@ -97,6 +99,9 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
   const failed = new Map<string, string>();
   const rejected = new Map<string, string>();
   const skip = (id: string | null | undefined) => !!id && (failed.has(id) || rejected.has(id));
+  // Guests and accounts share one id space locally; the server keeps them in separate columns.
+  const guests = new Set(s.users.filter((u) => u.guest).map((u) => u.id));
+  const who = (id: string, prefix = '') => (guests.has(id) ? { [`${prefix}guest_id`]: id } : { [`${prefix}${prefix ? 'id' : 'user_id'}`]: id });
   // Every row is pushed on its own: a rejected or failed one is reported and skipped, so it can't
   // block everything queued behind it. ponytail: one request per row; batch if offline queues get big.
   const each = async (id: string, label: string, fn: () => Promise<unknown>) => {
@@ -106,18 +111,26 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
       (isRejection(err) ? rejected : failed).set(id, `${label}: ${err?.message ?? err}`);
     }
   };
+  // Guests first: groups, expenses and payments below reference them.
+  for (const u of s.users.filter((x) => x.guest && x.guest.createdBy === me && dirty.has(x.id))) {
+    await each(u.id, `Guest "${u.name}"`, async () =>
+      check(await db().from('guest_profiles').upsert({ id: u.id, display_name: u.name, note: u.guest!.note }, { onConflict: 'id' })));
+  }
+
   for (const g of s.groups.filter((x) => dirty.has(x.id))) {
     await each(g.id, `Group "${g.name}"`, async () => {
       check(await db().from('groups').upsert({
         id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplify_debts: g.simplifyDebts, created_at: g.createdAt,
       }, { onConflict: 'id' }));
-      check(await db().from('group_members').upsert(g.memberIds.map((user_id) => ({ group_id: g.id, user_id })), { onConflict: 'group_id,user_id', ignoreDuplicates: true }));
+      const users = g.memberIds.filter((id) => !guests.has(id)), guestIds = g.memberIds.filter((id) => guests.has(id));
+      if (users.length) check(await db().from('group_members').upsert(users.map((user_id) => ({ group_id: g.id, user_id })), { onConflict: 'group_id,user_id', ignoreDuplicates: true }));
+      if (guestIds.length) check(await db().from('group_members').upsert(guestIds.map((guest_id) => ({ group_id: g.id, guest_id })), { onConflict: 'group_id,guest_id', ignoreDuplicates: true }));
     });
   }
 
   // One atomic RPC per expense (row + payers + splits, validated server-side).
   for (const e of s.expenses.filter((x) => dirty.has(x.id) && !skip(x.groupId))) {
-    await each(e.id, `"${e.description}"`, () => pushExpense(me, e));
+    await each(e.id, `"${e.description}"`, () => pushExpense(me, e, who));
   }
 
   // Comments push on their own (dirty by comment id), so commenting never re-saves the expense.
@@ -129,12 +142,23 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
     }
   }
 
-  // Settlements and activity are immutable: insert-once, re-push is a no-op.
+  // Settlements and activity are insert-once (re-push is a no-op). A recipient's confirm/reject goes
+  // through respond_settlement(), which the server allows for the recipient only and which is idempotent.
   for (const x of s.settlements.filter((x) => dirty.has(x.id) && !skip(x.groupId))) {
-    await each(x.id, 'A payment', async () =>
-      check(await db().from('settlements').upsert({
-        id: x.id, group_id: x.groupId, from_id: x.fromId, to_id: x.toId, amount: x.amount, currency: x.currency, method: x.method, date: x.date,
-      }, { onConflict: 'id', ignoreDuplicates: true })));
+    await each(x.id, 'A payment', async () => {
+      if ((x.createdBy ?? me) === me) {
+        check(await db().from('settlements').upsert({
+          id: x.id, group_id: x.groupId, ...who(x.fromId, 'from_'), ...who(x.toId, 'to_'), amount: x.amount, currency: x.currency, method: x.method, date: x.date,
+          status: x.status ?? 'confirmed', note: x.note ?? '',
+        }, { onConflict: 'id', ignoreDuplicates: true }));
+      }
+      if (x.toId === me && x.status && x.status !== 'pending' && (x.createdBy ?? me) !== me) {
+        check(await db().rpc('respond_settlement', { p_id: x.id, p_accept: x.status === 'confirmed' }));
+      }
+    });
+  }
+  for (const n of s.notifications.filter((n) => dirty.has(n.id) && n.readAt)) {
+    await each(n.id, 'A notification', async () => check(await db().from('notifications').update({ read_at: n.readAt }).eq('id', n.id)));
   }
   // Activity for a rejected expense/group would violate its FK — it waits with that row.
   for (const a of s.activity.filter((a) => dirty.has(a.id) && a.userId === me && !skip(a.expenseId) && !skip(a.groupId))) {
@@ -158,7 +182,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
   return { failed, rejected };
 }
 
-async function pushExpense(me: string, e: Expense) {
+async function pushExpense(me: string, e: Expense, who: (id: string) => Record<string, string>) {
   const receipt = await uploadReceipt(me, e);
   if (receipt !== e.receiptUri) useStore.getState().replaceData({ expenses: useStore.getState().expenses.map((x) => (x.id === e.id ? { ...x, receiptUri: receipt } : x)) });
   check(await db().rpc('save_expense', {
@@ -168,8 +192,8 @@ async function pushExpense(me: string, e: Expense) {
       split_mode: e.splitMode, split_inputs: e.splitInputs, payer_inputs: e.payerInputs ?? [], date: e.date, notes: e.notes, receipt_url: receipt,
       recurring: e.recurring, last_recurred_at: e.lastRecurredAt ?? null, deleted_at: e.deletedAt ?? null,
     },
-    payers: e.payers.map((p) => ({ user_id: p.userId, amount: p.amount })),
-    splits: e.splits.map((p) => ({ user_id: p.userId, amount: p.amount })),
+    payers: e.payers.map((p) => ({ ...who(p.userId), amount: p.amount })),
+    splits: e.splits.map((p) => ({ ...who(p.userId), amount: p.amount })),
   }));
 }
 
@@ -193,9 +217,55 @@ export async function receiptUrl(uri: string): Promise<string> {
   return data?.signedUrl ?? '';
 }
 
+// ---------- Guests & payment QR (online actions: they need the server's answer right away) ----------
+
+/** Cloud: link_guest() moves every reference server-side in one transaction, then the device follows. */
+export async function linkGuestRemote(guestId: string, profileId: string) {
+  check(await db().rpc('link_guest', { p_guest: guestId, p_profile: profileId }));
+  useStore.getState().linkGuest(guestId, profileId);
+  await syncNow().catch(() => {}); // the link is done on the server; a failed refresh just retries later
+}
+
+/** Displayable URL for a stored QR (short-lived signed URL; the bucket is private). */
+export async function qrImageUrl(qrUri: string): Promise<string> {
+  if (!qrUri.startsWith('storage:')) return qrUri;
+  const { data, error } = await db().storage.from('payment-qr').createSignedUrl(qrUri.slice(8), 600);
+  if (error || !data?.signedUrl) throw error ?? new Error('Could not load the QR image');
+  return data.signedUrl;
+}
+
+/**
+ * Cloud: save my payment details. qr: a new local image uri to upload (replaces the old one at the same
+ * path), 'keep' the current one, or 'remove' it. Only after the server accepts does the device update.
+ */
+export async function savePaymentProfileRemote(me: string, providerName: string, accountDisplayName: string, qr: string | 'keep' | 'remove') {
+  const current = useStore.getState().paymentProfiles.find((p) => p.userId === me);
+  let path: string | null = current?.qrUri?.startsWith('storage:') ? current.qrUri.slice(8) : null;
+  if (qr === 'remove' && path) {
+    check(await db().storage.from('payment-qr').remove([path]));
+    path = null;
+  } else if (qr !== 'keep' && qr !== 'remove') {
+    path = `${me}/qr.jpg`;
+    const blob = await (await fetch(qr)).blob();
+    check(await db().storage.from('payment-qr').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
+  }
+  check(await db().from('payment_profiles').upsert(
+    { user_id: me, provider_name: providerName, account_display_name: accountDisplayName, qr_path: path },
+    { onConflict: 'user_id' },
+  ));
+  useStore.getState().setPaymentProfile(me, { userId: me, providerName, accountDisplayName, qrUri: path && `storage:${path}` });
+}
+
+export async function deletePaymentProfileRemote(me: string) {
+  const current = useStore.getState().paymentProfiles.find((p) => p.userId === me);
+  if (current?.qrUri?.startsWith('storage:')) check(await db().storage.from('payment-qr').remove([current.qrUri.slice(8)]));
+  check(await db().from('payment_profiles').delete().eq('user_id', me));
+  useStore.getState().setPaymentProfile(me, null);
+}
+
 /** PostgREST caps responses (default 1000 rows) — page until exhausted. */
 const KEYS: Record<string, string[]> = {
-  group_members: ['group_id', 'user_id'], expense_payers: ['expense_id', 'user_id'], expense_splits: ['expense_id', 'user_id'],
+  group_members: ['group_id', 'user_id', 'guest_id'], expense_payers: ['expense_id', 'user_id', 'guest_id'], expense_splits: ['expense_id', 'user_id', 'guest_id'],
 };
 async function fetchAll(table: string): Promise<any[]> {
   const out: any[] = [];
@@ -209,23 +279,24 @@ async function fetchAll(table: string): Promise<any[]> {
 }
 
 async function pull() {
-  const [groups, members, expenses, payers, splits, comments, settlements, activity] = await Promise.all(
-    ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity'].map(fetchAll),
+  const [groups, members, expenses, payers, splits, comments, settlements, activity, guestRows, notifications, payProfiles] = await Promise.all(
+    ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity', 'guest_profiles', 'notifications', 'payment_profiles'].map(fetchAll),
   );
+  const pid = (r: any) => r.user_id ?? r.guest_id; // participant: account or guest
 
   const byExpense = <T,>(rows: any[], map: (r: any) => T) => {
     const m: Record<string, T[]> = {};
     rows.forEach((r) => (m[r.expense_id] ??= []).push(map(r)));
     return m;
   };
-  const P = byExpense(payers, (r) => ({ userId: r.user_id, amount: Number(r.amount) }));
-  const S = byExpense(splits, (r) => ({ userId: r.user_id, amount: Number(r.amount) }));
+  const P = byExpense(payers, (r) => ({ userId: pid(r), amount: Number(r.amount) }));
+  const S = byExpense(splits, (r) => ({ userId: pid(r), amount: Number(r.amount) }));
   const C = byExpense<Comment>([...comments].sort((a, b) => a.created_at.localeCompare(b.created_at)), (r) => ({ id: r.id, userId: r.user_id, text: r.text, at: r.created_at }));
 
   const server = {
     groups: groups.map((g): Group => ({
       id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplifyDebts: g.simplify_debts, createdAt: g.created_at,
-      memberIds: members.filter((m) => m.group_id === g.id).map((m) => m.user_id),
+      memberIds: members.filter((m) => m.group_id === g.id).map(pid),
     })),
     expenses: expenses.map((e): Expense => ({
       id: e.id, groupId: e.group_id, description: e.description, category: e.category, amount: Number(e.amount), currency: e.currency,
@@ -235,15 +306,27 @@ async function pull() {
       comments: C[e.id] ?? [], createdBy: e.created_by, deletedAt: e.deleted_at ?? undefined,
     })),
     settlements: settlements.map((x): Settlement => ({
-      id: x.id, groupId: x.group_id, fromId: x.from_id, toId: x.to_id, amount: Number(x.amount), currency: x.currency, method: x.method, date: x.date,
+      id: x.id, groupId: x.group_id, fromId: x.from_id ?? x.from_guest_id, toId: x.to_id ?? x.to_guest_id, amount: Number(x.amount), currency: x.currency, method: x.method, date: x.date,
+      status: x.status, note: x.note ?? '', createdBy: x.created_by, confirmedAt: x.confirmed_at ?? undefined, rejectedAt: x.rejected_at ?? undefined,
+    })),
+    notifications: notifications.map((n): AppNotification => ({
+      id: n.id, type: n.type, title: n.title, message: n.message, at: n.created_at, readAt: n.read_at ?? undefined, settlementId: n.settlement_id ?? undefined, groupId: n.group_id,
     })),
     activity: activity.map((a): Activity => ({
       id: a.id, type: a.type, text: a.text, at: a.at, userId: a.user_id, groupId: a.group_id, expenseId: a.expense_id ?? undefined, category: a.category ?? undefined,
     })),
   };
 
-  const ids = new Set<string>([...members.map((m) => m.user_id), ...payers.map((p) => p.user_id), ...splits.map((p) => p.user_id), ...activity.map((a) => a.user_id)]);
+  const ids = new Set<string>([...members, ...payers, ...splits, ...activity, ...payProfiles].map((r) => r.user_id).filter(Boolean));
+  settlements.forEach((x) => [x.from_id, x.to_id].forEach((id) => id && ids.add(id)));
   const profiles = ids.size ? (check(await db().from('profiles').select('id,email,name,color').in('id', [...ids])) as User[]) : [];
+  // Linked guests are tombstones: their rows already point at the account.
+  const guests = guestRows.filter((g) => !g.linked_profile_id).map((g): User => ({
+    id: g.id, name: g.display_name, email: '', color: colorFor(g.id), guest: { createdBy: g.created_by, note: g.note ?? '' },
+  }));
+  const paymentProfiles = payProfiles.map((p): PaymentProfile => ({
+    userId: p.user_id, providerName: p.provider_name, accountDisplayName: p.account_display_name ?? '', qrUri: p.qr_path ? `storage:${p.qr_path}` : null,
+  }));
 
   // Server wins, except rows still dirty locally (edited during this sync) — see utils/syncMerge.ts.
   const st = useStore.getState();
@@ -251,7 +334,10 @@ async function pull() {
   const merge = <T extends Row>(srv: T[], mine: T[]) => mergeRows(srv, mine, dirty);
   const byDate = <T extends { date: string }>(xs: T[]) => xs.sort((a, b) => b.date.localeCompare(a.date));
   st.replaceData({
-    users: [...profiles, ...st.users.filter((u) => !profiles.some((p) => p.id === u.id))],
+    // Local guests the server doesn't know: keep only those still waiting to push.
+    users: [...profiles, ...guests, ...st.users.filter((u) => !profiles.some((p) => p.id === u.id) && !guests.some((g) => g.id === u.id) && (!u.guest || dirty.has(u.id)))],
+    notifications: merge(server.notifications, st.notifications).sort((a, b) => b.at.localeCompare(a.at)),
+    paymentProfiles,
     groups: merge(server.groups, st.groups),
     expenses: byDate(mergeExpenses(server.expenses, st.expenses, dirty)),
     settlements: byDate(merge(server.settlements, st.settlements)),

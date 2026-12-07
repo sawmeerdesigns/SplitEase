@@ -55,7 +55,7 @@ export default function FriendsScreen() {
             </Text>
             <Pressable onPress={() => router.push('/friend/new')} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-full bg-surface active:bg-surface-2">
               <Icon name="person-add" color="#ffffff" />
-              <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend</Text>
+              <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
             </Pressable>
           </>
         ) : undefined
@@ -74,7 +74,7 @@ export default function FriendsScreen() {
           <View className="flex-row items-center">
             <Avatar user={f.user} size={44} />
             <View className="ml-3 flex-1">
-              <Text className="text-[15px] font-semibold text-ink">{f.user.name}</Text>
+              <Text className="text-[15px] font-semibold text-ink">{f.user.name}{f.user.guest ? <Text className="text-xs font-normal text-muted">  guest</Text> : null}</Text>
               <View className="mt-0.5"><BalanceLabel amount={f.total} currency={defaultCurrency} prefix={f.user.name} /></View>
             </View>
             {f.total > 0 && <Button small variant="secondary" title="Remind" onPress={() => sendReminder(f.user, f.total, defaultCurrency, logReminder)} />}

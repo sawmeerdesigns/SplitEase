@@ -34,8 +34,16 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SplitEase needs photo access to attach receipts.",
-          "cameraPermission": "SplitEase needs camera access to photograph receipts."
+          "photosPermission": "SplitEase needs photo access to attach receipts and your payment QR code.",
+          "cameraPermission": "SplitEase needs camera access to photograph receipts and your payment QR code."
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "SplitEase saves payment QR codes to your photos when you ask it to.",
+          "granularPermissions": ["photo"]
         }
       ]
     ],

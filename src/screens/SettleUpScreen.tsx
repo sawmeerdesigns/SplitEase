@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '../store';
 import { friendBalances, groupTransfers } from '../utils/balances';
 import { formatMoney, minorToInput, parseMoney } from '../utils/currency';
 import { Text } from '../components/Text';
 import { Icon } from '../components/icons';
-import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack } from '../components/ui';
+import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '../components/ui';
+import { initialStatus, statusOf } from '../utils/settlements';
 import type { Currency, PaymentMethod } from '../types';
 
 interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
@@ -40,10 +41,11 @@ export default function SettleUpScreen() {
   const sel = candidates.find((c) => c.key === selected);
   const [amountText, setAmountText] = useState(initial ? minorToInput(initial.amount) : '');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
+  const [note, setNote] = useState('');
   const busy = useRef(false); // a double tap must not record twice or land on the next screen
 
   const user = (id: string) => users.find((u) => u.id === id);
-  const nm = (id: string) => (id === me ? 'You' : user(id)?.name.split(' ')[0] ?? '?');
+  const nm = (id: string) => (id === me ? 'You' : `${user(id)?.name.split(' ')[0] ?? '?'}${user(id)?.guest ? ' (guest)' : ''}`);
   const amount = parseMoney(amountText);
 
   if (!candidates.length) return <Empty icon="checkmark-circle" title="Nothing to settle" body="When someone owes money here, the payments to make will show up on this screen" action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
@@ -52,12 +54,20 @@ export default function SettleUpScreen() {
     setSelected(c.key);
     setAmountText(minorToInput(c.amount));
   };
+  const isGuest = (id: string) => !!user(id)?.guest;
+  // Already reported but not yet confirmed: shown so nobody pays twice.
+  const pendingFor = (c: Candidate) =>
+    settlements.filter((x) => statusOf(x) === 'pending' && x.fromId === c.from && x.toId === c.to && x.groupId === c.groupId && x.currency === c.currency).reduce((a, x) => a + x.amount, 0);
+  const willBe = sel ? initialStatus(me, sel.to, isGuest(sel.to)) : 'pending';
   const save = () => {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
-    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method });
+    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method, note });
+    if (willBe === 'pending') notify('Marked as paid', `${nm(sel.to)} will be asked to confirm. Balances update once they do.`);
     goBack(group ? `/group/${group.id}` : '/');
   };
+  const cta = !sel ? '' : sel.to === me ? `Record ${formatMoney(amount, sel.currency)} received`
+    : sel.from === me ? `I’ve paid ${formatMoney(amount, sel.currency)}` : `Mark ${formatMoney(amount, sel.currency)} as paid`;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
@@ -77,6 +87,7 @@ export default function SettleUpScreen() {
             <View className="ml-3 flex-1">
               <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
               <Text className="mt-0.5 text-xs text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
+              {pendingFor(c) > 0 && <Text className="mt-0.5 text-xs text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
             </View>
             <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
           </Pressable>
@@ -95,11 +106,22 @@ export default function SettleUpScreen() {
             <Field label={`Amount (${sel.currency})`} accessibilityLabel={`Amount in ${sel.currency}`} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" />
             {amount > sel.amount && <Banner ok={false} text={`${formatMoney(amount - sel.amount, sel.currency)} more than owed, so the balance flips the other way`} />}
             {amount > 0 && amount < sel.amount && <Banner ok text={`Partial payment, ${formatMoney(sel.amount - amount, sel.currency)} stays owed`} />}
+            {sel.to !== me && (
+              <View className="mb-3">
+                <Button small variant="ghost" icon="qr-code" title={`View ${nm(sel.to)}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: sel.to } })} />
+              </View>
+            )}
             <SectionTitle>Payment method</SectionTitle>
-            <View className="mb-6 flex-row flex-wrap">
+            <View className="mb-4 flex-row flex-wrap">
               {METHODS.map(({ m, icon }) => <Pill key={m} icon={icon} label={m} active={method === m} onPress={() => setMethod(m)} />)}
             </View>
-            <Button title={`Record ${formatMoney(amount, sel.currency)} payment`} onPress={save} disabled={amount <= 0} />
+            <Field label="Note or reference (optional)" value={note} onChangeText={setNote} placeholder="e.g. eSewa ref 88213" maxLength={500} />
+            <Text className="mb-4 text-xs text-muted">
+              {willBe === 'pending'
+                ? `${nm(sel.to)} confirms this before it counts towards balances.`
+                : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} is a guest and can’t confirm, so this counts straight away.`}
+            </Text>
+            <Button title={cta} onPress={save} disabled={amount <= 0} />
           </>
         )}
       </ScrollView>

@@ -76,9 +76,16 @@ await check('B pulls: sees the group, expense, payers, splits and A’s profile'
 
 await check('B comments and records a settlement; A sees both', async () => {
   ok(await B.c.from('expense_comments').upsert({ id: randomUUID(), expense_id: eid, user_id: B.id, text: 'Paid you back in cash', created_at: new Date().toISOString() }, { onConflict: 'id', ignoreDuplicates: true }));
-  ok(await B.c.from('settlements').upsert({ id: randomUUID(), group_id: gid, from_id: B.id, to_id: A.id, amount: 120000, currency: 'NPR', method: 'Cash', date: new Date().toISOString() }, { onConflict: 'id', ignoreDuplicates: true }));
+  const sid = randomUUID();
+  ok(await B.c.from('settlements').upsert({ id: sid, group_id: gid, from_id: B.id, to_id: A.id, amount: 120000, currency: 'NPR', method: 'Cash', date: new Date().toISOString(), status: 'pending' }, { onConflict: 'id', ignoreDuplicates: true }));
   assert.equal(ok(await A.c.from('expense_comments').select('id').eq('expense_id', eid)).length, 1);
   assert.equal(ok(await A.c.from('settlements').select('id').eq('group_id', gid)).length, 1);
+  // Confirmation workflow: B can't confirm own payment; A (recipient) can, and B is notified.
+  assert.ok(rejected((await B.c.rpc('respond_settlement', { p_id: sid, p_accept: true })).error));
+  assert.equal(ok(await A.c.from('notifications').select('type').eq('settlement_id', sid))[0]?.type, 'settlement_reported');
+  ok(await A.c.rpc('respond_settlement', { p_id: sid, p_accept: true }));
+  assert.equal(ok(await B.c.from('settlements').select('status').eq('id', sid))[0]?.status, 'confirmed');
+  assert.equal(ok(await B.c.from('notifications').select('type').eq('settlement_id', sid))[0]?.type, 'settlement_confirmed');
 });
 
 await check('A logs activity; B sees it', async () => {
@@ -113,6 +120,35 @@ await check('Security: no group takeover, no third-party debts, no email squatti
   const { error } = await C.c.rpc('save_expense', expense(randomUUID(), null, 5000, [[A.id, 5000]], [[B.id, 5000]]));
   assert.ok(rejected(error), `expected a rejection, got ${JSON.stringify(error)}`);
   assert.ok(rejected((await C.c.from('profiles').update({ email: `squat-${Date.now()}@splitease.test` }).eq('id', C.id)).error), 'email must match the sign-in email');
+});
+
+await check('Guests: A adds a guest to the group and splits with them; B sees the guest, C does not', async () => {
+  const guest = randomUUID(), ge = randomUUID();
+  ok(await A.c.from('guest_profiles').upsert({ id: guest, display_name: 'Hari', note: 'cousin' }, { onConflict: 'id' }));
+  ok(await A.c.from('group_members').upsert([{ group_id: gid, guest_id: guest }], { onConflict: 'group_id,guest_id', ignoreDuplicates: true }));
+  ok(await A.c.rpc('save_expense', { ...expense(ge, gid, 3000, [], []), payers: [{ guest_id: guest, amount: 3000 }], splits: [{ user_id: A.id, amount: 1500 }, { guest_id: guest, amount: 1500 }] }));
+  assert.equal(ok(await B.c.from('guest_profiles').select('display_name').eq('id', guest))[0]?.display_name, 'Hari');
+  assert.equal(ok(await C.c.from('guest_profiles').select('id').eq('id', guest)).length, 0);
+  // Link: the guest's rows move to C's account in one call; C now sees the group.
+  assert.ok(rejected((await B.c.rpc('link_guest', { p_guest: guest, p_profile: B.id })).error), 'only the creator links');
+  ok(await A.c.rpc('link_guest', { p_guest: guest, p_profile: C.id }));
+  assert.equal(ok(await C.c.from('expense_splits').select('amount').eq('expense_id', ge).eq('user_id', C.id))[0]?.amount, 1500);
+  ok(await C.c.from('group_members').delete().eq('group_id', gid).eq('user_id', C.id)); // C leaves again for the checks below
+});
+
+await check('Payment QR: owner uploads to the private bucket; group member reads it, outsider cannot', async () => {
+  const path = `${A.id}/qr.jpg`;
+  const png = new Blob([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/jpeg' });
+  ok(await A.c.storage.from('payment-qr').upload(path, png, { upsert: true, contentType: 'image/jpeg' }));
+  ok(await A.c.storage.from('payment-qr').upload(path, png, { upsert: true, contentType: 'image/jpeg' })); // replace
+  ok(await A.c.from('payment_profiles').upsert({ user_id: A.id, provider_name: 'eSewa', account_display_name: 'Asha', qr_path: path }, { onConflict: 'user_id' }));
+  assert.equal(ok(await B.c.from('payment_profiles').select('provider_name').eq('user_id', A.id))[0]?.provider_name, 'eSewa');
+  assert.ok(ok(await B.c.storage.from('payment-qr').createSignedUrl(path, 60))?.signedUrl);
+  const D = await account('Dev'); // shares nothing with A
+  assert.ok((await D.c.storage.from('payment-qr').createSignedUrl(path, 60)).error, 'stranger cannot read the QR');
+  assert.equal(ok(await D.c.from('payment_profiles').select('id').eq('user_id', A.id)).length, 0);
+  assert.ok((await B.c.storage.from('payment-qr').upload(`${A.id}/evil.jpg`, png)).error, 'nobody writes into another folder');
+  ok(await A.c.storage.from('payment-qr').remove([path]));
 });
 
 console.log(`\n${passed} live checks passed`);

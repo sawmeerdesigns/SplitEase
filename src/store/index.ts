@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Activity, ActivityType, Currency, Expense, Group, Settlement, User } from '../types';
+import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, PaymentProfile, Settlement, User } from '../types';
 import { buildDemoWorkspace } from './demoData';
 import { uid } from '../utils/id';
 import { formatMoney } from '../utils/currency';
 import { anchorDayOf, nextOccurrence, occurrenceId } from '../utils/recurrence';
+import { initialStatus, respond } from '../utils/settlements';
+import { linkGuestLocally } from '../utils/guestLink';
 
 export interface Session { userId: string; mode: 'demo' | 'cloud' }
 
@@ -15,6 +17,8 @@ export interface Data {
   expenses: Expense[];
   settlements: Settlement[];
   activity: Activity[];
+  notifications: AppNotification[];
+  paymentProfiles: PaymentProfile[];
 }
 
 interface State extends Data {
@@ -36,17 +40,25 @@ interface State extends Data {
   clearDirty(ids: string[]): void;
 
   addFriend(u: Omit<User, 'id'> & { id?: string }): User;
+  /** A person without an account. Always a new, separate person: same-named people are never merged. */
+  addGuest(name: string, note: string): User;
+  /** Move every reference from a guest to a registered account (after explicit confirmation). */
+  linkGuest(guestId: string, profileId: string): void;
   addGroup(g: Pick<Group, 'name' | 'emoji' | 'memberIds' | 'currency'>): Group;
   updateGroup(id: string, patch: Partial<Group>): void;
   saveExpense(e: Expense): void;
   deleteExpense(id: string): void;
   addComment(expenseId: string, text: string): void;
-  addSettlement(s: Omit<Settlement, 'id' | 'date'>): void;
+  addSettlement(s: Pick<Settlement, 'groupId' | 'fromId' | 'toId' | 'amount' | 'currency' | 'method' | 'note'>): Settlement;
+  /** Recipient confirms (accept) or rejects a pending payment. */
+  respondSettlement(id: string, accept: boolean): void;
+  markNotificationsRead(ids: string[]): void;
+  setPaymentProfile(userId: string, p: PaymentProfile | null): void;
   logReminder(friendId: string): void;
   runRecurring(): void;
 }
 
-const empty: Data = { users: [], groups: [], expenses: [], settlements: [], activity: [] };
+const empty: Data = { users: [], groups: [], expenses: [], settlements: [], activity: [], notifications: [], paymentProfiles: [] };
 // Avatar colours only. No reds or greens: those mean owe/owed.
 export const COLORS = ['#DB2777', '#2563EB', '#9333EA', '#EA580C', '#0891B2', '#4F46E5'];
 const now = () => new Date().toISOString();
@@ -107,6 +119,19 @@ export const useStore = create<State>()(
           set((s) => ({ users: [...s.users, user] }));
           return user;
         },
+        addGuest(name, note) {
+          const id = uid();
+          const user: User = { id, name: name.trim(), email: '', color: COLORS[parseInt(id.slice(0, 2), 16) % COLORS.length], guest: { createdBy: me(), note: note.trim() } };
+          set((s) => ({ users: [...s.users, user] }));
+          touch(id);
+          return user;
+        },
+        linkGuest(guestId, profileId) {
+          const s = get();
+          const r = linkGuestLocally(s, guestId, profileId);
+          // Not marked dirty: in cloud mode link_guest() already moved the server rows; rows still waiting to push now carry the account id.
+          set({ groups: r.groups, expenses: r.expenses, settlements: r.settlements, activity: r.activity, users: s.users.filter((u) => u.id !== guestId) });
+        },
         addGroup(g) {
           const group: Group = { ...g, id: uid(), color: COLORS[get().groups.length % COLORS.length], simplifyDebts: true, createdAt: now() };
           set((s) => ({ groups: [group, ...s.groups] }));
@@ -143,10 +168,33 @@ export const useStore = create<State>()(
           log('comment_added', `${ME()} commented on "${e.description}": ${c.text}`, { groupId: e.groupId, expenseId, category: e.category });
         },
         addSettlement(s) {
-          const st: Settlement = { ...s, id: uid(), date: now() };
+          const toIsGuest = !!get().users.find((u) => u.id === s.toId)?.guest;
+          const status = initialStatus(me(), s.toId, toIsGuest);
+          const at = now();
+          const st: Settlement = { ...s, note: s.note?.trim() ?? '', id: uid(), date: at, status, createdBy: me(), confirmedAt: status === 'confirmed' ? at : undefined };
           set((x) => ({ settlements: [st, ...x.settlements] }));
           touch(st.id);
-          log('settlement', `@{${s.fromId}} paid @{${s.toId}} ${formatMoney(s.amount, s.currency)} via ${s.method}${groupSuffix(s.groupId)}`, { groupId: s.groupId });
+          const verb = status === 'pending' ? 'reported paying' : 'paid';
+          log('settlement', `@{${s.fromId}} ${verb} @{${s.toId}} ${formatMoney(s.amount, s.currency)} via ${s.method}${groupSuffix(s.groupId)}`, { groupId: s.groupId });
+          return st;
+        },
+        respondSettlement(id, accept) {
+          const old = get().settlements.find((x) => x.id === id);
+          if (!old) return;
+          const st = respond(old, me(), accept, now()); // throws unless I'm the recipient of a pending payment
+          set((x) => ({ settlements: x.settlements.map((y) => (y.id === id ? st : y)) }));
+          touch(id);
+          log('settlement', `${ME()} ${accept ? 'confirmed' : 'rejected'} a payment of ${formatMoney(st.amount, st.currency)} from @{${st.fromId}}${groupSuffix(st.groupId)}`, { groupId: st.groupId });
+        },
+        markNotificationsRead(ids) {
+          const at = now();
+          const todo = get().notifications.filter((n) => ids.includes(n.id) && !n.readAt).map((n) => n.id);
+          if (!todo.length) return;
+          set((s) => ({ notifications: s.notifications.map((n) => (todo.includes(n.id) ? { ...n, readAt: at } : n)) }));
+          touch(...todo);
+        },
+        setPaymentProfile(userId, p) {
+          set((s) => ({ paymentProfiles: [...s.paymentProfiles.filter((x) => x.userId !== userId), ...(p ? [p] : [])] }));
         },
         logReminder(friendId) {
           log('reminder', `${ME()} sent a reminder to @{${friendId}}`);
