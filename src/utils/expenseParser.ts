@@ -181,8 +181,10 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const exactRe = new RegExp(String.raw`${SUBJ}\s+(owes?|had|ate|spent|share (?:is|was)|part (?:is|was)|portion (?:is|was)|should pay|pays?)\s+(?:${CUR}\s*)?(${NUM})\s*${MULT}?(?:\s*${CUR_WORD})?`, 'gi');
   for (const m of text.matchAll(exactRe)) {
     // money, not a count: a currency, or a verb that only takes money ("Sita owes 300", not "Sita had 3" or "I spent 1200" = payer)
-    if (m.index! === chosen?.index || !(/^(?!had|ate|spent)/i.test(m[2]) || new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0]))) continue;
+    if (!(/^(?!had|ate|spent)/i.test(m[2]) || new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0]))) continue;
     const v = toMinor(m[3], m[4]);
+    // "I spent Rs 1200 on dinner with Sita": the payer spending the whole bill is the total, not their share
+    if (/^spent$/i.test(m[2]) && who(m[1]) === payer && v === amount) continue;
     if (v > 0 && !shares.some((s) => s.name === who(m[1]))) shares.push({ name: who(m[1]), value: v });
   }
   if (shares.length >= 1) splitMethod = 'exact';
