@@ -33,6 +33,7 @@ export default function AssistantScreen() {
   const leaving = useRef(false); // a double tap must not add the expense (or its guests) twice
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [result, setResult] = useState<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string; text: string } | null>(null);
   const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {} });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
@@ -61,12 +62,19 @@ export default function AssistantScreen() {
 
   const confirm = () => {
     if (!draft || !result || leaving.current) return;
-    const e = confirmDraft(draft, ctx, {
-      addGuest: (name) => addGuest(name, 'Added from the assistant'),
-      addGroupMembers: (gid, ids) => useStore.getState().addMembers(gid, ids),
-      saveExpense,
-      newId: uid,
-    }); // validates before its first write and throws on a bad draft, so a failed tap can be retried
+    let e;
+    try {
+      e = confirmDraft(draft, ctx, {
+        addGuest: (name) => addGuest(name, 'Added from the assistant'),
+        addGroupMembers: (gid, ids) => useStore.getState().addMembers(gid, ids),
+        saveExpense,
+        newId: uid,
+      }); // validates before its first write and throws on a bad draft, so a failed tap can be retried
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save this expense.');
+      return;
+    }
+    setSaveError(null);
     leaving.current = true;
     logAssistantSession(result.text, result.source, result.parsed, 'confirmed', e.id).catch(() => {});
     router.replace(`/expense/${e.id}`);
@@ -175,6 +183,7 @@ export default function AssistantScreen() {
             </Card>
             {draft.fallback && <Banner ok={false} text={draft.fallback} />}
             {draft.errors.map((e) => <Banner key={e} ok={false} text={e} />)}
+            {saveError && <Banner ok={false} text={saveError} />}
             {draft.warnings.map((w) => <Text key={w} className="mt-2 text-xs text-muted">• {w}</Text>)}
 
             <View className="mt-6 gap-3">
