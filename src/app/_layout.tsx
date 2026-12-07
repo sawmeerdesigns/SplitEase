@@ -1,0 +1,51 @@
+import '../../global.css';
+import { scheduleSync } from '../services/sync'; // also registers auto-sync on edits + foreground
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useStore } from '../store';
+import { appHeader } from '../components/AppBar';
+
+// Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, primary: '#ffffff', background: '#090909', card: '#090909', text: '#ffffff', border: '#1a1a1a' },
+};
+
+export default function RootLayout() {
+  const hydrated = useStore((s) => s.hydrated);
+  const hasSession = useStore((s) => !!s.session);
+
+  useEffect(() => {
+    if (!hydrated || !hasSession) return;
+    scheduleSync(0); // pull other members' changes, then generate due recurring expenses
+  }, [hydrated, hasSession]);
+
+  if (!hydrated) {
+    // Local storage loads in a frame or two: a plain canvas (same colour as the splash) avoids any spinner flash.
+    return <View className="flex-1 bg-canvas" />;
+  }
+
+  return (
+    <ThemeProvider value={theme}>
+      <StatusBar style="light" />
+      {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
+      <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#090909' } }}>
+        {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
+        <Stack.Protected guard={hasSession}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
+          <Stack.Screen name="expense/[id]" options={{ title: 'Expense' }} />
+          <Stack.Screen name="expense/add" options={{ title: 'Add expense' }} />
+          <Stack.Screen name="settle" options={{ title: 'Settle up' }} />
+          <Stack.Screen name="group/new" options={{ title: 'New group' }} />
+          <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
+          <Stack.Screen name="friend/new" options={{ title: 'Add friend' }} />
+          <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}

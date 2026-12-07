@@ -1,0 +1,379 @@
+import { useRef, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { useStore, useMe } from '../store';
+import { allocate, calculateSplit, convertAmount, payersRemaining, strangers } from '../utils/splitCalculator';
+import { CATEGORIES, detectCategory } from '../utils/categories';
+import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '../utils/currency';
+import { uid } from '../utils/id';
+import { Text } from '../components/Text';
+import { CategoryTile, Icon, groupIcon } from '../components/icons';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '../components/ui';
+import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '../types';
+
+const MODES: { value: SplitMode; label: string; hint: string }[] = [
+  { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
+  { value: 'exact', label: 'Exact amounts', hint: 'Type what each person owes' },
+  { value: 'percent', label: 'Percentages', hint: 'Percentages add up to 100%' },
+  { value: 'shares', label: 'Shares', hint: 'For example 2 shares against 1 share' },
+  { value: 'adjust', label: 'Adjustments', hint: 'An equal split, plus or minus per person' },
+];
+/** Local calendar day as YYYY-MM-DD. */
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** exact & adjust inputs are money (minor units); percent & shares are plain numbers. */
+const isMoneyMode = (m: SplitMode) => m === 'exact' || m === 'adjust';
+
+export default function AddExpenseScreen() {
+  const params = useLocalSearchParams<{ groupId?: string; friendId?: string; expenseId?: string }>();
+  const me = useMe();
+  const { groups, users, expenses, defaultCurrency, saveExpense } = useStore();
+  const editing = expenses.find((e) => e.id === params.expenseId && !e.deletedAt); // a deleted expense can't be edited back to life
+
+  // ----- scope -----
+  const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : params.groupId ?? (params.friendId ? null : groups[0]?.id ?? null));
+  const [friendIds, setFriendIds] = useState<string[]>(
+    editing && !editing.groupId ? editing.splitInputs.map((s) => s.userId).filter((id) => id !== me) : params.friendId ? [params.friendId] : [],
+  );
+  const group = groups.find((g) => g.id === groupId);
+  const people = group ? group.memberIds : [me, ...friendIds];
+  const baseCurrency: Currency = editing?.currency ?? group?.currency ?? defaultCurrency;
+
+  // ----- basics -----
+  const [description, setDescription] = useState(editing?.description ?? '');
+  const [category, setCategory] = useState<Category>(editing?.category ?? 'general');
+  const [categoryLocked, setCategoryLocked] = useState(!!editing);
+  const [amountText, setAmountText] = useState(editing ? minorToInput(editing.originalAmount) : '');
+  const [currency, setCurrency] = useState<Currency>(editing?.originalCurrency ?? baseCurrency);
+  const [rateText, setRateText] = useState(String(editing?.exchangeRate ?? 1));
+
+  // ----- payers -----
+  const [multiPayer, setMultiPayer] = useState((editing?.payers.length ?? 1) > 1);
+  const [payerId, setPayerId] = useState(editing?.payers[0]?.userId ?? me);
+  const [payerText, setPayerText] = useState<Record<string, string>>(() =>
+    editing?.payerInputs ? Object.fromEntries(editing.payerInputs.map((p) => [p.userId, minorToInput(p.amount)]))
+      : editing ? Object.fromEntries(allocate(editing.originalAmount, editing.payers.map((p) => p.amount)).map((a, i) => [editing.payers[i].userId, minorToInput(a)])) : {},
+  );
+
+  // ----- split -----
+  const [mode, setMode] = useState<SplitMode>(editing?.splitMode ?? 'equal');
+  const [included, setIncluded] = useState<Record<string, boolean>>(() =>
+    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, s.included])) : {},
+  );
+  const [valueText, setValueText] = useState<Record<string, string>>(() =>
+    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, isMoneyMode(editing.splitMode) ? minorToInput(s.value) : s.value ? String(s.value) : ''])) : {},
+  );
+
+  // ----- extras -----
+  const [notes, setNotes] = useState(editing?.notes ?? '');
+  const [receiptUri, setReceiptUri] = useState<string | null>(editing?.receiptUri ?? null);
+  const [recurring, setRecurring] = useState<Recurrence>(editing?.recurring ?? 'none');
+  const initialDay = localDay(editing ? new Date(editing.date) : new Date());
+  const [dayText, setDayText] = useState(initialDay); // YYYY-MM-DD
+  const busy = useRef(false); // a double tap must not save twice or land on the next screen
+  const [error, setError] = useState('');
+
+  // ----- derived -----
+  const total = parseMoney(amountText); // in `currency`
+  const rate = currency === baseCurrency ? 1 : Number(rateText) || 0;
+  const baseTotal = convertAmount(total, rate);
+  const name = (id: string) => (id === me ? 'You' : users.find((u) => u.id === id)?.name.split(' ')[0] ?? '?');
+
+  const inputs: SplitInput[] = people.map((id) => {
+    const t = valueText[id] ?? '';
+    return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? true : true };
+  });
+  const split = calculateSplit(total, mode, inputs);
+  const payer = people.includes(payerId) ? payerId : me; // scope change drops a payer who isn't in it
+  const payersOrig = multiPayer ? people.map((id) => ({ userId: id, amount: parseMoney(payerText[id] ?? '') })).filter((p) => p.amount > 0) : [{ userId: payer, amount: total }];
+  const payerLeft = payersRemaining(total, payersOrig);
+  const fmt = (v: number) => formatMoney(v, currency);
+
+  const onDescription = (t: string) => {
+    setDescription(t);
+    if (!categoryLocked) setCategory(detectCategory(t) ?? 'general');
+  };
+  const onScope = (id: string | null) => {
+    if (editing) return; // moving an expense between groups would orphan its balances
+    setGroupId(id);
+    setCurrency(groups.find((g) => g.id === id)?.currency ?? defaultCurrency);
+    setRateText('1');
+  };
+  const onCurrency = (c: Currency) => {
+    setCurrency(c);
+    setRateText(String(fxRate(c, baseCurrency)));
+  };
+  const pickReceipt = async () => {
+    // Web hands back a blob: URL that dies on reload, so keep the image itself as a data URL there.
+    const web = Platform.OS === 'web';
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: web });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    setReceiptUri(web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri);
+  };
+
+  const save = () => {
+    if (busy.current) return;
+    setError('');
+    if (!description.trim()) return setError('Add a description');
+    if (total <= 0) return setError('Enter an amount');
+    if (people.length < 2) return setError('Pick a group or at least one friend');
+    if (rate <= 0) return setError('The exchange rate must be more than 0');
+    if (baseTotal <= 0) return setError(`The amount is too small to convert into ${baseCurrency}`);
+    if (split.error) return setError(split.error);
+    if (payerLeft !== 0) return setError(`Payers must add up to ${fmt(total)}`);
+    if (strangers(people, payersOrig, split.splits).length) return setError('Everyone paying or sharing must be in this group or friend list');
+    const day = new Date(`${dayText}T12:00:00`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayText) || isNaN(day.getTime())) return setError('Enter the date as YYYY-MM-DD');
+    // Keep the original time when the day is unchanged; turning on a repeat starts it today (its anchor day).
+    const startsRepeat = recurring !== 'none' && (!editing || editing.recurring === 'none') && dayText === initialDay;
+    const date = startsRepeat ? new Date().toISOString() : dayText === initialDay ? editing?.date ?? new Date().toISOString() : day.toISOString();
+    // Convert to base currency proportionally so no cent is lost in conversion. A share that rounds to
+    // nothing in the base currency is dropped (it would read "paid $0.00").
+    const toBase = (xs: { userId: string; amount: number }[]) => {
+      const parts = allocate(baseTotal, xs.map((x) => x.amount));
+      return xs.map((x, i) => ({ userId: x.userId, amount: parts[i] })).filter((x) => x.amount > 0);
+    };
+    const e: Expense = {
+      id: editing?.id ?? uid(),
+      groupId,
+      description: description.trim(),
+      category,
+      amount: baseTotal,
+      currency: baseCurrency,
+      originalAmount: total,
+      originalCurrency: currency,
+      exchangeRate: rate,
+      payers: toBase(payersOrig),
+      splits: toBase(split.splits),
+      splitMode: mode,
+      splitInputs: inputs,
+      payerInputs: multiPayer ? payersOrig : undefined,
+      date,
+      notes: notes.trim(),
+      receiptUri,
+      recurring,
+      lastRecurredAt: recurring !== 'none' ? editing?.lastRecurredAt ?? new Date().toISOString() : undefined,
+      comments: editing?.comments ?? [],
+      createdBy: editing?.createdBy ?? me,
+    };
+    busy.current = true;
+    saveExpense(e);
+    goBack();
+  };
+
+  if (!groups.length && !users.some((u) => u.id !== me)) {
+    return (
+      <View className="flex-1 items-center justify-center bg-canvas p-8">
+        <Empty icon="people" title="Expenses need someone to split with" body="Start a group or add a friend first, then come back to add the expense" action={{ label: 'Start a group', onPress: () => router.replace('/group/new') }} />
+      </View>
+    );
+  }
+
+  const splitBanner = (() => {
+    if (total <= 0) return null;
+    if (mode === 'exact') return <Banner ok={split.remaining === 0} text={split.remaining === 0 ? 'Amounts add up' : `${fmt(Math.abs(split.remaining))} ${split.remaining > 0 ? 'left to assign' : 'over the total'}`} />;
+    if (mode === 'percent') return <Banner ok={split.remaining === 0} text={split.remaining === 0 ? '100% assigned' : `${+Math.abs(split.remaining).toFixed(3)}% ${split.remaining > 0 ? 'left' : 'over'}`} />;
+    if (split.error) return <Banner ok={false} text={split.error} />;
+    return null; // equal/shares/adjust: the per-person amounts already show it worked
+  })();
+
+  const modeLabel = MODES.find((m) => m.value === mode)!;
+  // Open "More options" straight away when editing an expense that already uses them.
+  const usesAdvanced = !!editing && (mode !== 'equal' || multiPayer || currency !== baseCurrency || !!notes || recurring !== 'none' || !!receiptUri);
+  const summary = [
+    currency,
+    modeLabel.label.toLowerCase(),
+    multiPayer ? 'several payers' : null,
+    dayText !== initialDay ? dayText : null,
+    recurring !== 'none' ? `repeats ${recurring}` : null,
+    receiptUri ? 'receipt' : null,
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+      <Stack.Screen options={{ title: editing ? 'Edit expense' : 'Add expense' }} />
+      <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
+        {/* 1. Who it's with */}
+        <SectionTitle>With</SectionTitle>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {groups.map((g) => <Pill key={g.id} icon={groupIcon(g.emoji)} label={g.name} active={groupId === g.id} onPress={() => onScope(g.id)} />)}
+          <Pill icon="person" label="Friends, no group" active={!groupId} onPress={() => onScope(null)} />
+        </ScrollView>
+        {!groupId && (
+          <View className="mt-2 flex-row flex-wrap gap-y-2">
+            {users.filter((u) => u.id !== me).map((u) => {
+              const on = friendIds.includes(u.id);
+              return <Pill key={u.id} label={u.name} active={on} onPress={() => setFriendIds(on ? friendIds.filter((x) => x !== u.id) : [...friendIds, u.id])} />;
+            })}
+          </View>
+        )}
+
+        {/* 2. What and how much: description and amount sit together as one group */}
+        <SectionTitle>Expense</SectionTitle>
+        <View className="flex-row items-center">
+          <CategoryTile category={category} size={48} />
+          <View className="ml-3 flex-1">
+            <TextInput
+              value={description}
+              onChangeText={onDescription}
+              placeholder="Description"
+              placeholderTextColor="#999999"
+              autoFocus={!editing}
+              maxLength={200}
+              accessibilityLabel="Description"
+              className="h-12 rounded-xl border border-line bg-surface px-3.5 text-base text-ink focus:border-brand"
+            />
+          </View>
+        </View>
+        <View className="mt-2 h-16 flex-row items-center rounded-xl border border-line bg-surface px-4">
+          <Text className="mr-2 text-[22px] text-muted">{symbolOf(currency)}</Text>
+          <TextInput
+            value={amountText}
+            onChangeText={setAmountText}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+            placeholderTextColor="#777777"
+            accessibilityLabel={`Amount in ${currency}`}
+            style={{ fontVariant: ['tabular-nums'] }}
+            className="h-full flex-1 text-[28px] font-semibold text-ink"
+          />
+        </View>
+        <Text className="mt-1.5 text-xs text-muted">
+          {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', from the description' : ''}
+          {currency !== baseCurrency && baseTotal > 0 ? ` · ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
+        </Text>
+
+        {/* 3. Who paid */}
+        <SectionTitle>Paid by</SectionTitle>
+        {!multiPayer ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {people.map((id) => <Pill key={id} label={name(id)} active={payer === id} onPress={() => setPayerId(id)} />)}
+          </ScrollView>
+        ) : (
+          <View className="gap-2">
+            {people.map((id) => (
+              <PersonRow key={id} id={id} name={name(id)}>
+                <MoneyInput label={`${name(id)} paid`} value={payerText[id] ?? ''} onChange={(t) => setPayerText({ ...payerText, [id]: t })} />
+              </PersonRow>
+            ))}
+            {total > 0 && <Banner ok={payerLeft === 0} text={payerLeft === 0 ? 'Payers add up' : `${fmt(Math.abs(payerLeft))} ${payerLeft > 0 ? 'left to assign' : 'over the total'}`} />}
+          </View>
+        )}
+
+        {/* 4. Split between */}
+        <SectionTitle>{mode === 'equal' ? 'Split equally between' : `Split by ${modeLabel.label.toLowerCase()}`}</SectionTitle>
+        <View className="gap-2">
+          {people.map((id) => {
+            const inc = included[id] ?? true;
+            const share = split.splits.find((x) => x.userId === id)?.amount ?? 0;
+            const toggle = () => setIncluded({ ...included, [id]: !inc });
+            return (
+              <PersonRow key={id} id={id} name={name(id)} sub={total > 0 && share ? fmt(share) : undefined} onPress={mode === 'equal' || mode === 'adjust' ? toggle : undefined} dim={(mode === 'equal' || mode === 'adjust') && !inc}>
+                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#0099ff' : '#4d4d4d'} />}
+                {mode === 'exact' && <MoneyInput label={`${name(id)} owes`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} />}
+                {mode === 'percent' && <MoneyInput label={`${name(id)} percentage`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} suffix="%" />}
+                {mode === 'shares' && <MoneyInput label={`${name(id)} shares`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t.replace(/[^0-9.]/g, '') })} suffix="sh" numeric />}
+                {mode === 'adjust' && inc && <MoneyInput label={`${name(id)} adjustment`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} prefix="±" signed />}
+              </PersonRow>
+            );
+          })}
+        </View>
+        {splitBanner}
+
+        {/* Everything else, folded away until needed */}
+        <Disclosure title="More options" summary={summary} initiallyOpen={usesAdvanced}>
+          <SectionTitle>Category</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {(Object.keys(CATEGORIES) as Category[]).map((c) => (
+              <Pill key={c} icon={CATEGORIES[c].icon} label={CATEGORIES[c].label} active={category === c} onPress={() => { setCategory(c); setCategoryLocked(true); }} />
+            ))}
+          </ScrollView>
+
+          <SectionTitle>Currency</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={currency === c.code} onPress={() => onCurrency(c.code)} />)}
+          </ScrollView>
+          {currency !== baseCurrency && (
+            <View className="mt-2 flex-row items-center rounded-xl bg-surface-2 px-3 py-2">
+              <Text className="text-sm text-muted">1 {currency} =</Text>
+              <TextInput value={rateText} onChangeText={setRateText} keyboardType="decimal-pad" style={{ fontVariant: ['tabular-nums'] }} className="mx-2 h-9 w-28 rounded-lg border border-line bg-surface px-2 text-right text-ink" accessibilityLabel="Exchange rate" />
+              <Text className="text-sm text-muted">{baseCurrency}</Text>
+            </View>
+          )}
+
+          <SectionTitle>Split method</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {MODES.map((m) => <Pill key={m.value} label={m.label} active={mode === m.value} onPress={() => setMode(m.value)} />)}
+          </ScrollView>
+          <Text className="mt-1.5 text-xs text-muted">{modeLabel.hint}</Text>
+
+          <View className="mt-6 flex-row items-center justify-between">
+            <View>
+              <Text className="text-[15px] text-ink">Multiple payers</Text>
+              <Text className="mt-0.5 text-xs text-muted">When more than one person paid</Text>
+            </View>
+            <Toggle value={multiPayer} onValueChange={setMultiPayer} accessibilityLabel="Multiple payers" />
+          </View>
+
+          <SectionTitle>Date</SectionTitle>
+          <Field value={dayText} onChangeText={setDayText} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Date (YYYY-MM-DD)" />
+
+          <SectionTitle>Repeat</SectionTitle>
+          <View className="flex-row">
+            {(['none', 'weekly', 'monthly'] as Recurrence[]).map((r) => <Pill key={r} label={r === 'none' ? 'Never' : r[0].toUpperCase() + r.slice(1)} active={recurring === r} onPress={() => setRecurring(r)} />)}
+          </View>
+
+          <SectionTitle>Notes and receipt</SectionTitle>
+          <Field value={notes} onChangeText={setNotes} placeholder="Add a note" multiline accessibilityLabel="Notes" />
+          <Pressable onPress={pickReceipt} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl border border-dashed border-line px-3 active:bg-surface-2">
+            {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
+            <Text className="ml-3 flex-1 text-sm text-ink">{receiptUri ? 'Receipt attached' : 'Attach a receipt photo'}</Text>
+            {receiptUri && <Pressable onPress={() => setReceiptUri(null)} hitSlop={10}><Text className="text-sm text-owe">Remove</Text></Pressable>}
+          </Pressable>
+        </Disclosure>
+
+        <View className="mt-6">
+          {!!error && <Banner ok={false} text={error} />}
+          <Button title={editing ? 'Save changes' : 'Add expense'} onPress={save} />
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function PersonRow({ id, name, sub, children, onPress, dim }: { id: string; name: string; sub?: string; children?: React.ReactNode; onPress?: () => void; dim?: boolean }) {
+  const user = useStore((s) => s.users.find((u) => u.id === id));
+  const cls = `min-h-14 flex-row items-center rounded-xl border border-line bg-surface px-3 py-2 ${dim ? 'opacity-50' : ''}`;
+  const body = (
+    <>
+      <Avatar user={user} size={32} />
+      <View className="ml-3 flex-1">
+        <Text className="text-[15px] text-ink">{name}</Text>
+        {sub && <Text className="mt-0.5 text-xs text-muted">{sub}</Text>}
+      </View>
+      {children}
+    </>
+  );
+  // A disabled Pressable disables nested inputs on web, so only wrap tappable rows.
+  return onPress ? <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: !dim }} className={cls}>{body}</Pressable> : <View className={cls}>{body}</View>;
+}
+
+function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }: { label: string; value: string; onChange: (t: string) => void; prefix?: string; suffix?: string; signed?: boolean; numeric?: boolean }) {
+  return (
+    <View className="flex-row items-center">
+      {prefix && <Text className="mr-1 text-muted">{prefix}</Text>}
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        keyboardType={numeric ? 'number-pad' : signed ? 'numbers-and-punctuation' : 'decimal-pad'}
+        placeholder="0"
+        accessibilityLabel={label}
+        placeholderTextColor="#999999"
+        style={{ fontVariant: ['tabular-nums'] }}
+        className="h-10 w-24 rounded-lg border border-line px-2 text-right text-ink focus:border-brand"
+      />
+      {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}
+    </View>
+  );
+}

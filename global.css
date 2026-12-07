@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Web: text fields draw their own focus state (blue border, or the search pill), so drop the browser's inner box. */
+@layer base {
+  input:focus,
+  textarea:focus {
+    outline: none;
+  }
+}

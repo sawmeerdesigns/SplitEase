@@ -1,0 +1,108 @@
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useStore, useMe } from '../store';
+import { friendBalances, groupTransfers } from '../utils/balances';
+import { formatMoney, minorToInput, parseMoney } from '../utils/currency';
+import { Text } from '../components/Text';
+import { Icon } from '../components/icons';
+import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack } from '../components/ui';
+import type { Currency, PaymentMethod } from '../types';
+
+interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
+const METHODS: { m: PaymentMethod; icon: string }[] = [{ m: 'Cash', icon: 'cash' }, { m: 'Bank Transfer', icon: 'business' }, { m: 'Digital Wallet', icon: 'phone-portrait' }];
+
+export default function SettleUpScreen() {
+  const params = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string }>();
+  const me = useMe();
+  const { groups, users, expenses, settlements, defaultCurrency, addSettlement } = useStore();
+  const data = { expenses, settlements };
+
+  // Every debt the user could record here, already simplified per group.
+  let candidates: Candidate[] = [];
+  const group = groups.find((g) => g.id === params.groupId);
+  if (group) {
+    // Keyed by who/whom/where, not position: the list re-sorts and shrinks as payments are recorded.
+    candidates = groupTransfers(data, group).map((t) => ({ key: `${t.from}-${t.to}-${group.id}-${group.currency}`, ...t, currency: group.currency, groupId: group.id }));
+    candidates.sort((a, b) => Number(b.from === me || b.to === me) - Number(a.from === me || a.to === me));
+  } else {
+    const fb = friendBalances(data, groups, me, defaultCurrency);
+    const friends = params.friendId ? [params.friendId] : Object.keys(fb);
+    candidates = friends.flatMap((f) =>
+      (fb[f]?.lines ?? []).map((l) => ({
+        key: `${f}-${l.groupId}-${l.currency}`, from: l.amount > 0 ? f : me, to: l.amount > 0 ? me : f, amount: Math.abs(l.amount), currency: l.currency, groupId: l.groupId,
+      })),
+    );
+  }
+
+  const initial = candidates.find((c) => c.from === params.from && c.to === params.to) ?? candidates.find((c) => c.from === me || c.to === me) ?? candidates[0];
+  const [selected, setSelected] = useState(initial?.key);
+  const sel = candidates.find((c) => c.key === selected);
+  const [amountText, setAmountText] = useState(initial ? minorToInput(initial.amount) : '');
+  const [method, setMethod] = useState<PaymentMethod>('Cash');
+  const busy = useRef(false); // a double tap must not record twice or land on the next screen
+
+  const user = (id: string) => users.find((u) => u.id === id);
+  const nm = (id: string) => (id === me ? 'You' : user(id)?.name.split(' ')[0] ?? '?');
+  const amount = parseMoney(amountText);
+
+  if (!candidates.length) return <Empty icon="checkmark-circle" title="Nothing to settle" body="When someone owes money here, the payments to make will show up on this screen" action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
+
+  const choose = (c: Candidate) => {
+    setSelected(c.key);
+    setAmountText(minorToInput(c.amount));
+  };
+  const save = () => {
+    if (!sel || amount <= 0 || busy.current) return;
+    busy.current = true;
+    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method });
+    goBack(group ? `/group/${group.id}` : '/');
+  };
+
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+      <ScrollView contentContainerClassName="p-4 pb-16" keyboardShouldPersistTaps="handled">
+        <SectionTitle>Choose a payment</SectionTitle>
+        {candidates.map((c) => (
+          <Pressable
+            key={c.key}
+            onPress={() => choose(c)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: selected === c.key }}
+            className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${selected === c.key ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
+          >
+            <Avatar user={user(c.from)} size={32} />
+            <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
+            <Avatar user={user(c.to)} size={32} />
+            <View className="ml-3 flex-1">
+              <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
+              <Text className="mt-0.5 text-xs text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
+            </View>
+            <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
+          </Pressable>
+        ))}
+
+        {sel && (
+          <>
+            <View className="my-6 items-center">
+              <View className="flex-row items-center">
+                <Avatar user={user(sel.from)} size={56} />
+                <View className="mx-4"><Icon name="arrow-forward" size={22} /></View>
+                <Avatar user={user(sel.to)} size={56} />
+              </View>
+              <Text className="mt-3 text-[15px] text-ink"><Text className="font-medium">{nm(sel.from)}</Text> paid <Text className="font-medium">{sel.to === me ? 'you' : nm(sel.to)}</Text></Text>
+            </View>
+            <Field label={`Amount (${sel.currency})`} accessibilityLabel={`Amount in ${sel.currency}`} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" />
+            {amount > sel.amount && <Banner ok={false} text={`${formatMoney(amount - sel.amount, sel.currency)} more than owed, so the balance flips the other way`} />}
+            {amount > 0 && amount < sel.amount && <Banner ok text={`Partial payment, ${formatMoney(sel.amount - amount, sel.currency)} stays owed`} />}
+            <SectionTitle>Payment method</SectionTitle>
+            <View className="mb-6 flex-row flex-wrap">
+              {METHODS.map(({ m, icon }) => <Pill key={m} icon={icon} label={m} active={method === m} onPress={() => setMethod(m)} />)}
+            </View>
+            <Button title={`Record ${formatMoney(amount, sel.currency)} payment`} onPress={save} disabled={amount <= 0} />
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

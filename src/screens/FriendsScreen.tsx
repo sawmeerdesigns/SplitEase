@@ -1,0 +1,101 @@
+import { FlatList, Linking, Pressable, Share, View } from 'react-native';
+import { router } from 'expo-router';
+import { useStore, useMe, useFirstLoad } from '../store';
+import { friendBalances } from '../utils/balances';
+import { formatMoney } from '../utils/currency';
+import { Text } from '../components/Text';
+import { Icon } from '../components/icons';
+import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
+import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '../components/ui';
+import type { Currency, User } from '../types';
+
+export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
+  const message = `Hi ${u.name.split(' ')[0]}, a reminder from SplitEase: you owe me ${formatMoney(amount, currency)}. Settle up when you can.`;
+  try {
+    const r = await Share.share({ message });
+    if (r && r.action !== Share.sharedAction) return; // dismissed: nothing sent, nothing to log (web resolves undefined)
+  } catch (err: any) {
+    if (err?.name === 'AbortError') return; // web share sheet cancelled
+    // No share sheet (e.g. desktop Firefox): fall back to email.
+    try {
+      await Linking.openURL(`mailto:${u.email}?subject=${encodeURIComponent('SplitEase reminder')}&body=${encodeURIComponent(message)}`);
+    } catch {
+      return notify('Couldn’t open a share sheet or email app', message);
+    }
+  }
+  log(u.id);
+}
+
+export default function FriendsScreen() {
+  const me = useMe();
+  const loading = useFirstLoad();
+  const { users, groups, expenses, settlements, defaultCurrency, logReminder } = useStore();
+  const balances = friendBalances({ expenses, settlements }, groups, me, defaultCurrency);
+  const friends = users
+    .filter((u) => u.id !== me)
+    .map((u) => ({ user: u, ...(balances[u.id] ?? { total: 0, lines: [] }) }))
+    .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+
+  const overall = friends.reduce((a, f) => a + f.total, 0);
+
+  if (loading) return <FirstLoad state={loading} skeleton={<RowsSkeleton />} what="Your friends" />;
+
+  return (
+    <FlatList
+      className="flex-1 bg-canvas"
+      contentContainerClassName="p-4 pb-32"
+      data={friends}
+      keyExtractor={(f) => f.user.id}
+      ListHeaderComponent={
+        friends.length ? (
+          <>
+            <Text className="text-[13px] text-muted">{overall === 0 ? 'Overall' : overall > 0 ? 'Overall, you are owed' : 'Overall, you owe'}</Text>
+            <Text className={`mb-4 mt-1 text-[28px] font-semibold tracking-tight ${overall > 0 ? 'text-owed' : overall < 0 ? 'text-owe' : 'text-ink'}`}>
+              {overall === 0 ? 'All settled up' : formatMoney(Math.abs(overall), defaultCurrency)}
+            </Text>
+            <Pressable onPress={() => router.push('/friend/new')} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-full bg-surface active:bg-surface-2">
+              <Icon name="person-add" color="#ffffff" />
+              <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend</Text>
+            </Pressable>
+          </>
+        ) : undefined
+      }
+      ListEmptyComponent={
+        <Empty
+          icon="person-add"
+          title="People you split with will show here"
+          body="Add a friend to split costs one-on-one or to bring them into a group"
+          action={{ label: 'Add a friend', onPress: () => router.push('/friend/new') }}
+        />
+      }
+      ItemSeparatorComponent={() => <View className="h-3" />}
+      renderItem={({ item: f }) => (
+        <Card onPress={() => router.push(`/friend/${f.user.id}`)}>
+          <View className="flex-row items-center">
+            <Avatar user={f.user} size={44} />
+            <View className="ml-3 flex-1">
+              <Text className="text-[15px] font-semibold text-ink">{f.user.name}</Text>
+              <View className="mt-0.5"><BalanceLabel amount={f.total} currency={defaultCurrency} prefix={f.user.name} /></View>
+            </View>
+            {f.total > 0 && <Button small variant="secondary" title="Remind" onPress={() => sendReminder(f.user, f.total, defaultCurrency, logReminder)} />}
+          </View>
+          {f.lines.length > 0 && (
+            // Indented to the name column (avatar 44 + gap 12), so the ledger lines align under the text
+            <View className="ml-14 mt-3 gap-1">
+              {f.lines.map((l, i) => (
+                <LedgerLine key={i} amount={l.amount}>
+                  <Text className="text-[13px] text-muted">
+                    {l.groupId ? groups.find((g) => g.id === l.groupId)?.name : 'Non-group'}{'  '}
+                    <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>
+                      {l.amount > 0 ? 'owes you' : 'you owe'} {formatMoney(Math.abs(l.amount), l.currency)}
+                    </Text>
+                  </Text>
+                </LedgerLine>
+              ))}
+            </View>
+          )}
+        </Card>
+      )}
+    />
+  );
+}

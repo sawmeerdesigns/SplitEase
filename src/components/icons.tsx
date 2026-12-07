@@ -1,0 +1,33 @@
+import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { CATEGORIES } from '../utils/categories';
+import type { Category, Group } from '../types';
+
+export const MUTED = '#999999';
+
+/** One icon set (Ionicons outline), one stroke, muted by default. */
+export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
+  return <Ionicons name={(filled ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={color} />;
+}
+
+export const GROUP_ICONS = ['home', 'airplane', 'compass', 'umbrella', 'restaurant', 'briefcase', 'car', 'football', 'gift', 'people'];
+// Groups created before icons stored an emoji in the same column; show the closest icon.
+const LEGACY: Record<string, string> = { '🏠': 'home', '✈️': 'airplane', '🏔️': 'compass', '🏖️': 'umbrella', '🍱': 'restaurant', '🎉': 'gift', '💼': 'briefcase', '🚗': 'car', '⚽': 'football', '👥': 'people' };
+export const groupIcon = (v: string) => (GROUP_ICONS.includes(v) ? v : LEGACY[v] ?? 'people');
+
+/** Square tile with the group's icon, neutral like CategoryTile (brand blue is the only accent; green/red mean money). */
+export function GroupTile({ group, size = 48 }: { group: Pick<Group, 'emoji'>; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.28 }} className="items-center justify-center bg-surface-2">
+      <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#ffffff" />
+    </View>
+  );
+}
+
+export function CategoryTile({ category, size = 40 }: { category: Category; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.28 }} className="items-center justify-center bg-surface-2">
+      <Icon name={CATEGORIES[category].icon} size={size * 0.45} />
+    </View>
+  );
+}

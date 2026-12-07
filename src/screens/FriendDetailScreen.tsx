@@ -1,0 +1,129 @@
+import { Fragment } from 'react';
+import { ScrollView, View } from 'react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useStore, useMe } from '../store';
+import { friendBalances } from '../utils/balances';
+import { pairwiseDebts } from '../utils/debtSimplifier';
+import { formatMoney } from '../utils/currency';
+import { Text } from '../components/Text';
+import { CategoryTile, Icon } from '../components/icons';
+import { Avatar, Button, Card, DateStamp, Empty, LedgerLine } from '../components/ui';
+import { sendReminder } from './FriendsScreen';
+import type { Expense, Settlement } from '../types';
+
+type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
+
+/** Full, uncapped history between you and one friend — every group, non-group, settled or not. */
+export default function FriendDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const me = useMe();
+  const { users, groups, expenses, settlements, defaultCurrency, logReminder } = useStore();
+  const friend = users.find((u) => u.id === id);
+  if (!friend) return <Empty icon="person" title="This friend isn’t on this device" body="They may have been removed, or haven’t synced yet" action={{ label: 'Back to friends', onPress: () => router.replace('/(tabs)/friends') }} />;
+
+  const bal = friendBalances({ expenses, settlements }, groups, me, defaultCurrency)[friend.id] ?? { total: 0, lines: [] };
+  const first = friend.name.split(' ')[0];
+  const involves = (e: Expense, uid: string) => e.payers.some((p) => p.userId === uid) || e.splits.some((s) => s.userId === uid);
+
+  // + = friend owes me for this one expense
+  const netWith = (e: Expense) =>
+    pairwiseDebts([e]).reduce((a, t) => a + (t.from === friend.id && t.to === me ? t.amount : t.from === me && t.to === friend.id ? -t.amount : 0), 0);
+
+  const items: Item[] = [
+    ...expenses.filter((e) => involves(e, me) && involves(e, friend.id)).map((e) => ({ kind: 'e' as const, date: e.date, e, net: netWith(e) })),
+    ...settlements
+      .filter((s) => (s.fromId === me && s.toId === friend.id) || (s.fromId === friend.id && s.toId === me))
+      .map((s) => ({ kind: 's' as const, date: s.date, s })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
+  const monthOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const groupName = (gid: string | null) => (gid ? groups.find((g) => g.id === gid)?.name ?? 'Group' : 'Non-group');
+
+  return (
+    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="pb-28">
+      <Stack.Screen options={{ title: friend.name }} />
+      <View className="px-4 pb-2 pt-4">
+        <View className="flex-row items-center">
+          <Avatar user={friend} size={64} />
+          <View className="ml-4 flex-1">
+            <Text className="text-[22px] font-semibold tracking-tight text-ink">{friend.name}</Text>
+            <Text className="mt-0.5 text-[13px] text-muted">{friend.email}</Text>
+          </View>
+        </View>
+        <View className="mt-5 rounded-2xl border border-line bg-surface p-5">
+          <Text className="text-[13px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
+          <Text className={`mt-1 text-[28px] font-semibold tracking-tight ${bal.total > 0 ? 'text-owed' : bal.total < 0 ? 'text-owe' : 'text-ink'}`}>
+            {bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}
+          </Text>
+          {bal.lines.length > 0 && (
+            <View className="mt-3 gap-1">
+              {bal.lines.map((l, i) => (
+                <LedgerLine key={i} amount={l.amount}>
+                  <Text className="text-[13px] text-muted">
+                    <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>{formatMoney(Math.abs(l.amount), l.currency)}</Text>
+                    {l.groupId ? ` in ${groupName(l.groupId)}` : ' in non-group expenses'}
+                  </Text>
+                </LedgerLine>
+              ))}
+            </View>
+          )}
+          {/* The primary action gets its own full-width row, so no label wraps inside a pill */}
+          {bal.lines.length > 0 && <View className="mt-5"><Button title="Settle up" onPress={() => router.push({ pathname: '/settle', params: { friendId: friend.id } })} /></View>}
+          <View className={`${bal.lines.length ? 'mt-2' : 'mt-5'} flex-row gap-2`}>
+            {bal.total > 0 && <View className="flex-1"><Button variant="secondary" title="Remind" onPress={() => sendReminder(friend, bal.total, defaultCurrency, logReminder)} /></View>}
+            <View className="flex-1"><Button variant={bal.lines.length ? 'secondary' : 'primary'} icon="add" title="Expense" onPress={() => router.push({ pathname: '/expense/add', params: { friendId: friend.id } })} /></View>
+          </View>
+        </View>
+      </View>
+
+      <View className="px-4 pt-2">
+        {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}
+        {items.length === 0 && (
+          <Empty icon="receipt" title={`Expenses you share with ${first} will show here`} body="Every one of them, in any group, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
+        )}
+        {items.map((it, i) => {
+          const showMonth = i === 0 || monthOf(items[i - 1].date) !== monthOf(it.date);
+          const d = new Date(it.date);
+          return (
+            <Fragment key={it.kind === 'e' ? it.e.id : it.s.id}>
+              {showMonth && <Text className="mb-2 mt-6 text-[15px] font-semibold text-ink">{monthOf(it.date)}</Text>}
+              {it.kind === 'e' ? (
+                <Card className={`mb-2 flex-row items-center p-3 ${it.e.deletedAt ? 'opacity-50' : ''}`} onPress={() => router.push(`/expense/${it.e.id}`)}>
+                  <DateStamp d={d} />
+                  <CategoryTile category={it.e.category} />
+                  <View className="ml-3 flex-1">
+                    <Text className={`text-[15px] font-medium text-ink ${it.e.deletedAt ? 'line-through' : ''}`} numberOfLines={1}>{it.e.description}</Text>
+                    {/* Only the names truncate; the amount always shows in full */}
+                    <View className="mt-0.5 flex-row">
+                      <Text className="shrink text-xs text-muted" numberOfLines={1}>
+                        {groupName(it.e.groupId)} · {it.e.payers.length > 1 ? `${it.e.payers.length} paid` : `${it.e.payers[0]?.userId === me ? 'You' : users.find((u) => u.id === it.e.payers[0]?.userId)?.name.split(' ')[0]} paid`}
+                      </Text>
+                      <Text className="ml-1 shrink-0 text-xs text-muted">{formatMoney(it.e.amount, it.e.currency)}</Text>
+                    </View>
+                  </View>
+                  <View className="ml-2 min-w-20 items-end">
+                    <Text className={`text-[11px] ${it.e.deletedAt ? 'text-muted' : it.net > 0 ? 'text-owed' : it.net < 0 ? 'text-owe' : 'text-muted'}`}>
+                      {it.e.deletedAt ? 'deleted' : it.net > 0 ? 'you lent' : it.net < 0 ? 'you borrowed' : 'no balance'}
+                    </Text>
+                    {it.net !== 0 && <Text className={`text-sm font-semibold ${it.e.deletedAt ? 'text-muted' : it.net > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(it.net), it.e.currency)}</Text>}
+                  </View>
+                </Card>
+              ) : (
+                <View className="mb-2 flex-row items-center rounded-2xl border border-line p-3">
+                  <DateStamp d={d} />
+                  <View className="h-10 w-10 items-center justify-center rounded-xl bg-owed/10"><Icon name="cash" color="#22c55e" /></View>
+                  <View className="ml-3 flex-1">
+                    <Text className="text-[15px] font-medium text-ink">{it.s.fromId === me ? `You paid ${first}` : `${first} paid you`}</Text>
+                    <Text className="mt-0.5 text-xs text-muted">{it.s.method} · {groupName(it.s.groupId)}</Text>
+                  </View>
+                  <Text className="text-sm font-semibold text-ink">{formatMoney(it.s.amount, it.s.currency)}</Text>
+                </View>
+              )}
+            </Fragment>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
