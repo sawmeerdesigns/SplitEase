@@ -2,6 +2,8 @@
 
 Offline-first expense splitting app built with Expo SDK 58, React Native, TypeScript, NativeWind, Zustand and AsyncStorage, with Supabase cloud sync. There are no ads and no daily limits.
 
+**New here? Follow the step-by-step [SETUP.md](SETUP.md) guide** (no tech experience needed).
+
 To try it without setting anything up, tap **✨ Explore Demo Workspace** on the login screen. It loads 6 people plus 2 guests, 5 groups, multi-currency expenses (USD and EUR expenses in NPR/INR groups), all 6 split modes (including a demo itemised bill), multiple payers, recurring bills, comments and settlements. Demo-only data is labelled as such: a payment waiting for you to confirm, one waiting for someone else, sample notifications of every kind (marked “demo”), and a sample payment QR (a placeholder picture, not a real code).
 
 ## Commands
