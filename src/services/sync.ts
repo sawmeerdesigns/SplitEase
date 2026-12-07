@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
 import { isRejection, mergeExpenses, mergeRows } from '../utils/syncMerge';
+import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
 import type { Activity, AppNotification, Comment, Expense, Group, PaymentProfile, Settlement, User } from '../types';
@@ -149,7 +150,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
       if ((x.createdBy ?? me) === me) {
         check(await db().from('settlements').upsert({
           id: x.id, group_id: x.groupId, ...who(x.fromId, 'from_'), ...who(x.toId, 'to_'), amount: x.amount, currency: x.currency, method: x.method, date: x.date,
-          status: x.status ?? 'confirmed', note: x.note ?? '',
+          status: pushStatus(x, me, guests.has(x.toId)), note: x.note ?? '',
         }, { onConflict: 'id', ignoreDuplicates: true }));
       }
       if (x.toId === me && x.status && x.status !== 'pending' && (x.createdBy ?? me) !== me) {

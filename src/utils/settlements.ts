@@ -21,3 +21,7 @@ export function respond(s: Settlement, me: string, accept: boolean, at: string):
   if (!canRespond(me, s)) throw new Error('Only the recipient can confirm or reject a pending payment');
   return accept ? { ...s, status: 'confirmed', confirmedAt: at, rejectedAt: undefined } : { ...s, status: 'rejected', rejectedAt: at, confirmedAt: undefined };
 }
+
+/** Status sent when pushing a payment I recorded. A legacy row queued offline has none: derive it like a new one. */
+export const pushStatus = (s: Pick<Settlement, 'status' | 'toId'>, me: string, toIsGuest: boolean): SettlementStatus =>
+  s.status ?? initialStatus(me, s.toId, toIsGuest);

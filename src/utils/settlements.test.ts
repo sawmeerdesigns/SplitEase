@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canRespond, initialStatus, isConfirmed, respond, statusOf } from './settlements.ts';
+import { canRespond, initialStatus, isConfirmed, pushStatus, respond, statusOf } from './settlements.ts';
 import type { Settlement } from '../types/index.ts';
 
 const s = (patch: Partial<Settlement> = {}): Settlement =>
@@ -32,4 +32,11 @@ test('only the recipient can confirm or reject, only while pending', () => {
   const no = respond(p, 'creditor', false, 't3');
   assert.deepEqual([no.status, no.rejectedAt, no.confirmedAt], ['rejected', 't3', undefined]);
   assert.equal(p.status, 'pending'); // input untouched
+});
+
+test('push status: a legacy queued payment is derived like a new one, never assumed confirmed', () => {
+  assert.equal(pushStatus(s(), 'debtor', false), 'pending');
+  assert.equal(pushStatus(s(), 'creditor', false), 'confirmed');
+  assert.equal(pushStatus(s(), 'debtor', true), 'confirmed');
+  assert.equal(pushStatus(s({ status: 'rejected' }), 'debtor', false), 'rejected');
 });

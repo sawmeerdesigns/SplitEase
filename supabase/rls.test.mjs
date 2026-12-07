@@ -173,6 +173,8 @@ await as(A,'S4 recipient A records guest paid A as confirmed', stx('30000000-000
 await as(A,'S4 A pays guest: confirmed directly (guest cannot confirm)', stx('30000000-0000-4000-8000-0000000000d4','from_id,to_guest_id,status',`'${A}','${GH}','confirmed'`), true);
 await as(A,'S4 pending payment to a guest rejected (nobody could confirm it)', stx('30000000-0000-4000-8000-0000000000d5','from_id,to_guest_id,status',`'${A}','${GH}','pending'`), false);
 await as(B,'S4 B pays guest not in group rejected', stx('30000000-0000-4000-8000-0000000000d6','from_id,to_guest_id,status',`'${B}','${GX}','confirmed'`), false);
+await as(A,'S5 A records "B paid guest Hari" (confirmed)', stx('30000000-0000-4000-8000-0000000000d8','from_id,to_guest_id,status',`'${B}','${GH}','confirmed'`), true);
+await as(B,'S5 B is told A recorded it, not the guest', `select message from notifications where settlement_id='30000000-0000-4000-8000-0000000000d8'`, (o) => o.includes('A recorded your payment of 5.00 NPR to Hari.'));
 await as(A,'S4 party with both ids rejected', stx('30000000-0000-4000-8000-0000000000d7','from_id,from_guest_id,to_id,status',`'${B}','${GH}','${A}','confirmed'`), false);
 
 // ---------- Batch A: notifications ----------
@@ -199,6 +201,9 @@ const D='00000000-0000-4000-8000-00000000000d';
 await db.exec(`insert into auth.users values ('${D}','d@x'); insert into profiles(id,email,name) values ('${D}','d@x','D');`);
 await as(D,'Q1 stranger D cannot read A QR', `select name from storage.objects where bucket_id='payment-qr'`, (o) => o === '[]');
 await as(D,'P1 stranger D cannot read A payment profile', `select id from payment_profiles`, (o) => o === '[]');
+await as(D,'F2 stranger D cannot look up names via participant_name()', `select participant_name('${A}', null)`, false);
+await as(D,'F2 stranger D cannot probe G membership via is_participant_of()', `select is_participant_of('${G}','${A}',null) x`, (o) => o === '[{"x":false}]');
+await as(B,'F2 member B still can', `select is_participant_of('${G}','${A}',null) x`, (o) => o === '[{"x":true}]');
 await as(B,'Q1 B uploads own QR', `insert into storage.objects(bucket_id,name) values ('payment-qr','${B}/qr.jpg')`, true);
 await as(A,'Q1 A deletes own QR', `delete from storage.objects where bucket_id='payment-qr' and name='${A}/qr.jpg' returning id`, (o) => o !== '[]');
 
@@ -206,6 +211,11 @@ await as(A,'Q1 A deletes own QR', `delete from storage.objects where bucket_id='
 await as(B,'L1 B cannot link A guest', `select link_guest('${GH}','${B}')`, false);
 await as(A,'L1 A links Hari to D (explicit, atomic)', `select link_guest('${GH}','${D}')`, true);
 await as(A,'L1 guest rows moved: D member of G, D in split, no guest rows left', `select (select count(*) from group_members where group_id='${G}' and user_id='${D}') m, (select count(*) from expense_splits where expense_id='${EG}' and user_id='${D}') s, (select count(*) from expense_payers where guest_id='${GH}') + (select count(*) from expense_splits where guest_id='${GH}') + (select count(*) from group_members where guest_id='${GH}') + (select count(*) from settlements where '${GH}' in (from_guest_id,to_guest_id)) g`, (o) => o === '[{"m":1,"s":1,"g":0}]');
+await as(D,'L1 payment A recorded to the guest is now pending for D (D never confirmed it)', `select status, confirmed_at from settlements where id='30000000-0000-4000-8000-0000000000d4'`, (o) => o === `[{"status":"pending","confirmed_at":null}]`);
+await as(D,'L1 D is notified to confirm it', `select type from notifications where settlement_id='30000000-0000-4000-8000-0000000000d4'`, (o) => o.includes('settlement_reported'));
+await as(D,'L1 no confirmed payment to D exists that D did not record', `select count(*) n from settlements where to_id='${D}' and status='confirmed' and created_by<>'${D}'`, (o) => o === '[{"n":0}]');
+await as(A,'L1 A (debtor) still cannot confirm it', `select respond_settlement('30000000-0000-4000-8000-0000000000d4', true)`, false);
+await as(D,'L1 D confirms it', `select respond_settlement('30000000-0000-4000-8000-0000000000d4', true)`, true);
 await as(A,'L1 expense totals unchanged after link', `select sum(amount) from expense_splits where expense_id='${EG}'`, (o) => o.includes('900'));
 await as(A,'L1 guest marked linked', `select linked_profile_id from guest_profiles where id='${GH}'`, (o) => o.includes(D));
 await as(A,'L1 cannot link twice', `select link_guest('${GH}','${A}')`, false);

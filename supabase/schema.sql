@@ -262,10 +262,10 @@ language sql stable security definer set search_path = public as $$
   where auth.uid() is not null and lower(p.email) = lower(trim(p_email)) limit 1;
 $$;
 
--- Is this participant (a profile or a guest) a member of the group?
+-- Is this participant (a profile or a guest) a member of the group? Answers only the group's own members.
 create or replace function public.is_participant_of(gid uuid, uid uuid, guest uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from group_members where group_id = gid and (user_id = uid or guest_id = guest));
+  select is_group_member(gid) and exists (select 1 from group_members where group_id = gid and (user_id = uid or guest_id = guest));
 $$;
 
 -- A guest is visible to its creator and to anyone sharing a group, an expense or a settlement with it.
@@ -295,6 +295,11 @@ create or replace function public.participant_name(uid uuid, guest uuid) returns
 language sql stable security definer set search_path = public as $$
   select coalesce((select name from profiles where id = uid), (select display_name from guest_profiles where id = guest), 'Someone');
 $$;
+-- Only for definer functions (notifications): not callable over RPC, so it cannot look up arbitrary names.
+revoke execute on function public.participant_name(uuid, uuid) from public, authenticated;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'anon') then revoke execute on function public.participant_name(uuid, uuid) from anon; end if;
+end $$;
 
 -- Atomic expense write: expense row + payers + splits in one transaction, with every rule enforced server-side.
 create or replace function public.save_expense(e jsonb, payers jsonb, splits jsonb) returns void
@@ -388,8 +393,13 @@ begin
       values (new.to_id, 'settlement_reported', 'Payment to confirm', who || ' says they paid you ' || amount || '. Confirm it once you have received it.', actor, new.group_id, new.id);
     elsif new.status = 'confirmed' and new.from_id is not null and new.from_id <> actor then
       insert into notifications (user_id, type, title, message, actor_id, group_id, settlement_id)
-      values (new.from_id, 'settlement_confirmed', 'Payment recorded', participant_name(new.to_id, new.to_guest_id) || ' recorded your payment of ' || amount || '.', actor, new.group_id, new.id);
+      values (new.from_id, 'settlement_confirmed', 'Payment recorded', participant_name(actor, null) || ' recorded your payment of ' || amount
+        || case when actor is distinct from new.to_id then ' to ' || participant_name(new.to_id, new.to_guest_id) else '' end || '.', actor, new.group_id, new.id);
     end if;
+  elsif new.status = 'pending' and old.status <> 'pending' and new.to_id is not null and new.to_id <> actor then
+    -- link_guest() turned a payment to a guest into one to this account: the account must confirm it.
+    insert into notifications (user_id, type, title, message, actor_id, group_id, settlement_id)
+    values (new.to_id, 'settlement_reported', 'Payment to confirm', who || ' says they paid you ' || amount || '. Confirm it once you have received it.', actor, new.group_id, new.id);
   elsif new.status is distinct from old.status and new.status in ('confirmed', 'rejected') then
     insert into notifications (user_id, type, title, message, actor_id, group_id, settlement_id)
     select u, 'settlement_' || new.status,
@@ -451,7 +461,12 @@ begin
   -- A payment between the guest and this same account becomes a self-payment that nets to zero: drop it.
   delete from settlements where (from_guest_id = p_guest and to_id = p_profile) or (to_guest_id = p_guest and from_id = p_profile);
   update settlements set from_id = p_profile, from_guest_id = null where from_guest_id = p_guest;
-  update settlements set to_id = p_profile, to_guest_id = null where to_guest_id = p_guest;
+  -- A payment to the guest was confirmed only because a guest cannot confirm. Now it goes to a real
+  -- account, which must confirm it itself (unless that account recorded it): back to pending + notified.
+  update settlements set to_id = p_profile, to_guest_id = null,
+    status = case when created_by is distinct from p_profile then 'pending' else status end,
+    confirmed_at = case when created_by is distinct from p_profile then null else confirmed_at end
+  where to_guest_id = p_guest;
 
   update activity set text = replace(text, '@{' || gs || '}', '@{' || ps || '}') where text like '%@{' || gs || '}%';
   update guest_profiles set linked_profile_id = p_profile, linked_at = now() where id = p_guest;

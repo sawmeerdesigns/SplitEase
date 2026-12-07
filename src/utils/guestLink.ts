@@ -17,7 +17,8 @@ function mergeInputs<T extends { userId: string }>(xs: T[], from: string, to: st
 
 /**
  * Local mirror of the link_guest() database function: every reference to the guest moves to the
- * account. A payment between the two becomes a self-payment (nets to zero) and is dropped.
+ * account. A payment between the two becomes a self-payment (nets to zero) and is dropped; a payment
+ * to the guest that the account didn't record becomes pending for the account to confirm.
  * Returns only the changed collections plus the ids that changed (to mark dirty for sync).
  */
 export function linkGuestLocally<D extends Data>(d: D, guestId: string, profileId: string) {
@@ -40,8 +41,12 @@ export function linkGuestLocally<D extends Data>(d: D, guestId: string, profileI
     };
   });
   const self = (s: Settlement) => (s.fromId === guestId && s.toId === profileId) || (s.toId === guestId && s.fromId === profileId);
-  const settlements = d.settlements.filter((s) => !self(s)).map((s) =>
-    s.fromId === guestId ? { ...s, fromId: profileId } : s.toId === guestId ? { ...s, toId: profileId } : s);
+  // A payment to the guest was confirmed only because a guest can't confirm. The account must confirm
+  // it itself (unless it recorded it), so it goes back to pending: nobody gets a payment they never confirmed.
+  const settlements = d.settlements.filter((s) => !self(s)).map((s): Settlement =>
+    s.fromId === guestId ? { ...s, fromId: profileId }
+    : s.toId === guestId ? { ...s, toId: profileId, ...(s.createdBy !== profileId && { status: 'pending', confirmedAt: undefined }) }
+    : s);
   const token = `@{${guestId}}`;
   const activity = d.activity.map((a) => (a.text.includes(token) ? { ...a, text: a.text.split(token).join(`@{${profileId}}`) } : a));
   return { groups: groups as D['groups'], expenses, settlements, activity: activity as D['activity'], changed: [...changed] };

@@ -33,7 +33,8 @@ export function AddPersonByName({ onPick, exclude = [], showNote = true, cta = '
     setError('');
     if (!name.trim()) return setError('Type their name');
     if (name.trim().length > 80) return setError('Keep the name under 80 characters');
-    const found = findNameMatches(users.filter((u) => u.id !== me && !exclude.includes(u.id)), name);
+    // Matches include people already added, so a same-named second guest is never created silently.
+    const found = findNameMatches(users.filter((u) => u.id !== me), name);
     if (found.length) setMatches(found);
     else createGuest();
   };
@@ -44,15 +45,19 @@ export function AddPersonByName({ onPick, exclude = [], showNote = true, cta = '
         <Text className="mb-2 text-sm text-ink">
           {matches.length === 1 ? 'Someone' : `${matches.length} people`} already go{matches.length === 1 ? 'es' : ''} by “{name.trim()}”. Who did you mean?
         </Text>
-        {matches.map((u) => (
-          <Pressable key={u.id} onPress={() => pick(u.id)} accessibilityRole="button" className="mb-2 min-h-12 flex-row items-center rounded-xl bg-surface-2 p-2 active:opacity-80">
-            <Avatar user={u} size={32} />
-            <View className="ml-3 flex-1">
-              <Text className="text-[15px] font-medium text-ink">{u.name}</Text>
-              <Text className="text-xs text-muted" numberOfLines={1}>{distinguishing(u, me)}</Text>
-            </View>
-          </Pressable>
-        ))}
+        {matches.map((u) => {
+          const added = exclude.includes(u.id);
+          return (
+            <Pressable key={u.id} disabled={added} onPress={() => pick(u.id)} accessibilityRole="button" accessibilityState={{ disabled: added }}
+              className={`mb-2 min-h-12 flex-row items-center rounded-xl bg-surface-2 p-2 active:opacity-80 ${added ? 'opacity-60' : ''}`}>
+              <Avatar user={u} size={32} />
+              <View className="ml-3 flex-1">
+                <Text className="text-[15px] font-medium text-ink">{u.name}</Text>
+                <Text className="text-xs text-muted" numberOfLines={1}>{added ? 'Already added' : distinguishing(u, me)}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
         <View className="mt-1 flex-row gap-2">
           <View className="flex-1"><Button small variant="secondary" icon="person-add" title={`New guest “${name.trim()}”`} onPress={createGuest} /></View>
           <Button small variant="ghost" title="Cancel" onPress={() => setMatches(null)} />

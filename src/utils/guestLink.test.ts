@@ -32,3 +32,21 @@ test('linking moves every reference, merges shares exactly, drops self-payments'
   assert.equal(r.activity[0].text, '@{me} added "x" for @{acct} and @{acct}');
   assert.deepEqual(r.changed.sort(), ['e1', 'g']);
 });
+
+test('a confirmed payment to the guest becomes pending for the linked account (it never confirmed it)', () => {
+  const d = {
+    groups: [], expenses: [], activity: [],
+    settlements: [
+      { ...st('byDebtor', 'debtor', 'guest'), createdBy: 'debtor', confirmedAt: 'x' },
+      { ...st('byAcct', 'debtor', 'guest'), createdBy: 'acct', confirmedAt: 'x' },
+      { ...st('fromGuest', 'guest', 'other'), createdBy: 'other' },
+    ],
+  };
+  const r = linkGuestLocally(d, 'guest', 'acct');
+  assert.deepEqual(r.settlements.map((s) => [s.id, s.toId, s.status, s.confirmedAt]), [
+    ['byDebtor', 'acct', 'pending', undefined],
+    ['byAcct', 'acct', 'confirmed', 'x'],
+    ['fromGuest', 'other', 'confirmed', undefined],
+  ]);
+  assert.deepEqual(r.settlements.map((s) => s.fromId), ['debtor', 'debtor', 'acct']);
+});
