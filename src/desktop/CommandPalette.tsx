@@ -7,7 +7,7 @@ import { router, type Href } from 'expo-router';
 import { formatMoney } from '../utils/currency';
 import { Icon } from '../components/icons';
 import { useSearch } from '../screens/SearchScreen';
-import { FOCUS, Kbd } from './Sidebar';
+import { FOCUS, Kbd, go } from './Sidebar';
 
 const PAGES: { label: string; icon: string; href: string }[] = [
   { label: 'Add expense', icon: 'add-circle', href: '/expense/add' },
@@ -20,6 +20,8 @@ const PAGES: { label: string; icon: string; href: string }[] = [
   { label: 'Notifications', icon: 'notifications', href: '/notifications' },
   { label: 'Account', icon: 'person-circle', href: '/account' },
 ];
+
+const FORMS = new Set(['/expense/add', '/settle']);
 
 function Item({ id, icon, label, detail }: { id: string; icon: string; label: string; detail?: ReactNode }) {
   return (
@@ -53,15 +55,17 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
   const [q, setQ] = useState('');
   const { term, gs, fs, es, groupName } = useSearch(q);
   const pages = PAGES.filter((p) => p.label.toLowerCase().includes(term));
-  const setOpen = (open: boolean) => {
-    if (open) setQ(''); // every opening starts fresh
-    onOpenChange(open);
-  };
+  // Every opening starts fresh (it opens from the parent: ⌘K or the sidebar's Search row).
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setQ('');
+  }
 
   return (
     <ModalOverlay
       isOpen={isOpen}
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       isDismissable
       className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/60 px-4 pt-[12vh] transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
@@ -83,8 +87,10 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
             <Menu
               aria-label="Results"
               onAction={(key) => {
-                setOpen(false);
-                router.push(String(key) as Href);
+                onOpenChange(false);
+                const href = String(key);
+                if (FORMS.has(href) || !PAGES.some((p) => p.href === href)) router.push(href as Href);
+                else go(href); // top-level page: don't stack it
               }}
               renderEmptyState={() => (
                 <div className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-muted">Nothing matches “{q.trim()}”</div>

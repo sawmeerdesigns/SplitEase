@@ -1,35 +1,9 @@
-// Adapted from BoardUI (MIT), components/base/toast/toast.tsx (store) and
+// Adapted from BoardUI (MIT), components/base/toast/toast.tsx and
 // components/base/notification/notification.tsx (card). See ./LICENSE-BoardUI.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../components/icons';
 import { FOCUS } from './Sidebar';
-
-interface Toast { id: number; title: string; message: string; error: boolean }
-
-/* -------------------------------------------------------------------- store */
-
-let toasts: Toast[] = [];
-let nextId = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => { listeners.delete(l); };
-};
-const remove = (id: number) => {
-  toasts = toasts.filter((t) => t.id !== id);
-  emit();
-};
-
-// ponytail: notify() has no severity argument, so errors are told apart by their wording; add one to notify() if this misfires.
-const ERROR = /couldn|failed|needed|undone|not attached|signed out/i;
-const LIMIT = 3;
-
-/** The desktop face of ui.tsx notify(): a toast. Errors stay until closed; the rest leave after 5s. */
-export function toast(title: string, message = '') {
-  toasts = [...toasts, { id: nextId++, title, message, error: ERROR.test(title) }].slice(-LIMIT);
-  emit();
-}
+import { remove, subscribe, toasts as current, type Toast } from './toasts';
 
 /* ------------------------------------------------------------------ toaster */
 
@@ -66,7 +40,7 @@ function Card({ t, paused }: { t: Toast; paused: boolean }) {
 
 /** Bottom-right stack. Countdowns pause while the pointer or focus is inside, so nobody loses a toast mid-read. */
 export function Toaster() {
-  const items = useSyncExternalStore(subscribe, () => toasts, () => toasts);
+  const items = useSyncExternalStore(subscribe, current, current);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   // A toast removed from under the pointer fires no leave/blur: an emptied stack resets, or the next toast starts paused.

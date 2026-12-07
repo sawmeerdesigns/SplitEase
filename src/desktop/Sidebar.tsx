@@ -11,8 +11,8 @@ export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(
 /** Keyboard shortcut hint on a small pill. */
 export function Kbd({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <kbd aria-label={label} className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-surface-2 px-1.5 py-0.5 font-sans text-xs font-semibold text-muted">
-      {children}
+    <kbd title={label} className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-surface-2 px-1.5 py-0.5 font-sans text-xs font-semibold text-muted">
+      {label ? <><span aria-hidden>{children}</span><span className="sr-only">{label}</span></> : children}
     </kbd>
   );
 }
@@ -28,6 +28,16 @@ function Counter({ children, selected }: { children: ReactNode; selected: boolea
 
 // Focus ring by hand: global.css and preflight leave keyboard focus invisible.
 export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-brand';
+
+/**
+ * Top-level destinations first pop the root stack back to its bottom entry, then navigate (a tab switches in
+ * place, Payments/Notifications sit one above), so sidebar clicks never grow the stack. Forms and detail
+ * pages still push, as on mobile.
+ */
+export const go = (href: string) => {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate(href as Href);
+};
 
 const ROW = `flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors ${FOCUS}`;
 
@@ -49,7 +59,7 @@ function NavItem({ icon, label, href, selected, badge, onPress }: {
   const onClick = (e: MouseEvent) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    router.navigate(href as Href);
+    go(href);
   };
   return <a href={href} onClick={onClick} aria-current={selected ? 'page' : undefined} className={cls}>{body}</a>;
 }

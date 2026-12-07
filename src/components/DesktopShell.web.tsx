@@ -4,8 +4,9 @@ import { usePathname } from 'expo-router';
 import { useStore } from '../store';
 import { useDesktop } from '../utils/useDesktop';
 
-// Its own chunk: phones and narrow windows never download react-aria.
-const Shell = lazy(() => import('../desktop/Shell'));
+// Its own chunk: phones and narrow windows never download react-aria. If it fails to load (offline,
+// stale deploy), fall back to the plain app instead of losing the whole tree.
+const Shell = lazy(() => import('../desktop/Shell').catch(() => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> })));
 
 const BARE = new Set(['/login', '/reset-password']);
 
