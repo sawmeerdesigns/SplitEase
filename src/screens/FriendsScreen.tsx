@@ -1,4 +1,5 @@
-import { FlatList, Linking, Pressable, Share, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, Linking, Pressable, Share, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useMe, useFirstLoad } from '../store';
 import { friendBalances } from '../utils/balances';
@@ -29,12 +30,16 @@ export async function sendReminder(u: User, amount: number, currency: Currency, 
 export default function FriendsScreen() {
   const me = useMe();
   const loading = useFirstLoad();
-  const { users, groups, expenses, settlements, defaultCurrency, logReminder } = useStore();
+  const { users, groups, expenses, settlements, defaultCurrency, hiddenFriendIds, logReminder } = useStore();
+  const [q, setQ] = useState('');
   const balances = friendBalances({ expenses, settlements }, groups, me, defaultCurrency);
   const friends = users
     .filter((u) => u.id !== me)
     .map((u) => ({ user: u, ...(balances[u.id] ?? { total: 0, lines: [] }) }))
+    .filter((f) => !hiddenFriendIds.includes(f.user.id) || f.lines.length > 0) // removed friends come back if a balance appears
     .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? friends.filter((f) => f.user.name.toLowerCase().includes(needle) || f.user.email.toLowerCase().includes(needle)) : friends;
 
   const overall = friends.reduce((a, f) => a + f.total, 0);
 
@@ -44,7 +49,7 @@ export default function FriendsScreen() {
     <FlatList
       className="flex-1 bg-canvas"
       contentContainerClassName="p-4 pb-32"
-      data={friends}
+      data={shown}
       keyExtractor={(f) => f.user.id}
       ListHeaderComponent={
         friends.length ? (
@@ -57,11 +62,15 @@ export default function FriendsScreen() {
               <Icon name="person-add" color="#ffffff" />
               <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
             </Pressable>
+            <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
+              <Icon name="search" size={16} />
+              <TextInput value={q} onChangeText={setQ} placeholder="Search your friends" placeholderTextColor="#999999" className="ml-2 h-full flex-1 text-base text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
+            </View>
           </>
         ) : undefined
       }
       ListEmptyComponent={
-        <Empty
+        needle && friends.length ? <Empty icon="search" title={`No friend matches “${q.trim()}”`} body="To find someone new with a SplitEase account, add them by their email" action={{ label: 'Add a friend', onPress: () => router.push('/friend/new') }} /> : <Empty
           icon="person-add"
           title="People you split with will show here"
           body="Add a friend to split costs one-on-one or to bring them into a group"

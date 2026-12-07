@@ -8,7 +8,7 @@ import { AddPersonByName } from '../components/AddPersonByName';
 import { Banner, Button, Field, Segmented, goBack } from '../components/ui';
 
 export default function AddFriendScreen() {
-  const { session, users, addFriend } = useStore();
+  const { session, users, hiddenFriendIds, addFriend } = useStore();
   const [kind, setKind] = useState<'guest' | 'account'>('guest');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +20,11 @@ export default function AddFriendScreen() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address');
     const known = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
     if (known?.id === session?.userId) return setError('That’s your own email');
-    if (known) return setError(`${known.name} is already your friend`);
+    if (known && !hiddenFriendIds.includes(known.id)) return setError(`${known.name} is already your friend`);
+    if (known) {
+      addFriend(known); // removed earlier: back on the list
+      return goBack('/friends');
+    }
     if (session?.mode === 'cloud') {
       setBusy(true);
       try {

@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Alert, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import type { Currency, User } from '../types';
@@ -11,6 +11,18 @@ export const initials = (name: string) =>
   name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
 export function Avatar({ user, size = 36 }: { user?: User; size?: number }) {
+  const [broken, setBroken] = useState(false); // expired signed URL / deleted file: fall back to initials
+  if (user?.avatar && !broken) {
+    return (
+      <Image
+        source={{ uri: user.avatar }}
+        onError={() => setBroken(true)}
+        style={{ width: size, height: size, borderRadius: size / 2 }}
+        className="border-2 border-canvas bg-surface-2"
+        accessibilityLabel={user.name}
+      />
+    );
+  }
   return (
     <View
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: user?.color ?? '#444444' }}

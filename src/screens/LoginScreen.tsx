@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 import { router } from 'expo-router';
 import { useStore } from '../store';
 import { supabase } from '../services/supabase';
-import { signIn } from '../services/sync';
+import { requestPasswordReset, signIn } from '../services/sync';
 import { Text } from '../components/Text';
 import { Button, Field } from '../components/ui';
 
@@ -15,6 +15,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
 
   const submit = async () => {
     setError('');
@@ -27,6 +28,22 @@ export default function LoginScreen() {
       router.replace('/');
     } catch (e: any) {
       setError(e?.message ?? 'Sign in failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    setError('');
+    setInfo('');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter your account email above, then tap “Forgot password?”');
+    if (!supabase) return setError('Password reset needs Supabase keys in .env, see the README');
+    setBusy(true);
+    try {
+      await requestPasswordReset(email);
+      setInfo('If an account uses that email, a reset link is on its way. Open it on this device to choose a new password.');
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not send the reset email');
     } finally {
       setBusy(false);
     }
@@ -58,10 +75,16 @@ export default function LoginScreen() {
             <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             <Field label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" onSubmitEditing={submit} />
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}
+            {!!info && <Text className="mb-3 text-sm text-owed">{info}</Text>}
             <View className="mt-1"><Button title={mode === 'in' ? 'Sign in' : 'Create account'} pending={busy && (mode === 'in' ? 'Signing in…' : 'Creating account…')} onPress={submit} /></View>
             <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} accessibilityRole="button" hitSlop={8} className="mt-4 h-8 justify-center">
               <Text className="text-center text-sm text-brand">{mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</Text>
             </Pressable>
+            {mode === 'in' && (
+              <Pressable onPress={forgot} disabled={busy} accessibilityRole="button" hitSlop={8} className="mt-1 h-8 justify-center">
+                <Text className="text-center text-sm text-muted">Forgot password?</Text>
+              </Pressable>
+            )}
           </View>
 
           <View className="mt-6"><Button variant="secondary" title="Explore the demo workspace" onPress={demo} /></View>

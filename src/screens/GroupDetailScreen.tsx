@@ -7,12 +7,15 @@ import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/currency';
 import { Text } from '../components/Text';
 import { CategoryTile, GroupTile, Icon } from '../components/icons';
-import { Avatar, AvatarStack, Button, Card, DateStamp, Empty, SectionTitle, Segmented, Toggle } from '../components/ui';
+import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '../components/ui';
 import { RankList } from '../components/Charts';
-import type { Category, Expense } from '../types';
+import type { Category, Expense, Group } from '../types';
+import { AddPersonByName } from '../components/AddPersonByName';
+import { removeMemberRemote } from '../services/sync';
+import { labelFor } from '../utils/people';
 import { SettlementCard } from '../components/SettlementCard';
 
-type Tab = 'expenses' | 'balances' | 'charts';
+type Tab = 'expenses' | 'balances' | 'charts' | 'members';
 
 export default function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -92,7 +95,7 @@ export default function GroupDetailScreen() {
         </ScrollView>
 
         <View className="px-4">
-          <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'expenses', label: 'Expenses' }, { value: 'balances', label: 'Balances' }, { value: 'charts', label: 'Charts' }]} />
+          <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'expenses', label: 'Expenses' }, { value: 'balances', label: 'Balances' }, { value: 'charts', label: 'Charts' }, { value: 'members', label: 'Members' }]} />
 
           {tab === 'expenses' && (
             <View className="mt-4">
@@ -128,6 +131,8 @@ export default function GroupDetailScreen() {
               {transfers.length > 0 && <Text className="mt-2 text-xs text-muted">{transfers.length} payment{transfers.length === 1 ? ' settles' : 's settle'} the group. Tap one to record it.</Text>}
             </View>
           )}
+
+          {tab === 'members' && <Members group={g} balances={bal} />}
 
           {tab === 'charts' && (
             <View className="mt-2">
@@ -173,5 +178,64 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
         {net !== 0 && <Text className={`text-sm font-semibold ${net > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(net), e.currency)}</Text>}
       </View>
     </Card>
+  );
+}
+
+/** Who's in the group; add people; the creator removes members once their balance here is zero. */
+function Members({ group: g, balances }: { group: Group; balances: Record<string, number> }) {
+  const me = useMe();
+  const { users, session, hiddenFriendIds, addMembers, removeMember } = useStore();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const canRemove = (g.createdBy ?? me) === me; // older local groups have no creator recorded: the server still checks
+  const user = (id: string) => users.find((u) => u.id === id);
+  const others = users.filter((u) => u.id !== me && !g.memberIds.includes(u.id) && !hiddenFriendIds.includes(u.id));
+
+  const remove = async (id: string) => {
+    setError('');
+    const u = user(id);
+    if (!(await confirm(`Remove ${u?.name ?? 'this member'}?`, `They leave "${g.name}". Their past expenses stay, and they are told they were removed.`))) return;
+    setBusy(id);
+    try {
+      if (session?.mode === 'cloud') await removeMemberRemote(g.id, id, !!u?.guest);
+      removeMember(g.id, id);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not remove them');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <View className="mt-4">
+      <Card className="py-1">
+        {g.memberIds.map((id, i) => {
+          const v = balances[id] ?? 0;
+          return (
+            <View key={id} className={`min-h-14 flex-row items-center py-2 ${i ? 'border-t border-line' : ''}`}>
+              <Avatar user={user(id)} size={32} />
+              <View className="ml-3 flex-1">
+                <Text className="text-[15px] text-ink" numberOfLines={1}>{id === me ? 'You' : user(id)?.name ?? 'Someone'}{user(id)?.guest ? '  · guest' : ''}{id === g.createdBy ? '  · creator' : ''}</Text>
+                <Text className={`text-xs ${v > 0 ? 'text-owed' : v < 0 ? 'text-owe' : 'text-muted'}`}>{v === 0 ? 'Settled up' : `${v > 0 ? 'gets back' : 'owes'} ${formatMoney(Math.abs(v), g.currency)}`}</Text>
+              </View>
+              {canRemove && id !== me && (
+                v === 0
+                  ? <Button small variant="danger" title="Remove" pending={busy === id && 'Removing…'} onPress={() => remove(id)} />
+                  : <Text className="max-w-24 text-right text-[11px] text-muted">Settle up before removing</Text>
+              )}
+            </View>
+          );
+        })}
+      </Card>
+      {!!error && <Banner ok={false} text={error} />}
+
+      <SectionTitle>Add people</SectionTitle>
+      {others.length > 0 && (
+        <View className="mb-3 flex-row flex-wrap gap-y-2">
+          {others.map((u) => <Pill key={u.id} icon="add" label={labelFor(u, users, me)} onPress={() => addMembers(g.id, [u.id])} />)}
+        </View>
+      )}
+      <AddPersonByName cta="Add to group" exclude={g.memberIds} onPick={(id) => addMembers(g.id, [id])} />
+    </View>
   );
 }

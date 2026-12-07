@@ -1,19 +1,22 @@
 import { useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
 import { router } from 'expo-router';
-import { useStore, useMe, useUser } from '../store';
-import { mySpending } from '../utils/balances';
+import { useStore, useMe } from '../store';
 import { CATEGORIES } from '../utils/categories';
-import { CURRENCIES, formatMoney } from '../utils/currency';
-import { signOut, syncNow } from '../services/sync';
+import { CURRENCIES } from '../utils/currency';
+import { signOut, syncNow, updateProfileRemote } from '../services/sync';
 import { Text } from '../components/Text';
-import { Avatar, Button, Card, Pill, SectionTitle, Segmented, confirm, notify, relDate } from '../components/ui';
-import { BarChart, RankList } from '../components/Charts';
+import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '../components/ui';
 import { PaymentQrEditor } from '../components/PaymentQrEditor';
-import type { Category } from '../types';
-
-const monthKey = (d: Date) => d.getFullYear() * 12 + d.getMonth(); // local time, not UTC
+import { ChangePassword, ProfileCard } from '../components/ProfileEditor';
+import type { Currency, NotificationPrefs } from '../types';
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+const PREFS: [keyof NotificationPrefs, string, string][] = [
+  ['expenses', 'Expenses', 'New, edited and deleted expenses you are part of'],
+  ['groups', 'Groups', 'When you are added to or removed from a group'],
+  ['payments', 'Payments', 'Payments to confirm, confirmed or rejected'],
+];
 
 async function exportFile(name: string, mime: string, content: string) {
   if (Platform.OS === 'web') {
@@ -29,24 +32,9 @@ async function exportFile(name: string, mime: string, content: string) {
 
 export default function AccountScreen() {
   const me = useMe();
-  const user = useUser(me);
   const s = useStore();
-  const [range, setRange] = useState<'month' | 'all'>('month');
   const [syncing, setSyncing] = useState(false);
   const cur = s.defaultCurrency;
-
-  const spend = mySpending(s.expenses, me, cur);
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const inRange = spend.filter((x) => range === 'all' || x.date >= monthStart);
-  const byCat: Partial<Record<Category, number>> = {};
-  inRange.forEach((x) => (byCat[x.category] = (byCat[x.category] ?? 0) + x.amount));
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(new Date().getFullYear(), new Date().getMonth() - 5 + i, 1);
-    return {
-      label: d.toLocaleDateString(undefined, { month: 'short' }),
-      value: spend.filter((x) => monthKey(new Date(x.date)) === monthKey(d)).reduce((a, x) => a + x.amount, 0),
-    };
-  });
 
   const name = (id: string) => s.users.find((u) => u.id === id)?.name ?? id;
   const exportCsv = () => {
@@ -64,6 +52,17 @@ export default function AccountScreen() {
   const exportJson = () => {
     const { users, groups, expenses, settlements, activity, notifications } = s;
     exportFile('splitease-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity, notifications }, null, 2));
+  };
+
+  /** Cloud: the profile row is updated first (it's the source of truth on every device), then this device. */
+  const saveSetting = async (patch: { defaultCurrency?: Currency; notificationPrefs?: NotificationPrefs }) => {
+    try {
+      if (s.session?.mode === 'cloud') await updateProfileRemote(patch);
+      if (patch.defaultCurrency) s.setDefaultCurrency(patch.defaultCurrency);
+      if (patch.notificationPrefs) s.setNotificationPrefs(patch.notificationPrefs);
+    } catch (e: any) {
+      notify('Couldn’t save the setting', e?.message ?? String(e));
+    }
   };
 
   const doSync = async () => {
@@ -91,49 +90,37 @@ export default function AccountScreen() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
-      <Card className="flex-row items-center">
-        <Avatar user={user} size={56} />
-        <View className="ml-3 flex-1">
-          <Text className="text-[17px] font-semibold text-ink">{user?.name}</Text>
-          <Text className="mt-0.5 text-sm text-muted">{user?.email}</Text>
-          <View className="mt-1.5 flex-row items-center">
-            <View className={`mr-1.5 h-1.5 w-1.5 rounded-full ${s.session?.mode === 'demo' ? 'bg-muted' : s.syncState === 'error' ? 'bg-owe' : 'bg-owed'}`} />
-            <Text className="text-xs text-muted">
-              {s.session?.mode === 'demo' ? 'Demo workspace, stored on this device' : s.syncState === 'syncing' ? 'Syncing' : s.lastSyncedAt ? `Synced ${relDate(s.lastSyncedAt).toLowerCase()}` : 'Not synced yet'}
-            </Text>
-          </View>
-        </View>
-      </Card>
+      <ProfileCard />
 
       <SectionTitle>Your payment QR</SectionTitle>
       <PaymentQrEditor />
 
-      <SectionTitle>Default currency</SectionTitle>
+      <SectionTitle>Display currency</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={cur === c.code} onPress={() => s.setDefaultCurrency(c.code)} />)}
+        {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={cur === c.code} onPress={() => saveSetting({ defaultCurrency: c.code })} />)}
       </ScrollView>
+      <Text className="mt-2 text-xs leading-4 text-muted">Used for friend totals, new groups and combined insights. Expenses keep their own currency.</Text>
 
-      {/* Main chart first and largest; the category breakdown is a smaller ranked list */}
-      <SectionTitle>Your share of spending</SectionTitle>
-      <Card>
-        <Text className="text-[13px] text-muted">This month</Text>
-        <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{formatMoney(months[5].value, cur)}</Text>
-        <Text className="mb-4 mt-0.5 text-xs text-muted">
-          {months[4].value ? `${months[5].value >= months[4].value ? '+' : '−'}${formatMoney(Math.abs(months[5].value - months[4].value), cur)} vs last month` : 'No spending last month'}
-        </Text>
-        <BarChart data={months} />
+      <SectionTitle>Notifications</SectionTitle>
+      <Card className="py-1">
+        {PREFS.map(([key, label, sub], i) => (
+          <View key={key} className={`min-h-14 flex-row items-center py-2 ${i ? 'border-t border-line' : ''}`}>
+            <View className="flex-1 pr-3">
+              <Text className="text-[15px] text-ink">{label}</Text>
+              <Text className="mt-0.5 text-xs text-muted">{sub}</Text>
+            </View>
+            <Toggle value={s.notificationPrefs[key]} onValueChange={(v) => saveSetting({ notificationPrefs: { ...s.notificationPrefs, [key]: v } })} accessibilityLabel={label} />
+          </View>
+        ))}
       </Card>
-      <Text className="mt-2 text-xs leading-4 text-muted">Your share of each expense, converted to {cur}. All time {formatMoney(spend.reduce((a, x) => a + x.amount, 0), cur)}</Text>
+      {s.session?.mode === 'demo' && <Text className="mt-2 text-xs text-muted">Demo: preferences filter the sample notifications on this device.</Text>}
 
-      <SectionTitle>By category</SectionTitle>
-      <Card>
-        <View className="mb-5"><Segmented value={range} onChange={setRange} options={[{ value: 'month', label: 'This month' }, { value: 'all', label: 'All time' }]} /></View>
-        <RankList
-          currency={cur}
-          empty={range === 'month' ? 'Your share of this month’s expenses will show here' : 'Your share of expenses will show here'}
-          data={(Object.keys(byCat) as Category[]).map((c) => ({ label: CATEGORIES[c].label, icon: CATEGORIES[c].icon, value: byCat[c]! }))}
-        />
-      </Card>
+      {s.session?.mode === 'cloud' && (
+        <>
+          <SectionTitle>Password</SectionTitle>
+          <ChangePassword />
+        </>
+      )}
 
       <SectionTitle>Export</SectionTitle>
       <View className="flex-row gap-3">

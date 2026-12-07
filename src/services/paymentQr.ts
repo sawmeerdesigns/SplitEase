@@ -45,12 +45,19 @@ export async function saveQrToDevice(uri: string, fileName: string): Promise<'sa
 
 /** Native share sheet. Web: Web Share with the image file when supported, otherwise a download. */
 export async function shareQr(uri: string, fileName: string): Promise<'shared' | 'downloaded'> {
+  return shareImage(uri, fileName, 'Payment QR');
+}
+
+/** Any image (also the expense summary card): same save path as the QR. */
+export const saveImageToDevice = saveQrToDevice;
+
+export async function shareImage(uri: string, fileName: string, title: string): Promise<'shared' | 'downloaded'> {
   if (Platform.OS === 'web') {
     const blob = await webBlob(uri);
     const file = new globalThis.File([blob], fileName, { type: blob.type || 'image/jpeg' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'Payment QR' });
+        await navigator.share({ files: [file], title });
       } catch (e: any) {
         if (e?.name !== 'AbortError') throw e; // closing the share sheet is not an error
       }
@@ -60,6 +67,6 @@ export async function shareQr(uri: string, fileName: string): Promise<'shared' |
     return 'downloaded';
   }
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device');
-  await Sharing.shareAsync(await toLocalFile(uri, fileName), fileName.endsWith('.png') ? { mimeType: 'image/png', dialogTitle: 'Payment QR', UTI: 'public.png' } : { mimeType: 'image/jpeg', dialogTitle: 'Payment QR', UTI: 'public.jpeg' });
+  await Sharing.shareAsync(await toLocalFile(uri, fileName), fileName.endsWith('.png') ? { mimeType: 'image/png', dialogTitle: title, UTI: 'public.png' } : { mimeType: 'image/jpeg', dialogTitle: title, UTI: 'public.jpeg' });
   return 'shared';
 }

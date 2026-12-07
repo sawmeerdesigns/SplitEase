@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { useStore } from '../store';
+import { supabase } from '../services/supabase';
+import { setNewPassword, startRecovery } from '../services/sync';
+import { parseRecoveryUrl } from '../utils/recovery';
+import { Text } from '../components/Text';
+import { Banner, Button, Empty, Field, notify } from '../components/ui';
+
+/** Opened by the emailed reset link (splitease://reset-password#…): checks the link, then sets a new password. */
+export default function ResetPasswordScreen() {
+  const url = Linking.useLinkingURL();
+  const hasSession = useStore((s) => !!s.session);
+  const [result, setResult] = useState<{ url: string; error?: string } | null>(null);
+  const [error, setError] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const started = useRef<string | null>(null);
+  const r = supabase ? parseRecoveryUrl(url) : null;
+
+  useEffect(() => {
+    if (!url || !r || r.kind === 'error' || started.current === url) return; // StrictMode / re-render: use a link once
+    started.current = url;
+    startRecovery(r).then(() => setResult({ url }), (e: any) => setResult({ url, error: e?.message ?? 'This reset link is not valid' }));
+  }, [url, r]);
+
+  const linkError = r?.kind === 'error' ? r.message : result?.url === url ? result.error : undefined;
+  const state = !r ? 'none' : linkError ? 'failed' : result?.url === url ? 'ready' : 'checking';
+
+  const save = async () => {
+    setError('');
+    if (password.length < 6) return setError('Use at least 6 characters');
+    if (password !== again) return setError('The two passwords don’t match');
+    setBusy(true);
+    try {
+      await setNewPassword(password);
+      if (!hasSession) await supabase?.auth.signOut(); // the recovery session was only for this
+      notify('Password updated', hasSession ? 'Your new password is set.' : 'Sign in with your new password.');
+      router.replace(hasSession ? '/' : '/login');
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not update the password');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toLogin = { label: hasSession ? 'Back to the app' : 'Back to sign in', onPress: () => router.replace(hasSession ? '/' : '/login') };
+  if (!supabase) return <View className="flex-1 bg-canvas"><Empty icon="key" title="Password reset needs a cloud account" body="This build has no Supabase keys, so there are no passwords. The demo workspace needs none" action={toLogin} /></View>;
+  if (state === 'checking') return <View className="flex-1 bg-canvas"><Empty icon="hourglass" title="Checking your reset link" /></View>;
+  if (state === 'none') return <View className="flex-1 bg-canvas"><Empty icon="mail" title="Open the link from your email" body="Ask for a reset link on the sign-in screen, then open it on this device" action={toLogin} /></View>;
+  if (state === 'failed') return <View className="flex-1 bg-canvas"><Empty icon="alert-circle" title="This reset link didn’t work" body={`${linkError}. Links expire after a while: ask for a new one`} action={toLogin} /></View>;
+
+  return (
+    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4" keyboardShouldPersistTaps="handled">
+      <Text className="mb-4 text-sm text-muted">Choose a new password for your SplitEase account.</Text>
+      <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+      <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
+      {!!error && <Banner ok={false} text={error} />}
+      <View className="mt-2"><Button title="Set new password" pending={busy && 'Saving…'} onPress={save} /></View>
+    </ScrollView>
+  );
+}

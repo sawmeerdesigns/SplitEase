@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { Redirect, Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../../store';
+import { visibleNotifications } from '../../utils/notifications';
 import { appHeader } from '../../components/AppBar';
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -11,6 +12,7 @@ function TabIcon({ name, color, focused }: { name: IconName; color: unknown; foc
 
 export default function TabsLayout() {
   const hasSession = useStore((s) => !!s.session);
+  const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
   if (!hasSession) return <Redirect href="/login" />;
 
   return (
@@ -43,8 +45,9 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: (p) => <TabIcon name="time" {...p} /> }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: (p) => <TabIcon name="pie-chart" {...p} /> }} />
+      <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarBadge: unread || undefined, tabBarIcon: (p) => <TabIcon name="time" {...p} /> }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: (p) => <TabIcon name="person-circle" {...p} /> }} />
+      <Tabs.Screen name="insights" options={{ title: 'Insights', tabBarIcon: (p) => <TabIcon name="pie-chart" {...p} /> }} />
     </Tabs>
   );
 }

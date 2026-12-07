@@ -7,7 +7,9 @@ import { formatMoney } from '../utils/currency';
 import { Text } from '../components/Text';
 import { GroupTile, Icon } from '../components/icons';
 import { FirstLoad, GroupsSkeleton } from '../components/Skeleton';
-import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '../components/ui';
+import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle, relDate } from '../components/ui';
+import { totalsByCurrency } from '../utils/insights';
+import { statusOf } from '../utils/settlements';
 
 export default function GroupsScreen() {
   const me = useMe();
@@ -16,7 +18,6 @@ export default function GroupsScreen() {
   const data = { expenses, settlements };
 
   const fb = friendBalances(data, groups, me, defaultCurrency);
-  const totals = Object.values(fb).map((f) => f.total);
   const short = (id: string) => {
     const [a, b] = (users.find((u) => u.id === id)?.name ?? '?').split(' ');
     return b ? `${a} ${b[0]}.` : a;
@@ -36,9 +37,7 @@ export default function GroupsScreen() {
     </View>
   );
   const nonGroup = Object.entries(fb).flatMap(([friend, f]) => f.lines.filter((l) => !l.groupId).map((l) => ({ friend, amount: l.amount, currency: l.currency })));
-  const owed = totals.filter((t) => t > 0).reduce((a, b) => a + b, 0);
-  const owe = -totals.filter((t) => t < 0).reduce((a, b) => a + b, 0);
-  const net = owed - owe;
+  const active = groups.filter((g) => Object.values(groupBalances(data, g.id)).some((v) => v !== 0)).length;
 
   if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your groups" />;
 
@@ -49,33 +48,10 @@ export default function GroupsScreen() {
       data={groups}
       keyExtractor={(g) => g.id}
       ListHeaderComponent={
-        groups.length ? (
-          <View>
-            {/* The one bright moment: your net position, with the owed/owe split drawn as a ledger bar */}
-            <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
-              <Text className="text-[13px] text-muted">{net === 0 ? 'Overall' : net > 0 ? 'Overall, you are owed' : 'Overall, you owe'}</Text>
-              <Text className={`mt-1 text-[34px] font-semibold tracking-tight ${net > 0 ? 'text-owed' : net < 0 ? 'text-owe' : 'text-ink'}`}>
-                {net === 0 ? 'Settled up' : formatMoney(Math.abs(net), defaultCurrency)}
-              </Text>
-              {owed + owe > 0 && (
-                <>
-                  <View className="mt-4 h-1.5 flex-row overflow-hidden rounded-full bg-surface-2">
-                    <View style={{ flex: owed }} className="bg-owed" />
-                    <View style={{ flex: owe }} className="ml-0.5 bg-owe" />
-                  </View>
-                  <View className="mt-2 flex-row justify-between">
-                    <Text className="text-[13px] text-muted">Owed to you <Text className="text-ink">{formatMoney(owed, defaultCurrency)}</Text></Text>
-                    <Text className="text-[13px] text-muted">You owe <Text className="text-ink">{formatMoney(owe, defaultCurrency)}</Text></Text>
-                  </View>
-                </>
-              )}
-            </View>
-            <Pressable onPress={() => router.push('/group/new')} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-full bg-surface active:bg-surface-2">
-              <Icon name="add" color="#ffffff" />
-              <Text className="ml-1.5 text-[15px] font-medium text-ink">Start a new group</Text>
-            </Pressable>
-          </View>
-        ) : undefined
+        <View>
+          <Dashboard fb={fb} active={active} />
+          {groups.length > 0 && <Text className="mb-2 mt-3 text-[13px] font-medium text-muted">Groups · {groups.length}</Text>}
+        </View>
       }
       ListFooterComponent={
         nonGroup.length ? (
@@ -138,5 +114,90 @@ export default function GroupsScreen() {
         );
       }}
     />
+  );
+}
+
+const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' | '/settle' | '/expense/assistant' | '/expense/scan' }[] = [
+  { icon: 'add-circle', label: 'Add expense', href: '/expense/add' },
+  { icon: 'people', label: 'New group', href: '/group/new' },
+  { icon: 'cash', label: 'Settle up', href: '/settle' },
+  { icon: 'chatbubble-ellipses', label: 'Assistant', href: '/expense/assistant' },
+  { icon: 'scan', label: 'Scan receipt', href: '/expense/scan' },
+];
+
+/** Dashboard: balances per currency (never added across currencies), quick actions, recent transactions. */
+function Dashboard({ fb, active }: { fb: ReturnType<typeof friendBalances>; active: number }) {
+  const me = useMe();
+  const { expenses, settlements, users, groups } = useStore();
+  const totals = totalsByCurrency(fb);
+  const first = (id: string) => (id === me ? 'You' : users.find((u) => u.id === id)?.name.split(' ')[0] ?? 'Someone');
+  const recent = [
+    ...expenses.filter((e) => !e.deletedAt && [...e.payers, ...e.splits].some((x) => x.userId === me)).map((e) => ({
+      id: e.id, date: e.date, icon: 'receipt', title: e.description, sub: groups.find((g) => g.id === e.groupId)?.name ?? 'Non-group',
+      amount: formatMoney(e.amount, e.currency), href: `/expense/${e.id}`,
+    })),
+    ...settlements.filter((x) => x.fromId === me || x.toId === me).map((x) => ({
+      id: x.id, date: x.date, icon: 'cash', title: `${first(x.fromId)} paid ${x.toId === me ? 'you' : first(x.toId)}`, sub: statusOf(x) === 'confirmed' ? 'Payment' : `Payment · ${statusOf(x)}`,
+      amount: formatMoney(x.amount, x.currency), href: '/payments',
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+
+  return (
+    <View>
+      <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
+        <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
+        {!totals.length && <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">Settled up</Text>}
+        {totals.map((t, i) => (
+          <View key={t.currency} className={i ? 'mt-4 border-t border-line pt-4' : 'mt-1'}>
+            <View className="flex-row items-baseline justify-between">
+              <Text className={`text-[26px] font-semibold tracking-tight ${t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}`}>
+                {t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
+              </Text>
+              <Text className="text-xs text-muted">{t.currency} · {t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}</Text>
+            </View>
+            {t.owed + t.owe > 0 && (
+              <>
+                <View className="mt-3 h-1.5 flex-row overflow-hidden rounded-full bg-surface-2">
+                  <View style={{ flex: t.owed }} className="bg-owed" />
+                  <View style={{ flex: t.owe }} className="ml-0.5 bg-owe" />
+                </View>
+                <View className="mt-2 flex-row justify-between">
+                  <Text className="text-[13px] text-muted">Owed to you <Text className="text-ink">{formatMoney(t.owed, t.currency)}</Text></Text>
+                  <Text className="text-[13px] text-muted">You owe <Text className="text-ink">{formatMoney(t.owe, t.currency)}</Text></Text>
+                </View>
+              </>
+            )}
+          </View>
+        ))}
+        <Text className="mt-4 text-xs text-muted">{active} active group{active === 1 ? '' : 's'} with open balances</Text>
+      </View>
+
+      <View className="mb-3 flex-row justify-between">
+        {QUICK.map((q) => (
+          <Pressable key={q.href} onPress={() => router.push(q.href)} accessibilityRole="button" accessibilityLabel={q.label} className="w-[19%] items-center rounded-2xl py-2 active:bg-surface">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#ffffff" /></View>
+            <Text className="mt-1.5 text-center text-[11px] text-muted" numberOfLines={1}>{q.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {recent.length > 0 && (
+        <View className="mb-5">
+          <Text className="mb-2 mt-3 text-[13px] font-medium text-muted">Recent</Text>
+          <Card className="py-1">
+            {recent.map((r, i) => (
+              <Pressable key={r.id} onPress={() => router.push(r.href as never)} accessibilityRole="button" className={`min-h-12 flex-row items-center py-2 ${i ? 'border-t border-line' : ''}`}>
+                <Icon name={r.icon} size={16} />
+                <View className="ml-3 flex-1">
+                  <Text className="text-sm text-ink" numberOfLines={1}>{r.title}</Text>
+                  <Text className="text-xs text-muted" numberOfLines={1}>{r.sub} · {relDate(r.date)}</Text>
+                </View>
+                <Text className="ml-2 text-sm font-medium text-ink">{r.amount}</Text>
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      )}
+    </View>
   );
 }

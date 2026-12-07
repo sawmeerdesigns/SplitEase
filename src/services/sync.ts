@@ -4,7 +4,10 @@ import { isRejection, mergeExpenses, mergeRows } from '../utils/syncMerge';
 import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
-import type { Activity, AppNotification, BillItem, Comment, Expense, Group, ItemSplit, PaymentProfile, Settlement, User } from '../types';
+import * as Linking from 'expo-linking';
+import { parsePrefs } from '../utils/notifications';
+import type { Recovery } from '../utils/recovery';
+import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '../types';
 
 const db = () => {
   if (!supabase) throw new Error('Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env');
@@ -278,6 +281,70 @@ export async function deletePaymentProfileRemote(me: string) {
   useStore.getState().setPaymentProfile(me, null);
 }
 
+// ---------- Account (online actions: they need the server's answer right away) ----------
+
+/** Signed URLs for profile pictures (the avatars bucket is private). One request; refreshed on every pull. */
+async function signAvatars(paths: string[]): Promise<Record<string, string>> {
+  if (!paths.length) return {};
+  const { data } = await db().storage.from('avatars').createSignedUrls(paths, 7 * 86400);
+  return Object.fromEntries((data ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl]] : [])));
+}
+
+/** Name, display currency and notification preferences live on the profile row (validated by its constraints). */
+export async function updateProfileRemote(patch: { name?: string; defaultCurrency?: Currency; notificationPrefs?: NotificationPrefs }) {
+  const me = useStore.getState().session!.userId;
+  check(await db().from('profiles').update({
+    ...(patch.name !== undefined && { name: patch.name }),
+    ...(patch.defaultCurrency && { default_currency: patch.defaultCurrency }),
+    ...(patch.notificationPrefs && { notification_prefs: patch.notificationPrefs }),
+  }).eq('id', me));
+}
+
+/** Upload (or with null, remove) my profile picture: <uid>/avatar.jpg in the private avatars bucket. */
+export async function setAvatarRemote(uri: string | null): Promise<string | undefined> {
+  const me = useStore.getState().session!.userId;
+  const path = `${me}/avatar.jpg`;
+  if (!uri) {
+    check(await db().from('profiles').update({ avatar_path: null }).eq('id', me));
+    check(await db().storage.from('avatars').remove([path]));
+    return undefined;
+  }
+  const blob = await (await fetch(uri)).blob();
+  check(await db().storage.from('avatars').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
+  check(await db().from('profiles').update({ avatar_path: path }).eq('id', me));
+  return (await signAvatars([path]))[path];
+}
+
+/** The server only lets the group's creator remove someone whose balance there is exactly zero. */
+export async function removeMemberRemote(groupId: string, memberId: string, isGuest: boolean) {
+  const rows = check(await db().from('group_members').delete().eq('group_id', groupId).eq(isGuest ? 'guest_id' : 'user_id', memberId).select('group_id')) as unknown[];
+  if (!rows.length) throw new Error('The server did not allow this. Only the group’s creator can remove members, and only once their balance is zero.');
+}
+
+// ---------- Passwords ----------
+
+/** Where the emailed reset link opens: the app's /reset-password screen (add it to Supabase's redirect URLs). */
+export const resetRedirectUrl = () => Linking.createURL('/reset-password');
+
+export async function requestPasswordReset(email: string) {
+  const { error } = await db().auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirectUrl() });
+  if (error) throw error;
+}
+
+/** Turn a recovery link into a (temporary) auth session, so the new password can be set. */
+export async function startRecovery(r: Recovery) {
+  if (r.kind === 'error') throw new Error(r.message);
+  const { error } = r.kind === 'code'
+    ? await db().auth.exchangeCodeForSession(r.code)
+    : await db().auth.setSession({ access_token: r.accessToken, refresh_token: r.refreshToken });
+  if (error) throw error;
+}
+
+export async function setNewPassword(password: string) {
+  const { error } = await db().auth.updateUser({ password });
+  if (error) throw error;
+}
+
 /** PostgREST caps responses (default 1000 rows) — page until exhausted. */
 const KEYS: Record<string, string[]> = {
   expense_receipts: ['expense_id'], receipt_item_assignments: ['item_id', 'user_id', 'guest_id'],
@@ -322,7 +389,7 @@ async function pull() {
 
   const server = {
     groups: groups.map((g): Group => ({
-      id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplifyDebts: g.simplify_debts, createdAt: g.created_at,
+      id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplifyDebts: g.simplify_debts, createdAt: g.created_at, createdBy: g.created_by,
       memberIds: members.filter((m) => m.group_id === g.id).map(pid),
     })),
     expenses: expenses.map((e): Expense => ({
@@ -337,7 +404,7 @@ async function pull() {
       status: x.status, note: x.note ?? '', createdBy: x.created_by, confirmedAt: x.confirmed_at ?? undefined, rejectedAt: x.rejected_at ?? undefined,
     })),
     notifications: notifications.map((n): AppNotification => ({
-      id: n.id, type: n.type, title: n.title, message: n.message, at: n.created_at, readAt: n.read_at ?? undefined, settlementId: n.settlement_id ?? undefined, groupId: n.group_id,
+      id: n.id, type: n.type, title: n.title, message: n.message, at: n.created_at, readAt: n.read_at ?? undefined, settlementId: n.settlement_id ?? undefined, groupId: n.group_id, expenseId: n.expense_id ?? undefined,
     })),
     activity: activity.map((a): Activity => ({
       id: a.id, type: a.type, text: a.text, at: a.at, userId: a.user_id, groupId: a.group_id, expenseId: a.expense_id ?? undefined, category: a.category ?? undefined,
@@ -346,7 +413,12 @@ async function pull() {
 
   const ids = new Set<string>([...members, ...payers, ...splits, ...activity, ...payProfiles].map((r) => r.user_id).filter(Boolean));
   settlements.forEach((x) => [x.from_id, x.to_id].forEach((id) => id && ids.add(id)));
-  const profiles = ids.size ? (check(await db().from('profiles').select('id,email,name,color').in('id', [...ids])) as User[]) : [];
+  const me = useStore.getState().session!.userId;
+  ids.add(me); // my own name, picture and settings
+  const rows = check(await db().from('profiles').select('id,email,name,color,avatar_path,default_currency,notification_prefs').in('id', [...ids])) as any[];
+  const avatarUrls = await signAvatars(rows.map((r) => r.avatar_path).filter(Boolean));
+  const profiles = rows.map((r): User => ({ id: r.id, email: r.email, name: r.name, color: r.color, avatar: avatarUrls[r.avatar_path] }));
+  const mine = rows.find((r) => r.id === me);
   // Linked guests are tombstones: their rows already point at the account.
   const guests = guestRows.filter((g) => !g.linked_profile_id).map((g): User => ({
     id: g.id, name: g.display_name, email: '', color: colorFor(g.id), guest: { createdBy: g.created_by, note: g.note ?? '' },
@@ -360,6 +432,7 @@ async function pull() {
   const dirty = new Set(st.dirty);
   const merge = <T extends Row>(srv: T[], mine: T[]) => mergeRows(srv, mine, dirty);
   const byDate = <T extends { date: string }>(xs: T[]) => xs.sort((a, b) => b.date.localeCompare(a.date));
+  if (mine) useStore.setState({ defaultCurrency: mine.default_currency, notificationPrefs: parsePrefs(mine.notification_prefs) });
   st.replaceData({
     // Local guests the server doesn't know: keep only those still waiting to push.
     users: [...profiles, ...guests, ...st.users.filter((u) => !profiles.some((p) => p.id === u.id) && !guests.some((g) => g.id === u.id) && (!u.guest || dirty.has(u.id)))],

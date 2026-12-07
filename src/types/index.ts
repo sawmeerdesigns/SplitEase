@@ -11,7 +11,11 @@ export type PaymentMethod = 'Cash' | 'Bank Transfer' | 'Digital Wallet';
 export interface GuestInfo { createdBy: string; note: string }
 
 /** A registered person or a guest. Guests share the id space, so balances/splits treat both alike. */
-export interface User { id: string; name: string; email: string; color: string; guest?: GuestInfo }
+export interface User {
+  id: string; name: string; email: string; color: string; guest?: GuestInfo;
+  /** profile picture: a local uri (demo / just picked) or a short-lived signed URL from the private avatars bucket */
+  avatar?: string;
+}
 
 export interface Group {
   id: string;
@@ -22,6 +26,8 @@ export interface Group {
   currency: Currency;
   simplifyDebts: boolean;
   createdAt: string;
+  /** only the creator can remove other members (cloud rule); missing on rows saved before it was tracked */
+  createdBy?: string;
 }
 
 export interface Share { userId: string; amount: number }
@@ -103,14 +109,20 @@ export interface Settlement {
 
 export interface AppNotification {
   id: string;
-  type: string; // settlement_reported | settlement_confirmed | settlement_rejected
+  /** settlement_reported | settlement_confirmed | settlement_rejected | expense_created | expense_updated | expense_deleted | member_added | member_removed */
+  type: string;
   title: string;
   message: string;
   at: string;
   readAt?: string;
   settlementId?: string;
   groupId?: string | null;
+  expenseId?: string;
+  demo?: boolean;
 }
+
+/** Which kinds of notifications to receive. Stored on the profile in cloud mode; muted kinds are never created. */
+export interface NotificationPrefs { expenses: boolean; groups: boolean; payments: boolean }
 
 /** QR / account details someone shows so others can pay them. Never a payment gateway. */
 export interface PaymentProfile {
@@ -124,7 +136,8 @@ export interface PaymentProfile {
 
 export type ActivityType =
   | 'expense_created' | 'expense_updated' | 'expense_deleted'
-  | 'comment_added' | 'settlement' | 'group_created' | 'group_updated' | 'reminder';
+  | 'comment_added' | 'settlement' | 'group_created' | 'group_updated' | 'reminder'
+  | 'member_added' | 'member_removed';
 
 export interface Activity {
   id: string;

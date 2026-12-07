@@ -7,13 +7,14 @@ import { CATEGORIES } from '../utils/categories';
 import { Text } from '../components/Text';
 import { Icon } from '../components/icons';
 import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
-import { Avatar, Button, Card, Empty, Pill, SectionTitle, relDate } from '../components/ui';
+import { Avatar, Card, Empty, Pill, relDate } from '../components/ui';
+import { visibleNotifications } from '../utils/notifications';
 import { canRespond } from '../utils/settlements';
 import type { ActivityType, Category, User } from '../types';
 
 const ICON: Record<ActivityType, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', comment_added: 'chatbubble',
-  settlement: 'cash', group_created: 'people', group_updated: 'settings', reminder: 'notifications',
+  settlement: 'cash', group_created: 'people', group_updated: 'settings', reminder: 'notifications', member_added: 'person-add', member_removed: 'person-remove',
 };
 const DATES = [{ label: 'Any time', days: 0 }, { label: '7 days', days: 7 }, { label: '30 days', days: 30 }, { label: '90 days', days: 90 }];
 
@@ -132,41 +133,27 @@ export default function ActivityScreen() {
   );
 }
 
-/** Payments to confirm + unread notifications (settlement reported / confirmed / rejected). */
+/** Payments to confirm + notifications (full list on their own screen). */
 function Inbox() {
   const me = useMe();
-  const { notifications, settlements, markNotificationsRead } = useStore();
-  const unread = notifications.filter((n) => !n.readAt);
+  const { notifications, notificationPrefs, settlements } = useStore();
+  const unread = visibleNotifications(notifications, notificationPrefs).filter((n) => !n.readAt).length;
   const toConfirm = settlements.filter((s) => canRespond(me, s)).length;
-  const open = (ids: string[]) => {
-    markNotificationsRead(ids);
-    router.push('/payments');
-  };
+  const row = (icon: string, title: string, sub: string, hot: boolean, href: '/payments' | '/notifications') => (
+    <Card onPress={() => router.push(href)} className="mb-2 flex-row items-center p-3">
+      <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#ffffff" /></View>
+      <View className="ml-3 flex-1">
+        <Text className="text-[15px] font-medium text-ink">{title}</Text>
+        <Text className={`mt-0.5 text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</Text>
+      </View>
+      <Icon name="chevron-forward" size={16} />
+    </Card>
+  );
   return (
     <View className="px-4 pt-4">
-      <Card onPress={() => router.push('/payments')} className="flex-row items-center p-3">
-        <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name="cash" color="#ffffff" /></View>
-        <View className="ml-3 flex-1">
-          <Text className="text-[15px] font-medium text-ink">Payments</Text>
-          <Text className={`mt-0.5 text-xs ${toConfirm ? 'text-brand' : 'text-muted'}`}>{toConfirm ? `${toConfirm} waiting for you to confirm` : 'Pending and past payments'}</Text>
-        </View>
-        <Icon name="chevron-forward" size={16} />
-      </Card>
-      {unread.length > 0 && (
-        <>
-          <SectionTitle right={<Button small variant="ghost" title="Mark all read" onPress={() => markNotificationsRead(unread.map((n) => n.id))} />}>
-            {`Notifications (${unread.length})`}
-          </SectionTitle>
-          {unread.slice(0, 5).map((n) => (
-            <Card key={n.id} onPress={() => open([n.id])} className="mb-2 p-3">
-              <Text className="text-sm font-medium text-ink">{n.title}</Text>
-              <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">{n.message}</Text>
-              <Text className="mt-1 text-xs text-muted">{relDate(n.at)}</Text>
-            </Card>
-          ))}
-        </>
-      )}
-      <View className="h-4" />
+      {row('notifications', 'Notifications', unread ? `${unread} unread` : 'Nothing new', unread > 0, '/notifications')}
+      {row('cash', 'Payments', toConfirm ? `${toConfirm} waiting for you to confirm` : 'Pending and past payments', toConfirm > 0, '/payments')}
+      <View className="h-2" />
     </View>
   );
 }

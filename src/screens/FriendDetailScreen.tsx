@@ -20,7 +20,7 @@ type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; 
 export default function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
-  const { users, groups, expenses, settlements, defaultCurrency, logReminder } = useStore();
+  const { users, groups, expenses, settlements, defaultCurrency, hiddenFriendIds, logReminder, removeFriend } = useStore();
   const friend = users.find((u) => u.id === id);
   if (!friend) return <Empty icon="person" title="This friend isn’t on this device" body="They may have been removed, or haven’t synced yet" action={{ label: 'Back to friends', onPress: () => router.replace('/(tabs)/friends') }} />;
 
@@ -83,6 +83,20 @@ export default function FriendDetailScreen() {
       </View>
 
       {friend.guest?.createdBy === me && <LinkGuest guest={friend} />}
+
+      {!hiddenFriendIds.includes(friend.id) && (
+        <View className="px-4 pt-4">
+          {bal.lines.length === 0 ? (
+            <Button small variant="danger" icon="person-remove" title={`Remove ${first} from friends`} onPress={async () => {
+              if (!(await confirm(`Remove ${friend.name}?`, `${first} leaves your Friends list on this device. Shared history stays, and they come back if a new balance appears.`))) return;
+              removeFriend(friend.id);
+              router.replace('/(tabs)/friends');
+            }} />
+          ) : (
+            <Text className="text-center text-xs text-muted">Settle up with {first} to be able to remove them from your friends</Text>
+          )}
+        </View>
+      )}
 
       <View className="px-4 pt-2">
         {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}

@@ -1,0 +1,123 @@
+import { useState } from 'react';
+import { Platform, Pressable, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useMe, useStore, useUser } from '../store';
+import { setAvatarRemote, setNewPassword, updateProfileRemote } from '../services/sync';
+import { Text } from './Text';
+import { Avatar, Banner, Button, Card, Field, confirm, relDate } from './ui';
+
+/** Your picture, name, email and sync status. Cloud changes go to the server first, then to this device. */
+export function ProfileCard() {
+  const me = useMe();
+  const user = useUser(me);
+  const { session, syncState, lastSyncedAt, updateProfile } = useStore();
+  const cloud = session?.mode === 'cloud';
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState<'' | 'photo' | 'name'>('');
+  const [error, setError] = useState('');
+
+  const run = async (what: 'photo' | 'name', fn: () => Promise<void>) => {
+    setError('');
+    setBusy(what);
+    try {
+      await fn();
+    } catch (e: any) {
+      setError(e?.message ?? 'Something went wrong');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const pick = () => run('photo', async () => {
+    const web = Platform.OS === 'web';
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: web });
+    if (r.canceled || !r.assets[0]) return;
+    const a = r.assets[0];
+    const uri = web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
+    updateProfile({ avatar: cloud ? await setAvatarRemote(uri) : uri });
+  });
+  const removePhoto = async () => {
+    if (!(await confirm('Remove your photo?', 'Your initials show instead.'))) return;
+    run('photo', async () => {
+      if (cloud) await setAvatarRemote(null);
+      updateProfile({ avatar: undefined });
+    });
+  };
+  const saveName = () => run('name', async () => {
+    const n = name.trim();
+    if (!n || n.length > 80) throw new Error('Use 1 to 80 characters');
+    if (cloud) await updateProfileRemote({ name: n });
+    updateProfile({ name: n });
+    setEditing(false);
+  });
+
+  return (
+    <Card>
+      <View className="flex-row items-center">
+        <Pressable onPress={pick} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Change profile photo">
+          <Avatar user={user} size={64} />
+        </Pressable>
+        <View className="ml-3 flex-1">
+          <Text className="text-[17px] font-semibold text-ink">{user?.name}</Text>
+          <Text className="mt-0.5 text-sm text-muted">{user?.email}</Text>
+          <View className="mt-1.5 flex-row items-center">
+            <View className={`mr-1.5 h-1.5 w-1.5 rounded-full ${!cloud ? 'bg-muted' : syncState === 'error' ? 'bg-owe' : 'bg-owed'}`} />
+            <Text className="text-xs text-muted">
+              {!cloud ? 'Demo workspace, stored on this device' : syncState === 'syncing' ? 'Syncing' : lastSyncedAt ? `Synced ${relDate(lastSyncedAt).toLowerCase()}` : 'Not synced yet'}
+            </Text>
+          </View>
+        </View>
+      </View>
+      {editing ? (
+        <View className="mt-4">
+          <Field label="Your name" value={name} onChangeText={setName} maxLength={80} autoFocus onSubmitEditing={saveName} />
+          <View className="flex-row gap-2">
+            <View className="flex-1"><Button small variant="secondary" title="Cancel" onPress={() => setEditing(false)} /></View>
+            <View className="flex-1"><Button small title="Save name" pending={busy === 'name' && 'Saving…'} onPress={saveName} /></View>
+          </View>
+        </View>
+      ) : (
+        <View className="mt-4 flex-row flex-wrap gap-2">
+          <Button small variant="secondary" icon="create" title="Edit name" onPress={() => { setName(user?.name ?? ''); setEditing(true); }} />
+          <Button small variant="secondary" icon="image" title={user?.avatar ? 'Change photo' : 'Add photo'} pending={busy === 'photo' && 'Uploading…'} onPress={pick} />
+          {!!user?.avatar && <Button small variant="ghost" title="Remove photo" onPress={removePhoto} />}
+        </View>
+      )}
+      {!!error && <Banner ok={false} text={error} />}
+      {!cloud && <Text className="mt-3 text-xs text-muted">Demo: your name and photo stay on this device.</Text>}
+    </Card>
+  );
+}
+
+/** Signed in with a cloud account: set a new password (Supabase checks the session). */
+export function ChangePassword() {
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async () => {
+    setMsg(null);
+    if (password.length < 6) return setMsg({ ok: false, text: 'Use at least 6 characters' });
+    if (password !== again) return setMsg({ ok: false, text: 'The two passwords don’t match' });
+    setBusy(true);
+    try {
+      await setNewPassword(password);
+      setPassword('');
+      setAgain('');
+      setMsg({ ok: true, text: 'Password changed' });
+    } catch (e: any) {
+      setMsg({ ok: false, text: e?.message ?? 'Could not change the password' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+      <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
+      {msg && <Banner ok={msg.ok} text={msg.text} />}
+      <Button variant="secondary" title="Change password" pending={busy && 'Saving…'} onPress={save} />
+    </Card>
+  );
+}

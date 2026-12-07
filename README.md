@@ -2,14 +2,15 @@
 
 Offline-first expense splitting app built with Expo SDK 58, React Native, TypeScript, NativeWind, Zustand and AsyncStorage, with Supabase cloud sync. There are no ads and no daily limits.
 
-To try it without setting anything up, tap **✨ Explore Demo Workspace** on the login screen. It loads 6 people plus 2 guests, 5 groups, multi-currency expenses (USD and EUR expenses in NPR/INR groups), all 6 split modes (including a demo itemised bill), multiple payers, recurring bills, comments and settlements. Demo-only data is labelled as such: a payment waiting for you to confirm, one waiting for someone else, a notification, and a sample payment QR (a placeholder picture, not a real code).
+To try it without setting anything up, tap **✨ Explore Demo Workspace** on the login screen. It loads 6 people plus 2 guests, 5 groups, multi-currency expenses (USD and EUR expenses in NPR/INR groups), all 6 split modes (including a demo itemised bill), multiple payers, recurring bills, comments and settlements. Demo-only data is labelled as such: a payment waiting for you to confirm, one waiting for someone else, sample notifications of every kind (marked “demo”), and a sample payment QR (a placeholder picture, not a real code).
 
 ## Commands
 
 ```bash
 npm install
-npm test                 # unit tests: splits, item split, receipt + expense parsers, assistant drafts, debt simplifier, balances, currency, settlements, guests, payment QR (node:test)
-npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 163 checks;
+npm test                 # unit tests: splits, item split, receipt + expense parsers, assistant drafts, debt simplifier, balances, currency, settlements, guests, payment QR,
+                         # insights, expense share summary, notifications, password-reset links (node:test)
+npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 204 checks;
                          # also fails if supabase/schema.sql drifts from supabase/migrations
 npm run typecheck
 npx expo start           # dev server (press i = iOS sim, a = Android, w = web)
@@ -53,7 +54,7 @@ npm run test:live           # two-account round trip against the running server
 Ports are moved up by 100 from Supabase's defaults so this can run next to another local Supabase project. On the Android emulator, use `http://10.0.2.2:54421` as the URL. `127.0.0.1` there means the emulator itself.
 
 **Hosted:**
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor (or `supabase link` + `supabase db push`). It sets up the tables, RLS, helper functions and the private `receipts` and `payment-qr` storage buckets. An existing project only needs the migrations in `supabase/migrations/` it has not run yet (`supabase db push` does this).
+1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor (or `supabase link` + `supabase db push`). It sets up the tables, RLS, helper functions and the private `receipts`, `payment-qr` and `avatars` storage buckets. An existing project only needs the migrations in `supabase/migrations/` it has not run yet (`supabase db push` does this).
 2. Copy `.env.example` to `.env` and fill in the URL and publishable (anon) key.
 3. Restart `npx expo start`. Email/password sign-up and sign-in now work.
 
@@ -83,7 +84,7 @@ In cloud mode a *friend* is looked up by the email of their SplitEase account. S
 
 **Payment QR** (no payment gateway: SplitEase never moves money): Account → *Your payment QR* lets you pick a provider (eSewa, Khalti, Fonepay, bank…), the account name payers see, and upload a QR from the gallery or camera, preview, replace or remove it. In cloud mode the image goes to the private `payment-qr` bucket under `<your uid>/`; only you can write it, and only people who share a group, an expense or a payment with you can read it (`payment_profiles` has the same rule). On settle-up and on a friend's page, **View payment QR** shows the recipient's QR with **Save** (photo library; web downloads) and **Share** (native share sheet; Web Share where supported). Viewing, saving and sharing never record or change a payment; a unit test enforces that.
 
-**Notifications** (`notifications`, you can only read and mark-read your own): a database trigger creates them when a payment is reported to you, or when your payment is confirmed or rejected. They show at the top of the Activity tab for now.
+**Notifications**: see *Notifications and activity* below.
 
 ## Item split, receipt scanning and the expense assistant
 
@@ -114,16 +115,50 @@ supabase secrets set LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=you
 ```
 Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode always uses the offline parser). Only the typed text is sent, never your friends list. The function asks for JSON, and the app checks every field (`validateParsedExpense`) before using it. If the function isn't configured, fails, times out or returns anything invalid, the app quietly uses the offline parser. `EXPO_PUBLIC_AI_SESSION_LOG=1` additionally logs your own sessions (text, result, confirmed/edited/cancelled) to `ai_expense_sessions`, which only you can read or delete.
 
+## Insights, dashboard, sharing, notifications and account
+
+**Tabs**: Groups, Friends, the central **+** (add expense), Activity, Account, Insights. Tab screens have a bell with the unread count; the Activity tab shows it as a badge.
+
+**Dashboard** (Groups tab): owed to you, you owe and net, **one row per currency** (never added across currencies), how many groups have open balances, quick actions (add expense, new group, settle up, assistant, scan receipt) and your 4 most recent expenses and payments.
+
+**Insights** (`src/utils/insights.ts`): pick a currency; every figure uses only amounts recorded in it. Total spending (your share, what you paid), outstanding (owed to you / you owe), your share per month (last 6) and per category, total spent per group, each person's share, and the settlement history (with status). With more than one currency there is a **Combine into <display currency>** switch, which converts at the static reference rates and says so. The spending charts that used to be on Account live here now.
+
+**Share an expense** (expense screen → *Share summary*): **Text** opens the native share sheet with title, group, total + currency, date, paid by, participants, each share, who owes whom for this expense and whether it is settled (`src/utils/expenseSummary.ts`, unit-tested). **Image** captures a SplitEase-branded card with [`react-native-view-shot`](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/) (on the web via `html2canvas-pro`) and shares it; **Save** puts it in your photos (web: downloads it). Both contain only what the expense screen already shows to you: no emails, notes, comments or receipt photo.
+
+**Notifications and activity**:
+- `notifications` rows are created only by the database, never by the app: when a payment is reported to you / your payment is confirmed or rejected (`notify_settlement`), when someone adds, edits or deletes an expense you are part of (`notify_expense_activity`, fired by that change's activity row, so a retried push never notifies twice; the message is built from the stored expense, not from client text) and when someone adds you to or removes you from a group (`notify_membership`). You are never notified about your own actions. You can read, mark read and delete only your own.
+- **Account → Notifications**: Expenses / Groups / Payments switches. In cloud mode they are saved on your profile (`notification_prefs`) and a muted kind is never stored (`notifications_respect_prefs`); the list also hides muted kinds.
+- The **Notifications** screen lists everything (unread first in bold, *Mark all read*), and a tap opens the expense, group or Payments page it is about. Demo mode reads the local store, which has labelled sample notifications.
+- The Activity feed records new expenses (noting when they came from a scanned receipt), edits, deletions, comments, members added and removed, and payments reported / confirmed / rejected.
+
+**Groups**: a group page has a **Members** tab. Anyone in the group can add people; the group's creator can remove someone once their balance in the group is exactly zero (checked by the server with `member_balance()`; you can always leave yourself). Removing asks for confirmation.
+
+**Friends**: search your friends by name or email; add someone with an account by their exact email (profiles are not listable, so there is no name directory) or as a guest; each friend's page has the full shared history across groups. **Remove from friends** (only when you are settled up, with confirmation) hides them from your Friends list on this device; shared history stays and they come back if a new balance appears. No friends table was added: the people you share groups, expenses or payments with already define who you can see.
+
+**Account**: edit your name, add / change / remove a profile picture (cloud: private `avatars` bucket, `<your uid>/avatar.jpg`; only you can write it, people who share something with you can read it; shown through short-lived signed URLs), display currency (saved on your profile in cloud mode), notification preferences, change password (cloud), your payment QR, export, sync and log out. In the demo workspace name, photo and preferences stay on the device.
+
+**Password reset**: *Forgot password?* on the sign-in screen sends a reset email (`resetPasswordForEmail`). The link opens `/reset-password` (`splitease://reset-password` in the app, `<your web URL>/reset-password` on the web), which checks the link (`src/utils/recovery.ts` accepts only a well-formed recovery token or PKCE code) and lets you choose a new password. **Add both URLs to Supabase → Authentication → URL Configuration → Redirect URLs**, and make sure your project can send email (Supabase's built-in mailer is rate-limited; set up SMTP for real use). Local Docker Supabase catches the mail in Inbucket/Mailpit.
+
+### What needs external credentials
+
+| Feature | Needs |
+|---|---|
+| Everything in the demo workspace, insights, dashboard, sharing, offline parsing, on-device OCR | nothing |
+| Sign-up / sign-in, sync, notifications from other people, profile pictures, password change | Supabase URL + publishable key in `.env` |
+| Password reset emails | the above, plus the redirect URLs and an email sender configured in Supabase |
+| Optional LLM for the expense assistant | a free OpenAI-compatible endpoint key, in Supabase Edge Function secrets only |
+
 ## Layout
 
 ```
 src/
   app/          Expo Router routes (thin re-exports of screens)
-  screens/      Groups, Friends, FriendDetail, Activity, Account, GroupDetail, AddExpense, ExpenseDetail, SettleUp, NewGroup, AddFriend, Login
+  screens/      Groups (dashboard), Friends, FriendDetail, Activity, Insights, Notifications, Account, GroupDetail, AddExpense, ExpenseDetail, SettleUp, NewGroup, AddFriend, Login, ResetPassword
   components/   ui.tsx (Avatar, Card, Pill, Banner…), Charts.tsx (donut, bars via react-native-svg)
   store/        Zustand + AsyncStorage persist, demo workspace
   services/     supabase client, auth + sync, paymentQr (save/share an image), ocr (.web), assistant, prefill
-  utils/        splitCalculator, itemSplit, receiptParser, expenseParser, assistantDraft, debtSimplifier, balances, currency, settlements, people (name matching), guestLink, paymentQr (+ tests)
+  utils/        splitCalculator, itemSplit, receiptParser, expenseParser, assistantDraft, debtSimplifier, balances, currency, settlements, people (name matching), guestLink, paymentQr,
+                insights, expenseSummary, notifications, recovery (+ tests)
   types/
 supabase/schema.sql, supabase/migrations/, supabase/functions/parse-expense (optional free LLM)
 ```
@@ -143,3 +178,5 @@ supabase/schema.sql, supabase/migrations/, supabase/functions/parse-expense (opt
 - On native, CSV/JSON export goes through the OS share sheet as text. Web downloads a real file.
 - Payment details and guest linking need a connection in cloud mode (they wait for the server's answer instead of queueing offline). Confirm/reject, guests and payments queue offline like everything else.
 - In the demo workspace the other people aren't real accounts, so a payment you report to them stays pending.
+- Removing a friend is remembered on this device only (there is no friends table).
+- Removing a group member is an online action in cloud mode (it needs the server's answer: only the creator, only at a zero balance).

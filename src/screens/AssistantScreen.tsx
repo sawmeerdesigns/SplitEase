@@ -29,7 +29,7 @@ const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Ex
 export default function AssistantScreen() {
   const params = useLocalSearchParams<{ groupId?: string }>();
   const me = useMe();
-  const { users, groups, defaultCurrency, session, saveExpense, addGuest, updateGroup } = useStore();
+  const { users, groups, defaultCurrency, session, saveExpense, addGuest } = useStore();
   const leaving = useRef(false); // a double tap must not add the expense (or its guests) twice
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,7 @@ export default function AssistantScreen() {
     if (!draft || !result || leaving.current) return;
     const e = confirmDraft(draft, ctx, {
       addGuest: (name) => addGuest(name, 'Added from the assistant'),
-      addGroupMembers: (gid, ids) => { const g = useStore.getState().groups.find((x) => x.id === gid); if (g) updateGroup(gid, { memberIds: [...new Set([...g.memberIds, ...ids])] }); },
+      addGroupMembers: (gid, ids) => useStore.getState().addMembers(gid, ids),
       saveExpense,
       newId: uid,
     }); // validates before its first write and throws on a bad draft, so a failed tap can be retried

@@ -185,7 +185,7 @@ export default function AddExpenseScreen() {
       createdBy: editing?.createdBy ?? me,
     };
     busy.current = true;
-    saveExpense(e);
+    saveExpense(e, { fromReceipt: pf?.source === 'receipt' });
     goBack();
   };
 

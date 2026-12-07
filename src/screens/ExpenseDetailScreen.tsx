@@ -7,6 +7,7 @@ import { formatMoney } from '../utils/currency';
 import { receiptUrl } from '../services/sync';
 import { Text } from '../components/Text';
 import { CategoryTile } from '../components/icons';
+import { ShareExpense } from '../components/ShareExpense';
 import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '../components/ui';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
@@ -110,6 +111,8 @@ export default function ExpenseDetailScreen() {
             </Card>
           </>
         )}
+
+        <ShareExpense e={e} />
 
         {(!!e.notes || receipt) && <SectionTitle>Notes and receipt</SectionTitle>}
         {!!e.notes && <Card className="mb-2"><Text className="text-ink">{e.notes}</Text></Card>}

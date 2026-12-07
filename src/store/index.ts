@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, PaymentProfile, Settlement, User } from '../types';
+import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, NotificationPrefs, PaymentProfile, Settlement, User } from '../types';
 import { buildDemoWorkspace } from './demoData';
 import { uid } from '../utils/id';
 import { formatMoney } from '../utils/currency';
 import { anchorDayOf, nextOccurrence, occurrenceId, occurrenceOf } from '../utils/recurrence';
 import { initialStatus, respond } from '../utils/settlements';
 import { linkGuestLocally } from '../utils/guestLink';
+import { DEFAULT_PREFS } from '../utils/notifications';
 
 export interface Session { userId: string; mode: 'demo' | 'cloud' }
 
@@ -24,6 +25,9 @@ export interface Data {
 interface State extends Data {
   session: Session | null;
   defaultCurrency: Currency;
+  notificationPrefs: NotificationPrefs;
+  /** Friends removed from the Friends list on this device (only allowed when settled up). */
+  hiddenFriendIds: string[];
   lastSyncedAt: string | null;
   hydrated: boolean;
   /** Cloud sync status, not persisted. 'error' = last attempt failed (offline, etc.). */
@@ -36,6 +40,9 @@ interface State extends Data {
   logout(): void;
   replaceData(data: Partial<Data>): void;
   setDefaultCurrency(c: Currency): void;
+  setNotificationPrefs(p: NotificationPrefs): void;
+  /** Your own name / picture (cloud: after the server accepted it). */
+  updateProfile(patch: Partial<Pick<User, 'name' | 'avatar'>>): void;
   markSynced(): void;
   clearDirty(ids: string[]): void;
 
@@ -46,7 +53,11 @@ interface State extends Data {
   linkGuest(guestId: string, profileId: string): void;
   addGroup(g: Pick<Group, 'name' | 'emoji' | 'memberIds' | 'currency'>): Group;
   updateGroup(id: string, patch: Partial<Group>): void;
-  saveExpense(e: Expense): void;
+  addMembers(groupId: string, ids: string[]): void;
+  /** Local half of removing a member (cloud: removeMemberRemote() deletes on the server first). */
+  removeMember(groupId: string, id: string): void;
+  removeFriend(id: string): void;
+  saveExpense(e: Expense, opts?: { fromReceipt?: boolean }): void;
   deleteExpense(id: string): void;
   addComment(expenseId: string, text: string): void;
   addSettlement(s: Pick<Settlement, 'groupId' | 'fromId' | 'toId' | 'amount' | 'currency' | 'method' | 'note'>): Settlement;
@@ -84,6 +95,8 @@ export const useStore = create<State>()(
         ...empty,
         session: null,
         defaultCurrency: 'NPR',
+        notificationPrefs: DEFAULT_PREFS,
+        hiddenFriendIds: [],
         lastSyncedAt: null,
         hydrated: false,
         syncState: 'idle',
@@ -91,19 +104,25 @@ export const useStore = create<State>()(
 
         loginDemo() {
           const { meId, ...data } = buildDemoWorkspace();
-          set({ ...data, session: { userId: meId, mode: 'demo' }, defaultCurrency: 'NPR' });
+          set({ ...data, session: { userId: meId, mode: 'demo' }, defaultCurrency: 'NPR', notificationPrefs: DEFAULT_PREFS, hiddenFriendIds: [] });
         },
         startSession(session, data) {
-          set({ ...empty, ...data, session, dirty: [] });
+          set({ ...empty, ...data, session, dirty: [], hiddenFriendIds: [], notificationPrefs: DEFAULT_PREFS });
         },
         logout() {
-          set({ ...empty, session: null, lastSyncedAt: null, dirty: [] });
+          set({ ...empty, session: null, lastSyncedAt: null, dirty: [], hiddenFriendIds: [], notificationPrefs: DEFAULT_PREFS });
         },
         replaceData(data) {
           set(data);
         },
         setDefaultCurrency(defaultCurrency) {
           set({ defaultCurrency });
+        },
+        setNotificationPrefs(notificationPrefs) {
+          set({ notificationPrefs });
+        },
+        updateProfile(patch) {
+          set((s) => ({ users: s.users.map((u) => (u.id === me() ? { ...u, ...patch } : u)) }));
         },
         markSynced() {
           set({ lastSyncedAt: now() });
@@ -114,7 +133,10 @@ export const useStore = create<State>()(
 
         addFriend(u) {
           const existing = get().users.find((x) => x.email.toLowerCase() === u.email.toLowerCase());
-          if (existing) return existing;
+          if (existing) {
+            set((s) => ({ hiddenFriendIds: s.hiddenFriendIds.filter((h) => h !== existing.id) })); // re-adding a removed friend
+            return existing;
+          }
           const user: User = { ...u, id: u.id ?? uid(), color: u.color || COLORS[get().users.length % COLORS.length] };
           set((s) => ({ users: [...s.users, user] }));
           return user;
@@ -133,7 +155,7 @@ export const useStore = create<State>()(
           set({ groups: r.groups, expenses: r.expenses, settlements: r.settlements, activity: r.activity, users: s.users.filter((u) => u.id !== guestId) });
         },
         addGroup(g) {
-          const group: Group = { ...g, id: uid(), color: COLORS[get().groups.length % COLORS.length], simplifyDebts: true, createdAt: now() };
+          const group: Group = { ...g, id: uid(), color: COLORS[get().groups.length % COLORS.length], simplifyDebts: true, createdAt: now(), createdBy: me() };
           set((s) => ({ groups: [group, ...s.groups] }));
           touch(group.id);
           log('group_created', `${ME()} created the group "${group.name}"`, { groupId: group.id });
@@ -144,11 +166,30 @@ export const useStore = create<State>()(
           touch(id);
           if ('simplifyDebts' in patch) log('group_updated', `${ME()} turned ${patch.simplifyDebts ? 'on' : 'off'} Simplify Debts${groupSuffix(id)}`, { groupId: id });
         },
-        saveExpense(e) {
+        addMembers(groupId, ids) {
+          const g = get().groups.find((x) => x.id === groupId);
+          const added = ids.filter((id) => g && !g.memberIds.includes(id));
+          if (!g || !added.length) return;
+          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: [...x.memberIds, ...added] } : x)) }));
+          touch(groupId);
+          added.forEach((id) => log('member_added', `${ME()} added @{${id}} to "${g.name}"`, { groupId }));
+        },
+        removeMember(groupId, id) {
+          const g = get().groups.find((x) => x.id === groupId);
+          if (!g?.memberIds.includes(id)) return;
+          // Not marked dirty: the group push only adds members; the server row is deleted by removeMemberRemote().
+          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: x.memberIds.filter((m) => m !== id) } : x)) }));
+          log('member_removed', `${ME()} removed @{${id}} from "${g.name}"`, { groupId });
+        },
+        removeFriend(id) {
+          set((s) => ({ hiddenFriendIds: [...new Set([...s.hiddenFriendIds, id])] }));
+        },
+        saveExpense(e, opts = {}) {
           const isEdit = get().expenses.some((x) => x.id === e.id);
           set((s) => ({ expenses: isEdit ? s.expenses.map((x) => (x.id === e.id ? e : x)) : [e, ...s.expenses] }));
           touch(e.id);
-          log(isEdit ? 'expense_updated' : 'expense_created', `${ME()} ${isEdit ? 'updated' : 'added'} "${e.description}"${groupSuffix(e.groupId)}`, {
+          const how = !isEdit && opts.fromReceipt ? ' from a scanned receipt' : '';
+          log(isEdit ? 'expense_updated' : 'expense_created', `${ME()} ${isEdit ? 'updated' : 'added'} "${e.description}"${how}${groupSuffix(e.groupId)}`, {
             groupId: e.groupId, expenseId: e.id, category: e.category,
           });
         },
