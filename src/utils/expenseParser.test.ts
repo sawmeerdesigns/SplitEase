@@ -154,9 +154,9 @@ test('QA review: "spent" without a currency is the payer, not an exact share', (
 });
 
 test('"I spent <total>" is the bill, not my exact share', () => {
-  const p = p('I spent Rs 1200 on dinner with Sita', { knownNames: ['Sita'] });
-  assert.equal(p.amount, 120000);
-  assert.equal(p.payer, ME);
-  assert.equal(p.splitMethod, 'equal');
-  assert.deepEqual(p.shares, []);
+  const r = p('I spent Rs 1200 on dinner with Sita', { knownNames: ['Sita'] });
+  assert.equal(r.amount, 120000);
+  assert.equal(r.payer, ME);
+  assert.equal(r.splitMethod, 'equal');
+  assert.deepEqual(r.shares, []);
 });
