@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStore } from '../../store';
 import { visibleNotifications } from '../../utils/notifications';
 import { appHeader } from '../../components/AppBar';
+import { useDesktop } from '../../utils/useDesktop';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 function TabIcon({ name, color, focused }: { name: IconName; color: unknown; focused: boolean }) {
@@ -12,6 +13,7 @@ function TabIcon({ name, color, focused }: { name: IconName; color: unknown; foc
 
 export default function TabsLayout() {
   const hasSession = useStore((s) => !!s.session);
+  const desktop = useDesktop(); // desktop web navigates from the sidebar instead
   const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
   if (!hasSession) return <Redirect href="/login" />;
 
@@ -21,7 +23,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: '#ffffff',
         tabBarInactiveTintColor: '#999999',
         header: appHeader,
-        tabBarStyle: { height: 84, paddingTop: 6, borderTopColor: '#1a1a1a' },
+        tabBarStyle: desktop ? { display: 'none' } : { height: 84, paddingTop: 6, borderTopColor: '#1a1a1a' },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Groups', tabBarIcon: (p) => <TabIcon name="people" {...p} /> }} />

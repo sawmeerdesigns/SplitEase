@@ -6,6 +6,7 @@ import { Text } from './Text';
 import { Icon } from './icons';
 import { useStore } from '../store';
 import { visibleNotifications } from '../utils/notifications';
+import { useDesktop } from '../utils/useDesktop';
 
 function IconButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
   return (
@@ -19,8 +20,12 @@ function IconButton({ icon, label, onPress }: { icon: string; label: string; onP
  * The one top app bar for every screen: back (when there's somewhere to go), title, search.
  * `children` replaces the title, e.g. the search field on the search screen.
  */
-export function AppBar({ title, onBack, search = true, bell = false, children }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; children?: ReactNode }) {
+export function AppBar({ title, onBack, search: searchProp = true, bell: bellProp = false, children }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  // Desktop web has both in the sidebar (Notifications row, ⌘K search).
+  const desktop = useDesktop();
+  const search = searchProp && !desktop;
+  const bell = bellProp && !desktop;
   return (
     <View style={{ paddingTop: insets.top }} className="border-b border-surface bg-canvas">
       <View className="h-14 flex-row items-center px-2">

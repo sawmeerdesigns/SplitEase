@@ -1,0 +1,42 @@
+// Adapted from BoardUI (MIT), components/base/modal/modal.tsx (AlertDialog). See ./LICENSE-BoardUI.
+import { useState } from 'react';
+import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Icon } from '../components/icons';
+import { FOCUS } from './Sidebar';
+
+export interface ConfirmRequest { title: string; message: string; resolve: (ok: boolean) => void }
+
+/**
+ * The desktop face of ui.tsx confirm(): an alert dialog over a dimmed page. Focus is trapped inside and
+ * starts on Cancel; Escape cancels; a press on the backdrop does nothing (it asks for an answer).
+ */
+export function ConfirmDialog({ request, onDone }: { request: ConfirmRequest | null; onDone: (ok: boolean) => void }) {
+  // Keep the text while the panel fades out after an answer.
+  const [shown, setShown] = useState(request);
+  if (request && request !== shown) setShown(request);
+  return (
+    <ModalOverlay
+      isOpen={!!request}
+      onOpenChange={(open) => !open && onDone(false)}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 p-6 transition-opacity duration-200 data-[entering]:opacity-0 data-[exiting]:opacity-0"
+    >
+      <Modal className="w-full max-w-[400px] outline-none">
+        <Dialog role="alertdialog" className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 outline-none">
+          <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-owe/10">
+            <Icon name="alert-circle" size={20} color="#ff5577" />
+          </span>
+          <Heading slot="title" className="text-base font-semibold text-ink">{shown?.title}</Heading>
+          {!!shown?.message && <p className="whitespace-pre-line text-sm text-muted">{shown.message}</p>}
+          <div className="mt-3 flex items-center justify-end gap-2">
+            <Button autoFocus onPress={() => onDone(false)} className={`h-9 cursor-pointer rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink hover:bg-line ${FOCUS}`}>
+              Cancel
+            </Button>
+            <Button onPress={() => onDone(true)} className={`h-9 cursor-pointer rounded-full bg-owe/10 px-4 text-sm font-semibold text-owe hover:bg-owe/20 ${FOCUS}`}>
+              OK
+            </Button>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}

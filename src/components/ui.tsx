@@ -226,9 +226,12 @@ export function DateStamp({ d }: { d: Date }) {
 /** Back if there's history (a page opened by URL or reload has none), else to `fallback`. */
 export const goBack = (fallback: Href = '/') => (router.canGoBack() ? router.back() : router.replace(fallback));
 
+/** Desktop web registers styled versions here while its shell is mounted (src/desktop/Shell); otherwise unset. */
+export const desktopDialogs: { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (title: string, message: string) => void } = {};
+
 /** Cross-platform confirm (RN-web's Alert is a no-op). */
 export function confirm(title: string, message: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+  if (Platform.OS === 'web') return desktopDialogs.confirm?.(title, message) ?? Promise.resolve(window.confirm(`${title}\n\n${message}`));
   return new Promise((resolve) =>
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
@@ -238,7 +241,10 @@ export function confirm(title: string, message: string): Promise<boolean> {
 }
 
 export function notify(title: string, message = '') {
-  if (Platform.OS === 'web') window.alert(message ? `${title}\n\n${message}` : title);
+  if (Platform.OS === 'web') {
+    if (desktopDialogs.notify) desktopDialogs.notify(title, message);
+    else window.alert(message ? `${title}\n\n${message}` : title);
+  }
   else Alert.alert(title, message);
 }
 

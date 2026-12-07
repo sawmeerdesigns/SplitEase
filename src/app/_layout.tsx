@@ -6,6 +6,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useStore } from '../store';
 import { appHeader } from '../components/AppBar';
+import { DesktopShell } from '../components/DesktopShell';
 
 // Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
 const theme = {
@@ -30,29 +31,31 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
-      {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
-      <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#090909' } }}>
-        {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
-        <Stack.Protected guard={hasSession}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
-          <Stack.Screen name="expense/[id]" options={{ title: 'Expense' }} />
-          <Stack.Screen name="expense/add" options={{ title: 'Add expense' }} />
-          <Stack.Screen name="expense/scan" options={{ title: 'Scan a receipt' }} />
-          <Stack.Screen name="expense/assistant" options={{ title: 'Describe an expense' }} />
-          <Stack.Screen name="settle" options={{ title: 'Settle up' }} />
-          <Stack.Screen name="group/new" options={{ title: 'New group' }} />
-          <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
-          <Stack.Screen name="friend/new" options={{ title: 'Add person' }} />
-          <Stack.Screen name="payments" options={{ title: 'Payments' }} />
-          <Stack.Screen name="payment-qr" options={{ title: 'Payment QR' }} />
-          <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
-          <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        </Stack.Protected>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-        {/* Opened from the emailed reset link, signed in or not */}
-        <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
-      </Stack>
+      <DesktopShell>
+        {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
+        <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#090909' } }}>
+          {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
+          <Stack.Protected guard={hasSession}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
+            <Stack.Screen name="expense/[id]" options={{ title: 'Expense' }} />
+            <Stack.Screen name="expense/add" options={{ title: 'Add expense' }} />
+            <Stack.Screen name="expense/scan" options={{ title: 'Scan a receipt' }} />
+            <Stack.Screen name="expense/assistant" options={{ title: 'Describe an expense' }} />
+            <Stack.Screen name="settle" options={{ title: 'Settle up' }} />
+            <Stack.Screen name="group/new" options={{ title: 'New group' }} />
+            <Stack.Screen name="friend/[id]" options={{ title: 'Friend' }} />
+            <Stack.Screen name="friend/new" options={{ title: 'Add person' }} />
+            <Stack.Screen name="payments" options={{ title: 'Payments' }} />
+            <Stack.Screen name="payment-qr" options={{ title: 'Payment QR' }} />
+            <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+          </Stack.Protected>
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          {/* Opened from the emailed reset link, signed in or not */}
+          <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
+        </Stack>
+      </DesktopShell>
     </ThemeProvider>
   );
 }

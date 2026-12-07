@@ -9,11 +9,10 @@ import { Text } from '../components/Text';
 import { CategoryTile, GroupTile, Icon } from '../components/icons';
 import { Avatar, Card, DateStamp, Empty, SectionTitle } from '../components/ui';
 
-/** One search across groups, friends and expenses (description, notes, category, group name). */
-export default function SearchScreen() {
+/** Groups, friends and expenses matching `q`. Shared with the desktop ⌘K palette (src/desktop/CommandPalette). */
+export function useSearch(q: string) {
   const me = useMe();
   const { groups, users, expenses } = useStore();
-  const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
   const has = (...xs: (string | undefined)[]) => xs.some((x) => x?.toLowerCase().includes(term));
   const groupName = (id: string | null) => (id ? groups.find((g) => g.id === id)?.name ?? 'Group' : 'Non-group');
@@ -23,6 +22,13 @@ export default function SearchScreen() {
   const es = term
     ? expenses.filter((e) => !e.deletedAt && has(e.description, e.notes, CATEGORIES[e.category].label, groupName(e.groupId))).slice(0, 30)
     : [];
+  return { term, gs, fs, es, groupName };
+}
+
+/** One search across groups, friends and expenses (description, notes, category, group name). */
+export default function SearchScreen() {
+  const [q, setQ] = useState('');
+  const { term, gs, fs, es, groupName } = useSearch(q);
   const none = term && !gs.length && !fs.length && !es.length;
 
   return (
