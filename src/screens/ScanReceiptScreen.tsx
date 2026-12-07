@@ -15,6 +15,8 @@ import type { Currency } from '../types';
 import { Text } from '../components/Text';
 import { ItemSplitEditor, emptyItemRow } from '../components/ItemSplitEditor';
 import { Banner, Button, Field, Pill, SectionTitle, notify } from '../components/ui';
+import { useDesktop } from '../utils/useDesktop';
+import { Dropzone } from '../components/DesktopViews';
 
 type Stage = 'pick' | 'preview' | 'review';
 
@@ -25,6 +27,7 @@ type Stage = 'pick' | 'preview' | 'review';
 export default function ScanReceiptScreen() {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const { groups, defaultCurrency, session } = useStore();
+  const desktop = useDesktop();
   const group = groups.find((g) => g.id === params.groupId);
   const [stage, setStage] = useState<Stage>('pick');
   const [image, setImage] = useState<string | null>(null);
@@ -106,8 +109,14 @@ export default function ScanReceiptScreen() {
             <Text className="mt-4 text-sm leading-5 text-muted">
               Text is read on your device{Platform.OS === 'web' ? ' (in this browser; the first scan downloads the free open-source reader)' : ''}. You check every item before anything is saved.
             </Text>
-            <Button icon="camera" title="Take a photo" onPress={() => pick(true)} />
-            <Button variant="secondary" icon="images" title="Choose from gallery" onPress={() => pick(false)} />
+            {desktop ? (
+              <Dropzone tall label="Add a photo of the receipt" onPick={(uri) => { setImage(uri); setDemo(false); setStage('preview'); }} />
+            ) : (
+              <>
+                <Button icon="camera" title="Take a photo" onPress={() => pick(true)} />
+                <Button variant="secondary" icon="images" title="Choose from gallery" onPress={() => pick(false)} />
+              </>
+            )}
             <Button variant="ghost" title="Enter items by hand" onPress={() => fill([], [])} />
             {session?.mode === 'demo' && (
               <Button variant="ghost" title="Try a sample receipt (demo data)" onPress={() => { setDemo(true); fill(DEMO_RECEIPT_TEXT.split('\n'), ['Demo: this is sample receipt text, not a scan of your photo.']); }} />

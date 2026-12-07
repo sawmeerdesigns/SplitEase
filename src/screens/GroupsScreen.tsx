@@ -10,6 +10,8 @@ import { FirstLoad, GroupsSkeleton } from '../components/Skeleton';
 import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle, relDate } from '../components/ui';
 import { totalsByCurrency } from '../utils/insights';
 import { statusOf } from '../utils/settlements';
+import { useDesktop } from '../utils/useDesktop';
+import { StatCards } from '../components/DesktopViews';
 
 export default function GroupsScreen() {
   const me = useMe();
@@ -129,6 +131,7 @@ const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' 
 function Dashboard({ fb, active }: { fb: ReturnType<typeof friendBalances>; active: number }) {
   const me = useMe();
   const { expenses, settlements, users, groups } = useStore();
+  const desktop = useDesktop();
   const totals = totalsByCurrency(fb);
   const first = (id: string) => (id === me ? 'You' : users.find((u) => u.id === id)?.name.split(' ')[0] ?? 'Someone');
   const recent = [
@@ -144,7 +147,7 @@ function Dashboard({ fb, active }: { fb: ReturnType<typeof friendBalances>; acti
 
   return (
     <View>
-      <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
+      {desktop ? <StatCards totals={totals} active={active} /> : <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
         <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
         {!totals.length && <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">Settled up</Text>}
         {totals.map((t, i) => (
@@ -170,7 +173,7 @@ function Dashboard({ fb, active }: { fb: ReturnType<typeof friendBalances>; acti
           </View>
         ))}
         <Text className="mt-4 text-xs text-muted">{active} active group{active === 1 ? '' : 's'} with open balances</Text>
-      </View>
+      </View>}
 
       <View className="mb-3 flex-row justify-between">
         {QUICK.map((q) => (

@@ -14,6 +14,8 @@ import { AddPersonByName } from '../components/AddPersonByName';
 import { removeMemberRemote } from '../services/sync';
 import { labelFor } from '../utils/people';
 import { SettlementCard } from '../components/SettlementCard';
+import { useDesktop } from '../utils/useDesktop';
+import { LedgerTable } from '../components/DesktopViews';
 
 type Tab = 'expenses' | 'balances' | 'charts' | 'members';
 
@@ -22,6 +24,7 @@ export default function GroupDetailScreen() {
   const me = useMe();
   const { groups, users, expenses, settlements, updateGroup } = useStore();
   const [tab, setTab] = useState<Tab>('expenses');
+  const desktop = useDesktop();
   const g = groups.find((x) => x.id === id);
   if (!g) return <Empty icon="people" title="This group isn’t on this device" body="It may have been removed, or hasn’t synced yet" action={{ label: 'Back to groups', onPress: () => router.replace('/') }} />;
 
@@ -97,7 +100,24 @@ export default function GroupDetailScreen() {
         <View className="px-4">
           <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'expenses', label: 'Expenses' }, { value: 'balances', label: 'Balances' }, { value: 'charts', label: 'Charts' }, { value: 'members', label: 'Members' }]} />
 
-          {tab === 'expenses' && (
+          {tab === 'expenses' && desktop && (
+            <View className="mt-4">
+              <LedgerTable
+                label={`Expenses and payments in ${g.name}`}
+                showGroup={false}
+                title={`${feed.length} ${feed.length === 1 ? 'entry' : 'entries'}`}
+                items={feed.map((f) => {
+                  if (f.kind === 's') return { kind: 's' as const, s: f.s };
+                  const paid = f.e.payers.find((p) => p.userId === me)?.amount ?? 0;
+                  const owes = f.e.splits.find((x) => x.userId === me)?.amount ?? 0;
+                  return { kind: 'e' as const, e: f.e, net: paid - owes, involved: paid > 0 || owes > 0 };
+                })}
+                empty={<Empty icon="receipt" title="Expenses in this group will show here" body="Each one updates everyone’s balance straight away" action={{ label: 'Add the first expense', onPress: addExpense }} />}
+              />
+            </View>
+          )}
+
+          {tab === 'expenses' && !desktop && (
             <View className="mt-4">
               {feed.length === 0 && (
                 <Empty icon="receipt" title="Expenses in this group will show here" body="Each one updates everyone’s balance straight away" action={{ label: 'Add the first expense', onPress: addExpense }} />

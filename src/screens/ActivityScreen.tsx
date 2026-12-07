@@ -11,12 +11,14 @@ import { Avatar, Card, Empty, Pill, relDate } from '../components/ui';
 import { visibleNotifications } from '../utils/notifications';
 import { canRespond } from '../utils/settlements';
 import type { ActivityType, Category, User } from '../types';
+import { useDesktop } from '../utils/useDesktop';
+import { ActivityTable } from '../components/DesktopViews';
 
-const ICON: Record<ActivityType, string> = {
+export const ICON: Record<ActivityType, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', comment_added: 'chatbubble',
   settlement: 'cash', group_created: 'people', group_updated: 'settings', reminder: 'notifications', member_added: 'person-add', member_removed: 'person-remove',
 };
-const DATES = [{ label: 'Any time', days: 0 }, { label: '7 days', days: 7 }, { label: '30 days', days: 30 }, { label: '90 days', days: 90 }];
+export const DATES = [{ label: 'Any time', days: 0 }, { label: '7 days', days: 7 }, { label: '30 days', days: 30 }, { label: '90 days', days: 90 }];
 
 /** "@{id} paid @{id2}" -> "You paid Priya" / "Priya paid you", from the viewer's perspective. */
 export const renderActivity = (text: string, me: string, users: User[]) =>
@@ -29,6 +31,7 @@ export default function ActivityScreen() {
   const { activity, groups, users, expenses } = useStore();
   const me = useMe();
   const loading = useFirstLoad();
+  const desktop = useDesktop();
   const [q, setQ] = useState('');
   const [groupId, setGroupId] = useState<string | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
@@ -54,6 +57,7 @@ export default function ActivityScreen() {
   );
 
   if (loading) return <FirstLoad state={loading} skeleton={<RowsSkeleton rows={6} />} what="Your activity" />;
+  if (desktop) return <ActivityTable items={items} total={activity.length} f={{ q, setQ, groupId, setGroupId, category, setCategory, days, pickDays, filtered, clear }} />;
 
   return (
     <FlatList

@@ -17,6 +17,8 @@ import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } f
 import { labelFor } from '../utils/people';
 import { currencyOnScope, isIncluded } from '../utils/expenseForm';
 import { AddPersonByName } from '../components/AddPersonByName';
+import { useDesktop } from '../utils/useDesktop';
+import { DateInput, Dropzone } from '../components/DesktopViews';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
@@ -35,6 +37,7 @@ export default function AddExpenseScreen() {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string; expenseId?: string; prefill?: string }>();
   const me = useMe();
   const { groups, users, expenses, defaultCurrency, saveExpense } = useStore();
+  const desktop = useDesktop();
   const editing = expenses.find((e) => e.id === params.expenseId && !e.deletedAt); // a deleted expense can't be edited back to life
   // A suggestion from a receipt scan or the assistant: fills the form, saves nothing until "Confirm & add".
   const pf = editing ? null : getPrefill(params.prefill);
@@ -384,7 +387,7 @@ export default function AddExpenseScreen() {
           </View>
 
           <SectionTitle>Date</SectionTitle>
-          <Field value={dayText} onChangeText={setDayText} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Date (YYYY-MM-DD)" />
+          {desktop ? <DateInput value={dayText} onChange={setDayText} label="Date" /> : <Field value={dayText} onChangeText={setDayText} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Date (YYYY-MM-DD)" />}
 
           <SectionTitle>Repeat</SectionTitle>
           <View className="flex-row">
@@ -393,11 +396,15 @@ export default function AddExpenseScreen() {
 
           <SectionTitle>Notes and receipt</SectionTitle>
           <Field value={notes} onChangeText={setNotes} placeholder="Add a note" multiline accessibilityLabel="Notes" />
+          {desktop ? (
+            <Dropzone label={receiptUri ? 'Receipt attached' : 'Attach a receipt photo'} image={receiptUri} onPick={setReceiptUri} onRemove={receiptUri ? () => setReceiptUri(null) : undefined} />
+          ) : (
           <Pressable onPress={pickReceipt} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl border border-dashed border-line px-3 active:bg-surface-2">
             {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
             <Text className="ml-3 flex-1 text-sm text-ink">{receiptUri ? 'Receipt attached' : 'Attach a receipt photo'}</Text>
             {receiptUri && <Pressable onPress={() => setReceiptUri(null)} hitSlop={10}><Text className="text-sm text-owe">Remove</Text></Pressable>}
           </Pressable>
+          )}
         </Disclosure>
 
         <View className="mt-6">

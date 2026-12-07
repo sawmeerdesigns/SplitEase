@@ -1,5 +1,6 @@
 // Adapted from BoardUI (MIT), components/application/app-shell/app-shell.tsx. See ./LICENSE-BoardUI.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'expo-router';
 import { desktopDialogs } from '../components/ui';
 import { useStore } from '../store';
 import { Sidebar } from './Sidebar';
@@ -7,16 +8,18 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { Toaster } from './Toaster';
 import { toast, clearToasts } from './toasts';
 import { CommandPalette } from './CommandPalette';
+import { isWideRoute } from './layout';
 
 /**
- * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack, which keeps its mobile
- * layout in a 720px column. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
+ * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack: a 1100px column for routes
+ * with a desktop layout (./layout), 720px for screens that keep their mobile layout. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
  * Loaded lazily from components/DesktopShell.web.tsx.
  */
 export default function Shell({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   const pending = useRef<ConfirmRequest | null>(null); // the open confirm, readable from handlers and cleanup
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const wide = isWideRoute(usePathname());
 
   const answer = (ok: boolean) => {
     pending.current?.resolve(ok);
@@ -66,7 +69,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="flex h-dvh w-full gap-4 overflow-hidden bg-canvas p-3">
       <Sidebar onSearch={() => setPaletteOpen(true)} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="mx-auto flex min-h-0 w-full max-w-[720px] flex-1 flex-col overflow-hidden rounded-2xl border border-line">{children}</div>
+        <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-line ${wide ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>{children}</div>
       </main>
       <ConfirmDialog request={request} onDone={answer} />
       <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
@@ -74,3 +77,10 @@ export default function Shell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+// Desktop screen views, loaded through components/DesktopViews.web.tsx from this same chunk.
+export { ActivityTable } from './ActivityTable';
+export { LedgerTable } from './LedgerTable';
+export { StatCards } from './StatCards';
+export { AccountSettings } from './AccountSettings';
+export { Dropzone, DateInput } from './Dropzone';

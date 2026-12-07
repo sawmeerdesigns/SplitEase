@@ -5,6 +5,8 @@ import { useStore, useMe } from '../store';
 import { deletePaymentProfileRemote, qrImageUrl, savePaymentProfileRemote } from '../services/sync';
 import { Text } from './Text';
 import { Banner, Button, Card, Field, Pill, confirm, notify } from './ui';
+import { useDesktop } from '../utils/useDesktop';
+import { Dropzone } from './DesktopViews';
 
 const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];
 
@@ -14,6 +16,7 @@ export function PaymentQrEditor() {
   const cloud = useStore((s) => s.session?.mode === 'cloud');
   const current = useStore((s) => s.paymentProfiles.find((p) => p.userId === me));
   const setPaymentProfile = useStore((s) => s.setPaymentProfile);
+  const desktop = useDesktop();
   const [provider, setProvider] = useState(current?.providerName ?? '');
   const [display, setDisplay] = useState(current?.accountDisplayName ?? '');
   const [picked, setPicked] = useState<string | null>(null); // new local image, not saved yet
@@ -103,11 +106,21 @@ export function PaymentQrEditor() {
       ) : (
         <Text className="mb-1 text-sm text-muted">No QR uploaded</Text>
       )}
+      {desktop ? (
+        <View className="mt-3">
+          <Dropzone
+            label={shown ? 'Replace your QR image' : 'Upload your QR image'}
+            onPick={(uri) => { setError(''); setPicked(uri); setRemoved(false); }}
+            onRemove={shown ? () => { setPicked(null); setRemoved(true); } : undefined}
+          />
+        </View>
+      ) : (
       <View className="mt-3 flex-row gap-2">
         <View className="flex-1"><Button small variant="secondary" icon="image" title={shown ? 'Replace' : 'Gallery'} onPress={() => pick(false)} /></View>
         <View className="flex-1"><Button small variant="secondary" icon="camera" title="Camera" onPress={() => pick(true)} /></View>
         {shown && <View className="flex-1"><Button small variant="danger" icon="trash" title="Remove" onPress={() => { setPicked(null); setRemoved(true); }} /></View>}
       </View>
+      )}
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-3"><Button title="Save payment details" pending={busy && 'Saving…'} onPress={save} /></View>
       {current && <View className="mt-2"><Button small variant="ghost" title="Delete payment details" onPress={deleteAll} /></View>}

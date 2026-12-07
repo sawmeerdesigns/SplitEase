@@ -5,6 +5,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useStore } from '../store';
 import { visibleNotifications } from '../utils/notifications';
 import { Icon } from '../components/icons';
+import { NotificationPopover } from './NotificationPopover';
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -31,7 +32,7 @@ export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-brand
 
 /**
  * Top-level destinations first pop the root stack back to its bottom entry, then navigate (a tab switches in
- * place, Payments/Notifications sit one above), so sidebar clicks never grow the stack. Forms and detail
+ * place, Payments/Notifications sit one above), so sidebar clicks never deepen the stack. Forms and detail
  * pages still push, as on mobile.
  */
 export const go = (href: string) => {
@@ -41,8 +42,8 @@ export const go = (href: string) => {
 
 const ROW = `flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors ${FOCUS}`;
 
-function NavItem({ icon, label, href, selected, badge, onPress }: {
-  icon: string; label: string; href?: string; selected?: boolean; badge?: ReactNode; onPress?: () => void;
+function NavItem({ icon, label, href, selected, badge, onPress, popover }: {
+  icon: string; label: string; href?: string; selected?: boolean; badge?: ReactNode; onPress?: () => void; popover?: boolean;
 }) {
   const body = (
     <>
@@ -54,6 +55,7 @@ function NavItem({ icon, label, href, selected, badge, onPress }: {
     </>
   );
   const cls = `${ROW} ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'}`;
+  if (popover) return <NotificationPopover className={cls} selected={!!selected}>{body}</NotificationPopover>;
   if (!href) return <button type="button" onClick={onPress} className={`${cls} cursor-pointer`}>{body}</button>;
   // A real link (middle-click, copy address); a plain click navigates in-app.
   const onClick = (e: MouseEvent) => {
@@ -100,6 +102,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
               href={n.href}
               selected={selected}
               badge={n.key === 'notifications' && unread > 0 ? <Counter selected={selected}>{unread > 99 ? '99+' : unread}</Counter> : undefined}
+              popover={n.key === 'notifications'}
             />
           );
         })}

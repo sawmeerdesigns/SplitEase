@@ -23,6 +23,20 @@ export function StatusChip({ status }: { status: SettlementStatus }) {
   );
 }
 
+/** The recipient's Confirm received / Reject, after asking. Shared with the desktop payment tables. */
+export async function answerSettlement(s: Settlement, payer: string, accept: boolean, respondSettlement: (id: string, accept: boolean) => void) {
+  const money = formatMoney(s.amount, s.currency);
+  const ok = await confirm(accept ? 'Confirm payment?' : 'Reject payment?', accept
+    ? `Confirm you received ${money} from ${payer}. Balances update once confirmed.`
+    : `Say you did not receive ${money} from ${payer}. Their balance stays as it is.`);
+  if (!ok) return;
+  try {
+    respondSettlement(s.id, accept);
+  } catch (e: any) {
+    notify('Couldn’t update the payment', e?.message ?? String(e));
+  }
+}
+
 /** One payment: who paid whom, amount, currency, date, status and note; Confirm / Reject for its recipient. */
 export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGroup?: boolean }) {
   const me = useMe();
@@ -35,18 +49,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
   const when = new Date(s.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const where = s.groupId ? groups.find((g) => g.id === s.groupId)?.name ?? 'Group' : 'Non-group';
 
-  const answer = async (accept: boolean) => {
-    const money = formatMoney(s.amount, s.currency);
-    const ok = await confirm(accept ? 'Confirm payment?' : 'Reject payment?', accept
-      ? `Confirm you received ${money} from ${nm(s.fromId, true)}. Balances update once confirmed.`
-      : `Say you did not receive ${money} from ${nm(s.fromId, true)}. Their balance stays as it is.`);
-    if (!ok) return;
-    try {
-      respondSettlement(s.id, accept);
-    } catch (e: any) {
-      notify('Couldn’t update the payment', e?.message ?? String(e));
-    }
-  };
+  const answer = (accept: boolean) => answerSettlement(s, nm(s.fromId, true), accept, respondSettlement);
 
   return (
     <View className="mb-2 rounded-2xl border border-line p-3">

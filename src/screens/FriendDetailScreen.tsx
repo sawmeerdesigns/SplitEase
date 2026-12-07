@@ -13,6 +13,8 @@ import { distinguishing } from '../utils/people';
 import { findProfileByEmail, linkGuestRemote } from '../services/sync';
 import { sendReminder } from './FriendsScreen';
 import type { Expense, Settlement, User } from '../types';
+import { useDesktop } from '../utils/useDesktop';
+import { LedgerTable } from '../components/DesktopViews';
 
 type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
 
@@ -21,6 +23,7 @@ export default function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const { users, groups, expenses, settlements, defaultCurrency, hiddenFriendIds, logReminder, removeFriend } = useStore();
+  const desktop = useDesktop();
   const friend = users.find((u) => u.id === id);
   if (!friend) return <Empty icon="person" title="This friend isn’t on this device" body="They may have been removed, or haven’t synced yet" action={{ label: 'Back to friends', onPress: () => router.replace('/(tabs)/friends') }} />;
 
@@ -98,7 +101,19 @@ export default function FriendDetailScreen() {
         </View>
       )}
 
-      <View className="px-4 pt-2">
+      {desktop && (
+        <View className="px-4 pt-4">
+          <LedgerTable
+            label={`History with ${friend.name}`}
+            showGroup
+            title={items.length ? `Full history, ${items.length} ${items.length === 1 ? 'entry' : 'entries'}, nothing hidden` : undefined}
+            items={items.map((it) => (it.kind === 'e' ? { kind: 'e' as const, e: it.e, net: it.net, involved: true } : { kind: 's' as const, s: it.s }))}
+            empty={<Empty icon="receipt" title={`Expenses you share with ${first} will show here`} body="Every one of them, in any group, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />}
+          />
+        </View>
+      )}
+
+      {!desktop && <View className="px-4 pt-2">
         {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}
         {items.length === 0 && (
           <Empty icon="receipt" title={`Expenses you share with ${first} will show here`} body="Every one of them, in any group, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
@@ -136,7 +151,7 @@ export default function FriendDetailScreen() {
             </Fragment>
           );
         })}
-      </View>
+      </View>}
     </ScrollView>
   );
 }

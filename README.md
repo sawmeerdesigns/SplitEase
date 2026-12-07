@@ -159,14 +159,14 @@ src/
   services/     supabase client, auth + sync, paymentQr (save/share an image), ocr (.web), assistant, prefill
   utils/        splitCalculator, itemSplit, receiptParser, expenseParser, assistantDraft, debtSimplifier, balances, currency, settlements, people (name matching), guestLink, paymentQr,
                 insights, expenseSummary, notifications, recovery (+ tests)
-  desktop/      Desktop web only (>= 1024px): sidebar shell, confirm dialog, toasts, ⌘K palette (react-aria-components)
+  desktop/      Desktop web only (>= 1024px): sidebar shell, confirm dialog, toasts, ⌘K palette, notification popover, sortable tables, stat cards, settings rail, photo dropzone (react-aria-components)
   types/
 supabase/schema.sql, supabase/migrations/, supabase/functions/parse-expense (optional free LLM)
 ```
 
 ### Desktop web
 
-Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with SplitEase's own Tailwind tokens.
+Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette, a notifications popover, sortable tables for Activity, group and friend history and payment history, balance stat cards on Groups, a settings rail on Account, drag-and-drop photo upload and a native date picker in Add expense. Screens reach these through `src/components/DesktopViews(.web).tsx`; the native twin renders nothing. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with SplitEase's own Tailwind tokens.
 
 ## Money rules
 

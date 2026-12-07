@@ -11,9 +11,11 @@ import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '../co
 import { PaymentQrEditor } from '../components/PaymentQrEditor';
 import { ChangePassword, ProfileCard } from '../components/ProfileEditor';
 import type { Currency, NotificationPrefs } from '../types';
+import { useDesktop } from '../utils/useDesktop';
+import { AccountSettings } from '../components/DesktopViews';
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
-const PREFS: [keyof NotificationPrefs, string, string][] = [
+export const PREFS: [keyof NotificationPrefs, string, string][] = [
   ['expenses', 'Expenses', 'New, edited and deleted expenses you are part of'],
   ['groups', 'Groups', 'When you are added to or removed from a group'],
   ['payments', 'Payments', 'Payments to confirm, confirmed or rejected'],
@@ -35,6 +37,7 @@ export default function AccountScreen() {
   const me = useMe();
   const s = useStore();
   const [syncing, setSyncing] = useState(false);
+  const desktop = useDesktop();
   const cur = s.defaultCurrency;
 
   const name = (id: string) => s.users.find((u) => u.id === id)?.name ?? id;
@@ -88,6 +91,11 @@ export default function AccountScreen() {
     await signOut();
     router.replace('/login');
   };
+
+  if (desktop) {
+    const resetDemo = async () => (await confirm('Reset demo?', 'All demo changes will be replaced with fresh sample data.')) && s.loginDemo();
+    return <AccountSettings a={{ saveSetting, exportCsv, exportJson, doSync, syncing, resetDemo, logout }} />;
+  }
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">

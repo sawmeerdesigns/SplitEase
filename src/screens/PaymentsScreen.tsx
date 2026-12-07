@@ -5,6 +5,8 @@ import { statusOf } from '../utils/settlements';
 import { Text } from '../components/Text';
 import { SettlementCard } from '../components/SettlementCard';
 import { Empty, SectionTitle, Segmented } from '../components/ui';
+import { useDesktop } from '../utils/useDesktop';
+import { LedgerTable } from '../components/DesktopViews';
 
 type Filter = 'all' | 'confirmed' | 'rejected';
 
@@ -13,6 +15,7 @@ export default function PaymentsScreen() {
   const me = useMe();
   const { settlements, session } = useStore();
   const [filter, setFilter] = useState<Filter>('all');
+  const desktop = useDesktop();
   const sorted = [...settlements].sort((a, b) => b.date.localeCompare(a.date));
   const pending = sorted.filter((s) => statusOf(s) === 'pending');
   const toConfirm = pending.filter((s) => s.toId === me);
@@ -39,8 +42,14 @@ export default function PaymentsScreen() {
         <>
           <SectionTitle>History</SectionTitle>
           <View className="mb-3"><Segmented<Filter> value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'confirmed', label: 'Confirmed' }, { value: 'rejected', label: 'Rejected' }]} /></View>
-          {history.map((s) => <SettlementCard key={s.id} s={s} />)}
-          {!history.length && <Text className="text-sm text-muted">No {filter} payments yet</Text>}
+          {desktop ? (
+            <LedgerTable label="Payment history" showGroup items={history.map((s) => ({ kind: 's' as const, s }))} empty={<Text className="px-3 text-sm text-muted">No {filter} payments yet</Text>} />
+          ) : (
+            <>
+              {history.map((s) => <SettlementCard key={s.id} s={s} />)}
+              {!history.length && <Text className="text-sm text-muted">No {filter} payments yet</Text>}
+            </>
+          )}
         </>
       )}
       <Text className="mt-4 text-xs leading-4 text-muted">

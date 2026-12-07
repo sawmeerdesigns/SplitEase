@@ -7,7 +7,7 @@ import { Icon } from '../components/icons';
 import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
 import { Button, Card, Empty, relDate } from '../components/ui';
 
-const ICON: Record<string, string> = {
+export const ICON: Record<string, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', member_added: 'person-add', member_removed: 'person-remove',
   settlement_reported: 'cash', settlement_confirmed: 'checkmark-circle', settlement_rejected: 'close-circle',
 };
