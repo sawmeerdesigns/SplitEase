@@ -55,7 +55,8 @@ export default function AddExpenseScreen() {
   const [categoryLocked, setCategoryLocked] = useState(!!editing || !!pf?.category);
   const [amountText, setAmountText] = useState(editing ? minorToInput(editing.originalAmount) : pf?.amount ? minorToInput(pf.amount) : '');
   const [currency, setCurrency] = useState<Currency>(editing?.originalCurrency ?? pf?.currency ?? baseCurrency);
-  const [rateText, setRateText] = useState(String(editing?.exchangeRate ?? 1));
+  // a prefill in another currency (a $ receipt in an NPR group) starts at the usual rate, as picking the currency does
+  const [rateText, setRateText] = useState(String(editing?.exchangeRate ?? fxRate(currency, baseCurrency)));
 
   // ----- payers -----
   const [multiPayer, setMultiPayer] = useState((editing?.payers.length ?? 1) > 1);
@@ -104,7 +105,7 @@ export default function AddExpenseScreen() {
     const t = valueText[id] ?? '';
     return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? true : true };
   });
-  const itemSplit = mode === 'items' ? editorToItemSplit(itemState) : undefined;
+  const itemSplit = mode === 'items' ? editorToItemSplit(itemState, people) : undefined; // hidden assignees from a previous scope drop out
   const itemResult = itemSplit ? calculateItemSplit(total, itemSplit) : null;
   const split = itemResult ? { splits: itemResult.splits, remaining: 0, error: itemResult.error } : calculateSplit(total, mode, inputs);
   // items mode keeps each person's computed share as their input (re-edit reads the items, not these)

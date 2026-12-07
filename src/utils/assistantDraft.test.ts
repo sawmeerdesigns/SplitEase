@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDraft, confirmDraft, GUEST_PREFIX, resolveGroupHint, resolveName, type ConfirmDeps, type DraftContext } from './assistantDraft.ts';
+import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, resolveName, type ConfirmDeps, type DraftContext } from './assistantDraft.ts';
 import { parseExpenseText } from './expenseParser.ts';
 import type { Expense, Group, User } from '../types/index.ts';
 
@@ -128,4 +128,32 @@ test('foreign currency converts into the group currency without losing a cent', 
   assert.equal(e.originalCurrency, 'USD');
   assert.equal(sum(e.splits), e.amount);
   assert.equal(sum(e.payers), e.amount);
+});
+
+test('stated exact amounts that cover the bill keep the unpriced payer out of the split', () => {
+  const d = buildDraft(parse('Rahul paid Rs 900 for momo. Sita owes Rs 300 and I owe Rs 600'), ctx, { groupId: 'trip', picks: {} });
+  assert.deepEqual(d.errors, []);
+  assert.equal(d.mode, 'exact');
+  assert.equal(d.payerId, 'rahul');
+  assert.equal(d.fallback, null);
+  assert.deepEqual(Object.fromEntries(d.splits.filter((s) => s.amount).map((s) => [s.userId, s.amount])), { sita: 30000, me: 60000 });
+  const e = confirmDraft(d, ctx, spy().deps);
+  assert.deepEqual(e.payers, [{ userId: 'rahul', amount: 90000 }]);
+  // amounts that don't cover everyone: equal split, flagged prominently
+  const partial = buildDraft(parse('Dinner Rs 900 with Rahul and Sita. Rahul owes Rs 300'), ctx, { groupId: 'trip', picks: {} });
+  assert.equal(partial.mode, 'equal');
+  assert.match(partial.fallback ?? '', /Not everyone has an amount/);
+});
+
+test('Edit Split hand-off writes nothing and waits for pending guests', () => {
+  const { calls } = spy();
+  const p = parse('Pizza Rs 900 with Zed, I paid');
+  const withGuest = buildDraft(p, ctx, { groupId: 'trip', picks: { Zed: 'guest' } });
+  assert.equal(draftToPrefill(withGuest, 'me'), null); // no guest is created behind the user's back
+  const d = buildDraft(p, ctx, { groupId: null, picks: { Zed: 'rahul' } });
+  const pf = draftToPrefill(d, 'me');
+  assert.ok(pf);
+  assert.deepEqual(pf.friendIds, ['rahul']);
+  assert.equal(pf.amount, 90000);
+  assert.deepEqual([calls.saved.length, calls.guests.length, calls.members.length], [0, 0, 0]);
 });

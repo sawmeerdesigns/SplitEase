@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '../store';
 import { logAssistantSession, parseDescription } from '../services/assistant';
 import { putPrefill } from '../services/prefill';
-import { buildDraft, confirmDraft, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '../utils/assistantDraft';
+import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '../utils/assistantDraft';
 import type { ParsedExpense } from '../utils/expenseParser';
 import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/currency';
@@ -30,6 +30,7 @@ export default function AssistantScreen() {
   const params = useLocalSearchParams<{ groupId?: string }>();
   const me = useMe();
   const { users, groups, defaultCurrency, session, saveExpense, addGuest, updateGroup } = useStore();
+  const leaving = useRef(false); // a double tap must not add the expense (or its guests) twice
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string; text: string } | null>(null);
@@ -59,31 +60,24 @@ export default function AssistantScreen() {
   };
 
   const confirm = () => {
-    if (!draft || !result) return;
+    if (!draft || !result || leaving.current) return;
     const e = confirmDraft(draft, ctx, {
       addGuest: (name) => addGuest(name, 'Added from the assistant'),
       addGroupMembers: (gid, ids) => { const g = useStore.getState().groups.find((x) => x.id === gid); if (g) updateGroup(gid, { memberIds: [...new Set([...g.memberIds, ...ids])] }); },
       saveExpense,
       newId: uid,
-    });
+    }); // validates before its first write and throws on a bad draft, so a failed tap can be retried
+    leaving.current = true;
     logAssistantSession(result.text, result.source, result.parsed, 'confirmed', e.id).catch(() => {});
     router.replace(`/expense/${e.id}`);
   };
 
+  // Writes nothing: Add Expense saves only on its own confirm. New guests are created only by Confirm here.
+  const prefill = draft ? draftToPrefill(draft, me) : null;
   const editSplit = () => {
-    if (!draft || !result) return;
-    // Guests the user chose to add are created now (an explicit action); the expense is still not saved.
-    const real = new Map<string, string>();
-    for (const id of new Set([...draft.participantIds, draft.payerId])) if (id.startsWith(GUEST_PREFIX)) real.set(id, addGuest(id.slice(GUEST_PREFIX.length), 'Added from the assistant').id);
-    if (group && real.size) updateGroup(group.id, { memberIds: [...new Set([...group.memberIds, ...real.values()])] });
-    const r = (id: string) => real.get(id) ?? id;
-    const valued = draft.mode === 'shares' || draft.mode === 'exact';
-    const key = putPrefill({
-      source: 'assistant', description: draft.title, category: draft.category, amount: draft.amount || undefined, currency: draft.currency,
-      groupId: draft.groupId, friendIds: draft.groupId ? undefined : draft.participantIds.map(r).filter((id) => id !== me), payerId: r(draft.payerId), mode: draft.mode,
-      values: valued ? Object.fromEntries(draft.inputs.map((i) => [r(i.userId), i.value])) : undefined,
-      included: Object.fromEntries(draft.inputs.map((i) => [r(i.userId), i.included])), day: draft.date,
-    });
+    if (!prefill || !result || leaving.current) return;
+    leaving.current = true;
+    const key = putPrefill(prefill);
     logAssistantSession(result.text, result.source, result.parsed, 'edited').catch(() => {});
     router.replace({ pathname: '/expense/add', params: { prefill: key } });
   };
@@ -179,12 +173,14 @@ export default function AssistantScreen() {
                 ))}
               </View>
             </Card>
+            {draft.fallback && <Banner ok={false} text={draft.fallback} />}
             {draft.errors.map((e) => <Banner key={e} ok={false} text={e} />)}
             {draft.warnings.map((w) => <Text key={w} className="mt-2 text-xs text-muted">• {w}</Text>)}
 
             <View className="mt-6 gap-3">
               <Button title="Confirm & Add Expense" disabled={draft.errors.length > 0} onPress={confirm} />
-              <Button variant="secondary" title="Edit Split" onPress={editSplit} />
+              <Button variant="secondary" title="Edit Split" disabled={!prefill} onPress={editSplit} />
+              {!prefill && <Text className="text-xs text-muted">Edit Split works with people already in your list. Pick someone instead of a new guest, or confirm here to add the guest.</Text>}
               <Button variant="ghost" title="Cancel" onPress={cancel} />
             </View>
           </View>

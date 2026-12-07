@@ -3,6 +3,7 @@ import { ME, type ParsedExpense } from './expenseParser.ts';
 import { findNameMatches, normalizeName } from './people.ts';
 import { allocate, calculateSplit, convertAmount, strangers } from './splitCalculator.ts';
 import { fxRate } from './currency.ts';
+import type { ExpensePrefill } from '../services/prefill.ts';
 
 /**
  * Turns a parsed description into a draft expense: names resolved against real people, amounts
@@ -30,6 +31,8 @@ export interface Draft {
   resolutions: NameResolution[];
   errors: string[];
   warnings: string[];
+  /** the text's split method couldn't be used (shown prominently, not as a muted note) */
+  fallback: string | null;
 }
 
 export const GUEST_PREFIX = 'guest:';
@@ -108,8 +111,12 @@ export function buildDraft(parsed: ParsedExpense, ctx: DraftContext, choices: Dr
     const id = idFor(s.name);
     if (id) valueOf.set(id, s.value);
   }
+  // "Rahul paid 900. Sita owes 300 and I owe 600": the stated amounts cover the bill, so the unpriced payer isn't sharing.
+  const stated = participantIds.filter((id) => valueOf.has(id));
+  if (mode === 'exact' && !choices.participantIds && stated.length && stated.reduce((a, id) => a + valueOf.get(id)!, 0) === amount) participantIds = stated;
+  let fallback: string | null = null;
   if (mode !== 'equal' && participantIds.some((id) => !valueOf.has(id))) {
-    warnings.push(`Not everyone has a ${mode === 'exact' ? 'amount' : 'portion'}, so it is split equally instead`);
+    fallback = `Not everyone has ${mode === 'exact' ? 'an amount' : 'a portion'}, so this draft splits it equally instead. Check it, or use Edit Split.`;
     mode = 'equal';
   }
   const scope = group ? group.memberIds.filter((id) => !participantIds.includes(id)).concat(participantIds) : people;
@@ -121,7 +128,7 @@ export function buildDraft(parsed: ParsedExpense, ctx: DraftContext, choices: Dr
 
   return {
     groupId: group?.id ?? null, title: parsed.title, category: parsed.category, date: parsed.date, amount, currency, payerId, participantIds,
-    mode, inputs, splits: split.splits, resolutions, errors: [...new Set(errors)], warnings,
+    mode, inputs, splits: split.splits, resolutions, errors: [...new Set(errors)], warnings, fallback,
   };
 }
 
@@ -171,4 +178,22 @@ export function confirmDraft(d: Draft, ctx: DraftContext, deps: ConfirmDeps): Ex
   };
   deps.saveExpense(e);
   return e;
+}
+
+/** New guests the draft would create (only Confirm creates them). */
+export const pendingGuests = (d: Draft) => [...new Set([...d.participantIds, d.payerId])].filter((id) => id.startsWith(GUEST_PREFIX));
+
+/**
+ * "Edit Split": the draft as an Add Expense prefill. Pure, writes nothing. Returns null while the draft
+ * still needs new guests, since creating them here would save something before the user confirms.
+ */
+export function draftToPrefill(d: Draft, me: string): ExpensePrefill | null {
+  if (pendingGuests(d).length) return null;
+  const valued = d.mode === 'shares' || d.mode === 'exact';
+  return {
+    source: 'assistant', description: d.title, category: d.category, amount: d.amount || undefined, currency: d.currency,
+    groupId: d.groupId, friendIds: d.groupId ? undefined : [...new Set([...d.participantIds, d.payerId])].filter((id) => id !== me), payerId: d.payerId, mode: d.mode,
+    values: valued ? Object.fromEntries(d.inputs.map((i) => [i.userId, i.value])) : undefined,
+    included: Object.fromEntries(d.inputs.map((i) => [i.userId, i.included])), day: d.date,
+  };
 }

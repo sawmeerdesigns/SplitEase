@@ -5,7 +5,7 @@ import type { Activity, ActivityType, AppNotification, Currency, Expense, Group,
 import { buildDemoWorkspace } from './demoData';
 import { uid } from '../utils/id';
 import { formatMoney } from '../utils/currency';
-import { anchorDayOf, nextOccurrence, occurrenceId } from '../utils/recurrence';
+import { anchorDayOf, nextOccurrence, occurrenceId, occurrenceOf } from '../utils/recurrence';
 import { initialStatus, respond } from '../utils/settlements';
 import { linkGuestLocally } from '../utils/guestLink';
 
@@ -212,7 +212,7 @@ export const useStore = create<State>()(
             let last = e.lastRecurredAt ?? e.date;
             for (let n = nextOccurrence(last, e.recurring, anchorDay); n <= now() && due.length < 100; n = nextOccurrence(last, e.recurring, anchorDay)) {
               const id = occurrenceId(e.id, n);
-              if (!existing.has(id)) due.push({ ...e, id, date: n, recurring: 'none', lastRecurredAt: undefined, comments: [] });
+              if (!existing.has(id)) due.push(occurrenceOf(e, n));
               last = n;
             }
             if (due.length > before) templates.push(e.id);

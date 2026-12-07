@@ -100,7 +100,7 @@ In cloud mode a *friend* is looked up by the email of their SplitEase account. S
 **Describe an expense** (Add expense → *Describe it*): type e.g. "We ordered pizza for Rs. 2,500. I had two slices, Rahul had three, and Sita had one."
 - `src/utils/expenseParser.ts` is a deterministic offline parser: title, amount (minor units), currency, category, date (today, yesterday, last Friday, 3 days ago, 5 Dec…), payer, people, split method (equal, portions, exact amounts), group hints ("the roommates", "Pokhara Trip group") and what's missing ("two friends" without names, no payer, no amount).
 - Names are matched to your friends / the group's members: one match is used; several matches ask you to pick; no match offers to add a **guest** (never an account), created only when you confirm. All amounts are recomputed by the split calculator; the parser's numbers are only suggestions.
-- The draft shows payer, people, method and each person's amount, and highlights anything missing. Then: **Confirm & Add Expense**, **Edit Split** (opens Add expense pre-filled) or **Cancel**. Nothing is saved and no balance changes before Confirm.
+- The draft shows payer, people, method and each person's amount, and highlights anything missing. Then: **Confirm & Add Expense**, **Edit Split** (opens Add expense pre-filled; available once every name is someone already in your list, since new guests are only created by Confirm) or **Cancel**. Nothing is saved and no balance changes before Confirm.
 
 ### Optional: a free online LLM for the assistant
 

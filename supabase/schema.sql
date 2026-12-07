@@ -636,7 +636,6 @@ create policy payment_qr_read on storage.objects for select to authenticated usi
 create table public.expense_receipts (
   expense_id uuid primary key references public.expenses (id) on delete cascade,
   merchant text not null default '' check (length(merchant) <= 120),
-  receipt_date date,
   subtotal bigint not null check (subtotal >= 0),
   tax bigint not null default 0 check (tax >= 0),
   service_charge bigint not null default 0 check (service_charge >= 0),
@@ -707,14 +706,18 @@ begin
   if jsonb_typeof(r->'items') <> 'array' or jsonb_array_length(r->'items') not between 1 and 200 then raise exception 'a receipt needs 1 to 200 items'; end if;
 
   delete from expense_receipts where expense_id = p_expense;
-  insert into expense_receipts (expense_id, merchant, receipt_date, subtotal, tax, service_charge, discount, total, allocation, manual_extras, created_by)
-  values (p_expense, coalesce(r->>'merchant', ''), nullif(r->>'receipt_date', '')::date, (r->>'subtotal')::bigint, coalesce((r->>'tax')::bigint, 0),
+  insert into expense_receipts (expense_id, merchant, subtotal, tax, service_charge, discount, total, allocation, manual_extras, created_by)
+  values (p_expense, coalesce(r->>'merchant', ''), (r->>'subtotal')::bigint, coalesce((r->>'tax')::bigint, 0),
           coalesce((r->>'service_charge')::bigint, 0), coalesce((r->>'discount')::bigint, 0), (r->>'total')::bigint,
           coalesce(r->>'allocation', 'proportional'), coalesce(r->'manual_extras', '[]'), auth.uid());
 
   for it in select * from jsonb_array_elements(r->'items') loop
+    -- This receipt's old items are gone (deleted above), so a client id still in use belongs to another
+    -- receipt (e.g. copied by a recurring occurrence) or repeats in this payload: give the item a fresh id.
+    item := nullif(it->>'id', '')::uuid;
+    if item is null or exists (select 1 from receipt_items where id = item) then item := gen_random_uuid(); end if;
     insert into receipt_items (id, receipt_id, position, name, quantity, unit_price, total_price)
-    values (coalesce(nullif(it->>'id', '')::uuid, gen_random_uuid()), p_expense, pos, it->>'name', coalesce((it->>'quantity')::numeric, 1),
+    values (item, p_expense, pos, it->>'name', coalesce((it->>'quantity')::numeric, 1),
             (it->>'unit_price')::bigint, (it->>'total_price')::bigint)
     returning id into item;
     pos := pos + 1;

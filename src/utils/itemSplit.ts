@@ -90,16 +90,18 @@ export interface ItemEditorState {
 /** "2" / "1.5" -> number with at most 3 decimals; anything else -> 0 (invalid, caught by the calculator). */
 export const parseQty = (t: string) => (/^\d{1,4}(\.\d{1,3})?$/.test(t.trim()) ? Number(t.trim()) : 0);
 
-export function editorToItemSplit(st: ItemEditorState): ItemSplit {
+/** `people`: who can share right now; assignments left over from another group or friend list are dropped. */
+export function editorToItemSplit(st: ItemEditorState, people?: string[]): ItemSplit {
+  const keep = (id: string) => !people || people.includes(id);
   return {
     merchant: st.merchant.trim() || undefined,
     items: st.rows.map((r) => ({
       id: r.id, name: r.name.trim(), quantity: parseQty(r.qtyText || '1'), price: parseMoney(r.priceText),
-      assignees: Object.entries(r.weights).filter(([, w]) => w > 0).map(([userId, weight]) => ({ userId, weight })),
+      assignees: Object.entries(r.weights).filter(([id, w]) => w > 0 && keep(id)).map(([userId, weight]) => ({ userId, weight })),
     })),
     tax: parseMoney(st.taxText), serviceCharge: parseMoney(st.serviceText), discount: Math.abs(parseMoney(st.discountText)),
     allocation: st.allocation,
-    manualExtras: st.allocation === 'manual' ? Object.entries(st.manualText).map(([userId, t]) => ({ userId, amount: parseMoney(t) })).filter((m) => m.amount !== 0) : [],
+    manualExtras: st.allocation === 'manual' ? Object.entries(st.manualText).filter(([id]) => keep(id)).map(([userId, t]) => ({ userId, amount: parseMoney(t) })).filter((m) => m.amount !== 0) : [],
   };
 }
 

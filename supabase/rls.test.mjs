@@ -230,6 +230,15 @@ await as(A,'R1 assignee with both ids rejected', saveR({}, [{ name: 'X', unit_pr
 await as(A,'R1 negative price rejected', saveR({ subtotal: 900 }, [{ name: 'X', unit_price: 1000, total_price: 1000, assignees: [{ user_id: A }] }, { name: 'Y', unit_price: -100, total_price: -100, assignees: [{ user_id: B }] }]), false);
 await as(A,'R1 receipt on a non-item expense rejected', `select save_expense_receipt('${E2}', ${rc()})`, false);
 await as(A,'R1 receipt still intact after the rejected writes', `select (select count(*) from receipt_items where receipt_id='${EI}') i`, (o) => o === '[{"i":2}]');
+// R3: a recurring occurrence copies its template's item ids; the second receipt must still save (fresh ids server-side)
+const EI2='20000000-0000-4000-8000-0000000000f2', IT1='20000000-0000-4000-8000-0000000000a1', IT2='20000000-0000-4000-8000-0000000000a2';
+const idItems = [{ id: IT1, name: 'Rent', unit_price: 600, total_price: 600, assignees: [{ user_id: A }] }, { id: IT2, name: 'Wifi', unit_price: 300, total_price: 300, assignees: [{ user_id: B }] }];
+await as(A,'R3 first receipt keeps its client item ids', `select save_expense_receipt('${EI}', ${rc({}, idItems)})`, true);
+await as(A,'R3 setup: a second items expense', itemsExpense('items', EI2), true);
+await as(A,'R3 second receipt reusing the same item ids still saves', saveR({}, idItems, EI2), true);
+await as(A,'R3 a repeated id inside one receipt also saves', saveR({}, [idItems[0], { ...idItems[1], id: IT1 }], EI2), true);
+await as(A,'R3 both receipts intact; the first keeps its ids', `select (select count(*) from receipt_items where receipt_id='${EI}' and id in ('${IT1}','${IT2}')) a, (select count(*) from receipt_items where receipt_id='${EI2}') b`, (o) => o === '[{"a":2,"b":2}]');
+await as(A,'R3 restore the original receipt', saveR(), true);
 
 // ---------- Batch B: assistant session log (own rows only) ----------
 await as(A,'AI A logs a session', `insert into ai_expense_sessions(input_text,source,parsed,outcome,expense_id) values ('lunch Rs 1000','local','{}','confirmed','${EI}')`, true);

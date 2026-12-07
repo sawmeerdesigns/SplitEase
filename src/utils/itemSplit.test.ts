@@ -99,6 +99,8 @@ test('editor text state round-trips and parses money without floats', () => {
   assert.equal(s.items[1].price, 120000);
   assert.deepEqual([s.tax, s.serviceCharge, s.discount, s.merchant], [6507, 0, 1000, 'Bhojan']);
   assert.deepEqual(editorToItemSplit(itemSplitToEditor(s)), s);
+  // after a scope change, people no longer in the group/friend list lose their (now invisible) assignments
+  assert.deepEqual(editorToItemSplit(st, ['b']).items[0].assignees, [{ userId: 'b', weight: 2 }]);
   assert.equal(parseQty('1.5'), 1.5);
   assert.equal(parseQty('-1'), 0);
 });
