@@ -30,8 +30,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local env files (keep only the example)
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -40,5 +42,11 @@ yarn-error.*
 /ios
 /android
 
-# local env
-.env
+
+# local AI / editor tooling
+.claude/
+.impeccable/
+.vscode/
+.idea/
+*.log
+coverage/
