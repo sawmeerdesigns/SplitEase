@@ -9,6 +9,7 @@ import { parseReceipt } from '../utils/receiptParser';
 import { editorToItemSplit, type ItemEditorState } from '../utils/itemSplit';
 import { CURRENCIES, formatMoney, minorToInput, parseMoney, symbolOf } from '../utils/currency';
 import { uid } from '../utils/id';
+import { scanScope } from '../utils/expenseForm';
 import { DEMO_RECEIPT_TEXT } from '../store/demoReceipt';
 import type { Currency } from '../types';
 import { Text } from '../components/Text';
@@ -88,11 +89,12 @@ export default function ScanReceiptScreen() {
     if (split.items.some((i) => !i.name && i.price > 0)) return setError('Every priced item needs a name');
     if (total <= 0) return setError('Enter the receipt total');
     if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return setError('Enter the date as YYYY-MM-DD, or leave it empty');
+    const scope = scanScope(group?.id, params.friendId);
     const key = putPrefill({
       source: 'receipt', description: (items.merchant.trim() || 'Receipt').slice(0, 200) + (demo && !/demo/i.test(items.merchant) ? ' (demo receipt)' : ''), amount: total, currency,
-      groupId: group?.id ?? (params.friendId ? null : undefined), friendIds: params.friendId ? [params.friendId] : undefined, mode: 'items', itemSplit: { ...split, items: split.items.filter((i) => i.name || i.price > 0) }, receiptUri: demo ? null : image, day: day || undefined,
+      ...scope.prefill, mode: 'items', itemSplit: { ...split, items: split.items.filter((i) => i.name || i.price > 0) }, receiptUri: demo ? null : image, day: day || undefined,
     });
-    router.replace({ pathname: '/expense/add', params: { prefill: key, ...(group ? { groupId: group.id } : params.friendId ? { friendId: params.friendId } : {}) } });
+    router.replace({ pathname: '/expense/add', params: { prefill: key, ...scope.params } });
   };
 
   return (

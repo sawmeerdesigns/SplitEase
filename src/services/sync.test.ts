@@ -48,6 +48,19 @@ test('a guest that could not be pushed keeps the group, expense and payment that
   assert.ok(!g.__log.some((o: any) => o.fn === 'save_expense'), 'expenses wait for their guest');
 });
 
+test('a new group skipped for its failed guest also holds back its expenses that do not name the guest', async () => {
+  const srv = fresh();
+  const guest = useStore.getState().addGuest('Ram', '');
+  const grp = useStore.getState().addGroup({ name: 'Trip', emoji: 'x', memberIds: [ME, guest.id], currency: 'NPR' });
+  const e = expense({ groupId: grp.id });
+  useStore.getState().saveExpense(e);
+  srv.inject['guest_profiles:upsert'] = offline;
+  await assert.rejects(syncNow(), /couldn't reach the server/);
+  assert.deepEqual(g.__notes.filter(([t]: string[]) => t === 'Change undone'), []);
+  assert.ok(!g.__log.some((o: any) => o.fn === 'save_expense'), 'the expense waits for its group');
+  assert.ok(useStore.getState().dirty.includes(e.id));
+});
+
 test('an edit made while a slow sync runs is pushed when that sync ends', async () => {
   const srv = fresh();
   let slow = true;

@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '../store';
 import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/currency';
+import { currentReceipt } from '../utils/expenseForm';
 import { receiptUrl } from '../services/sync';
 import { Text } from '../components/Text';
 import { CategoryTile } from '../components/icons';
@@ -20,7 +21,7 @@ export default function ExpenseDetailScreen() {
   const [signed, setSigned] = useState<{ uri: string; url: string } | null>(null);
   const e = expenses.find((x) => x.id === id);
   // Only the current photo: one removed or replaced under Edit (this screen stays mounted) disappears.
-  const receipt = signed && signed.uri === e?.receiptUri ? signed.url : null;
+  const receipt = currentReceipt(signed, e?.receiptUri);
 
   useEffect(() => {
     const uri = e?.receiptUri;

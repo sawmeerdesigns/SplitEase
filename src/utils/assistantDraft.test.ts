@@ -195,3 +195,11 @@ test('QA: Edit Split keeps me out when the draft left me out', () => {
   const d = buildDraft(parse('Rahul paid Rs. 1,200 for lunch for Rahul and Sita'), ctx, { groupId: null, picks: { Sita: 'sita' }, participantIds: ['rahul', 'sita'] });
   assert.equal(draftToPrefill(d, 'me')!.included!.me, false);
 });
+
+test('opened from a friend: a draft that names nobody includes that friend', () => {
+  const d = buildDraft(parse('Lunch Rs 600, I paid'), ctx, { groupId: null, picks: {}, friendId: 'rahul' });
+  assert.deepEqual(d.participantIds.sort(), ['me', 'rahul']);
+  assert.deepEqual(draftToPrefill(d, 'me')?.friendIds, ['rahul']);
+  // a named person still wins over the friend context
+  assert.ok(!buildDraft(parse('Lunch Rs 600 with Bikash, I paid'), ctx, { groupId: null, picks: {}, friendId: 'rahul' }).participantIds.includes('rahul'));
+});

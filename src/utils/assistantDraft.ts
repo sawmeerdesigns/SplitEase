@@ -13,7 +13,8 @@ import type { ExpensePrefill } from '../services/prefill.ts';
 export interface NameResolution { name: string; status: 'unique' | 'ambiguous' | 'unknown'; matches: User[] }
 /** per typed name: a chosen user id, or 'guest' = create a new guest with that name on confirm */
 export type Pick = string | 'guest';
-export interface DraftChoices { groupId: string | null; picks: Record<string, Pick>; payerId?: string; participantIds?: string[] }
+/** friendId: opened from a friend's page; that friend joins a no-group draft that names nobody */
+export interface DraftChoices { groupId: string | null; picks: Record<string, Pick>; payerId?: string; participantIds?: string[]; friendId?: string }
 export interface DraftContext { me: string; users: User[]; groups: Group[]; defaultCurrency: Currency; now?: Date }
 
 export interface Draft {
@@ -83,6 +84,7 @@ export function buildDraft(parsed: ParsedExpense, ctx: DraftContext, choices: Dr
   if (choices.participantIds) participantIds = [...new Set(choices.participantIds)];
   else {
     const named = parsed.participants.map(idFor).filter((x): x is string => !!x);
+    if (!named.length && !group && choices.friendId && choices.friendId !== me && ctx.users.some((u) => u.id === choices.friendId)) named.push(choices.friendId);
     participantIds = named.length || !group ? [...(parsed.includesMe ? [me] : []), ...named] : [...group.memberIds];
     if (!named.length && group && !parsed.includesMe) participantIds = participantIds.filter((id) => id !== me);
     if (parsed.unnamedCount > 0) errors.push(`You mentioned ${parsed.unnamedCount} ${parsed.unnamedCount === 1 ? 'person' : 'people'} without a name: pick them below.`);

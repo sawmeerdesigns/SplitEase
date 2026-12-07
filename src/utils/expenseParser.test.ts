@@ -138,3 +138,17 @@ test('validateParsedExpense: accepts good shape, rejects bad', () => {
   assert.equal(validateParsedExpense({ ...good, category: 'crypto' })!.category, 'general');
   assert.equal(validateParsedExpense({ ...good, title: 'x'.repeat(500) })!.title.length, 60);
 });
+
+test('QA review: "paid by Meena" is Meena, not the "me" prefix', () => {
+  assert.equal(p('Lunch Rs 500 paid by Meena').payer, 'Meena');
+  assert.equal(p('Taxi Rs 300 paid by Megha').payer, 'Megha');
+  assert.equal(p('Lunch Rs 500 paid by me').payer, ME);
+});
+
+test('QA review: "spent" without a currency is the payer, not an exact share', () => {
+  for (const t of ['I spent 1200 on dinner with Sita', 'Sita spent 800 on taxi split with me']) {
+    const r = p(t);
+    assert.equal(r.splitMethod, 'equal', t);
+    assert.deepEqual(r.shares, [], t);
+  }
+});

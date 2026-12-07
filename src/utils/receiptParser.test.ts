@@ -193,3 +193,8 @@ test('QA: void / negative lines cancel instead of adding', () => {
     assert.ok(r.items.every((i) => i.price > 0));
   }
 });
+
+test('QA review: a hyphen glued to an item name is a separator, not a minus', () => {
+  const r = parseReceipt(['Momo 150', 'Chicken Roll-150', 'Coke - 60', 'Total 360']);
+  assert.deepEqual(r.items.map((i) => i.price), [15000, 15000, 6000]);
+});

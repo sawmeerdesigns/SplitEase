@@ -165,8 +165,8 @@ function parseItem(line: string): ReceiptLine | null {
   const firstNum = toks.find((t) => t === nums[0])?.start ?? last.start;
   const name = l.slice(0, Math.min(firstNum, last.start)).replace(CUR_MARK, '').replace(/\b[x×]\s*\d{0,2}\s*$|[@:*.\-–=|]+\s*$/gi, '').replace(/\s+/g, ' ').trim();
   if (letters(name) < 2 || price <= 0) return null;
-  // "Void Momo -150" / "Momo 150-": a cancelled line, returned with a negative price
-  const negative = (/[-−]/.test(l[last.start - 1] ?? '') && !/\d/.test(l[last.start - 2] ?? '')) || /^\s*[-−]/.test(l.slice(last.end)) || /\bvoid(ed)?\b/i.test(name);
+  // "Void Momo -150" / "Momo 150-": a cancelled line ("Chicken Roll-150" is a separator, not a sign), returned with a negative price
+  const negative = (/[-−]/.test(l[last.start - 1] ?? '') && /^\s?$/.test(l[last.start - 2] ?? '')) || /^\s*[-−]/.test(l.slice(last.end)) || /\bvoid(ed)?\b/i.test(name);
   return { name: name.slice(0, 80), quantity: qty && qty > 0 ? qty : 1, price: negative ? -price : price };
 }
 

@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
-import { expenseNeeds, followParents, groupNeeds, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '../utils/syncMerge';
+import { expenseNeeds, followParents, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '../utils/syncMerge';
 import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
@@ -124,7 +124,10 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
       check(await db().from('guest_profiles').upsert({ id: u.id, display_name: u.name, note: u.guest!.note }, { onConflict: 'id' })));
   }
 
-  for (const g of s.groups.filter((x) => dirty.has(x.id) && !groupNeeds(x).some(skip))) {
+  // A new group skipped for its guest is recorded now, so its expenses/payments/activity skip too.
+  followParents(failed, s, dirty);
+  followParents(rejected, s, dirty);
+  for (const g of s.groups.filter((x) => dirty.has(x.id) && !skip(x.id))) {
     await each(g.id, `Group "${g.name}"`, async () => {
       check(await db().from('groups').upsert({
         id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplify_debts: g.simplifyDebts, created_at: g.createdAt,

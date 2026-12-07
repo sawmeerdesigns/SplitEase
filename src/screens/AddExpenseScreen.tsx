@@ -15,6 +15,7 @@ import { CategoryTile, Icon, groupIcon } from '../components/icons';
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '../components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '../types';
 import { labelFor } from '../utils/people';
+import { currencyOnScope, isIncluded } from '../utils/expenseForm';
 import { AddPersonByName } from '../components/AddPersonByName';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
@@ -104,8 +105,7 @@ export default function AddExpenseScreen() {
 
   const inputs: SplitInput[] = people.map((id) => {
     const t = valueText[id] ?? '';
-    return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? !(editing && group) : true };
-    // editing a group expense: someone who joined since isn't on it unless ticked
+    return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: isIncluded(mode, included[id], !!(editing && group)) };
   });
   const itemSplit = mode === 'items' ? editorToItemSplit(itemState, people) : undefined; // hidden assignees from a previous scope drop out
   const itemResult = itemSplit ? calculateItemSplit(total, itemSplit) : null;
@@ -125,10 +125,9 @@ export default function AddExpenseScreen() {
   const onScope = (id: string | null) => {
     if (editing) return; // moving an expense between groups would orphan its balances
     setGroupId(id);
-    const base = groups.find((g) => g.id === id)?.currency ?? defaultCurrency;
-    if (pf?.currency) return setRateText(String(fxRate(currency, base))); // a scanned / described amount keeps its currency
-    setCurrency(base);
-    setRateText('1');
+    const next = currencyOnScope(pf?.currency, currency, groups.find((g) => g.id === id)?.currency ?? defaultCurrency);
+    setCurrency(next.currency);
+    setRateText(next.rate);
   };
   const onCurrency = (c: Currency) => {
     setCurrency(c);

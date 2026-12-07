@@ -170,7 +170,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
 
   let payer: string | null = null;
   const payM = text.match(new RegExp(String.raw`${SUBJ}\s+(?:paid|bought|covered|treated|picked up|got the bill|footed|spent|settled)\b`, 'i'))
-    ?? text.match(new RegExp(String.raw`\bpaid (?:for )?by (me|${NAME_ALT})(?![\p{L}\p{M}])`, 'i'));
+    ?? text.match(new RegExp(String.raw`\bpaid (?:for )?by (me|${NAME_ALT})(?![\p{L}\p{M}])`, 'iu'));
   if (payM) payer = /^(i|me)$/i.test(payM[1]) ? ME : names.find((n) => n.name.toLowerCase() === payM[1].toLowerCase())?.name ?? payM[1];
   else if (/\bmy treat\b|\bon me\b/i.test(text)) payer = ME;
 
@@ -180,8 +180,8 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const who = (w: string) => (/^(i|me)$/i.test(w) ? ME : names.find((n) => n.name.toLowerCase() === w.toLowerCase())?.name ?? w);
   const exactRe = new RegExp(String.raw`${SUBJ}\s+(owes?|had|ate|spent|share (?:is|was)|part (?:is|was)|portion (?:is|was)|should pay|pays?)\s+(?:${CUR}\s*)?(${NUM})\s*${MULT}?(?:\s*${CUR_WORD})?`, 'gi');
   for (const m of text.matchAll(exactRe)) {
-    // money, not a count: a currency, or a verb that only takes money ("Sita owes 300", not "Sita had 3")
-    if (m.index! === chosen?.index || !(/^(?!had|ate)/i.test(m[2]) || new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0]))) continue;
+    // money, not a count: a currency, or a verb that only takes money ("Sita owes 300", not "Sita had 3" or "I spent 1200" = payer)
+    if (m.index! === chosen?.index || !(/^(?!had|ate|spent)/i.test(m[2]) || new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0]))) continue;
     const v = toMinor(m[3], m[4]);
     if (v > 0 && !shares.some((s) => s.name === who(m[1]))) shares.push({ name: who(m[1]), value: v });
   }

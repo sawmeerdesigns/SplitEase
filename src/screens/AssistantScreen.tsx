@@ -27,7 +27,7 @@ const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Ex
  * every amount is recomputed by the split calculator, and nothing is saved before "Confirm & Add Expense".
  */
 export default function AssistantScreen() {
-  const params = useLocalSearchParams<{ groupId?: string }>();
+  const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const me = useMe();
   const { users, groups, defaultCurrency, session, saveExpense, addGuest } = useStore();
   const leaving = useRef(false); // a double tap must not add the expense (or its guests) twice
@@ -35,7 +35,7 @@ export default function AssistantScreen() {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [result, setResult] = useState<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string; text: string } | null>(null);
-  const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {} });
+  const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {}, friendId: params.friendId });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
 
   const read = async () => {
@@ -44,7 +44,7 @@ export default function AssistantScreen() {
     const r = await parseDescription(text, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name) });
     setBusy(false);
     const hinted = resolveGroupHint(r.parsed.groupHint, groups);
-    setChoices({ groupId: params.groupId ?? (hinted.length === 1 ? hinted[0].id : null), picks: {} });
+    setChoices({ groupId: params.groupId ?? (!params.friendId && hinted.length === 1 ? hinted[0].id : null), picks: {}, friendId: params.friendId });
     setResult({ ...r, text });
   };
 
@@ -133,7 +133,7 @@ export default function AssistantScreen() {
               </Text>
             )}
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <Pill icon="person" label="No group" active={!choices.groupId} onPress={() => setChoices({ groupId: null, picks: choices.picks })} />
+              <Pill icon="person" label="No group" active={!choices.groupId} onPress={() => setChoices({ groupId: null, picks: choices.picks, friendId: params.friendId })} />
               {[...hinted, ...groups.filter((g) => !hinted.includes(g))].map((g) => (
                 <Pill key={g.id} icon={groupIcon(g.emoji)} label={g.name} active={choices.groupId === g.id} onPress={() => setChoices({ groupId: g.id, picks: choices.picks })} />
               ))}
