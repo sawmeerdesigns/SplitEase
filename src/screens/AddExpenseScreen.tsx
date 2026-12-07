@@ -104,7 +104,8 @@ export default function AddExpenseScreen() {
 
   const inputs: SplitInput[] = people.map((id) => {
     const t = valueText[id] ?? '';
-    return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? true : true };
+    return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? !(editing && group) : true };
+    // editing a group expense: someone who joined since isn't on it unless ticked
   });
   const itemSplit = mode === 'items' ? editorToItemSplit(itemState, people) : undefined; // hidden assignees from a previous scope drop out
   const itemResult = itemSplit ? calculateItemSplit(total, itemSplit) : null;
@@ -116,6 +117,7 @@ export default function AddExpenseScreen() {
   const payerLeft = payersRemaining(total, payersOrig);
   const fmt = (v: number) => formatMoney(v, currency);
 
+  const scopeParams = params.groupId ? { groupId: params.groupId } : params.friendId ? { friendId: params.friendId } : {};
   const onDescription = (t: string) => {
     setDescription(t);
     if (!categoryLocked) setCategory(detectCategory(t) ?? 'general');
@@ -123,7 +125,9 @@ export default function AddExpenseScreen() {
   const onScope = (id: string | null) => {
     if (editing) return; // moving an expense between groups would orphan its balances
     setGroupId(id);
-    setCurrency(groups.find((g) => g.id === id)?.currency ?? defaultCurrency);
+    const base = groups.find((g) => g.id === id)?.currency ?? defaultCurrency;
+    if (pf?.currency) return setRateText(String(fxRate(currency, base))); // a scanned / described amount keeps its currency
+    setCurrency(base);
     setRateText('1');
   };
   const onCurrency = (c: Currency) => {
@@ -228,8 +232,8 @@ export default function AddExpenseScreen() {
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         {!editing && !pf && (
           <View className="mt-2 flex-row gap-2">
-            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
-            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
+            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: scopeParams })} /></View>
+            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: scopeParams })} /></View>
           </View>
         )}
 

@@ -129,7 +129,8 @@ export function buildDemoWorkspace() {
   ];
   // Waiting for YOU to confirm (tap Confirm / Reject in Activity → Payments).
   const incoming: Settlement = {
-    id: uid(), groupId: trip.id, fromId: rohan, toId: me, amount: 150000, currency: 'NPR', method: 'Digital Wallet', date: ago(1),
+    id: uid(), groupId: trip.id, fromId: rohan, toId: me, amount: 50000, // part of what Rohan owes in the trip, so confirming never flips it
+    currency: 'NPR', method: 'Digital Wallet', date: ago(1),
     status: 'pending', createdBy: rohan, note: 'eSewa ref DEMO-88213',
   };
   // Waiting for Bikash: in the demo nobody else is online, so it stays pending.

@@ -7,7 +7,7 @@ const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').replace
 const STUB = `create role authenticated nologin; create schema auth; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true),'')::uuid $$;
 create function auth.email() returns text language sql stable security definer as $$ select email from auth.users where id = auth.uid() $$;
-create schema storage; create table storage.buckets(id text primary key, name text, public boolean);
+create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid default auth.uid(), unique (bucket_id, name));
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
@@ -359,5 +359,36 @@ await as(A,'F2 A links GY to D and GW to B', `select link_guest('${GY}','${D}'),
 await as(A,'F2 GY entry moved to D, order and amounts kept', `select manual_extras m from expense_receipts where expense_id='${EI6}'`, (o) => o === JSON.stringify([{ m: [{ amount: 50, userId: A }, { amount: 50, userId: D }] }]));
 await as(A,'F2 GW entry merged into B (30 + 70)', `select manual_extras m from expense_receipts where expense_id='${EI7}'`, (o) => o === JSON.stringify([{ m: [{ amount: 100, userId: B }] }]));
 await as(A,'F2 no receipt still names a linked guest; extras still sum to tax + service - discount', `select (select count(*) from expense_receipts where manual_extras::text like '%${GY}%' or manual_extras::text like '%${GW}%') g, (select bool_and((select sum((x->>'amount')::bigint) from jsonb_array_elements(manual_extras) x) = tax + service_charge - discount) from expense_receipts where expense_id in ('${EI6}','${EI7}')) ok`, (o) => o === '[{"g":0,"ok":true}]');
+
+// ---------- QA fixes ----------
+const G9='10000000-0000-4000-8000-0000000000f9', G9E='10000000-0000-4000-8000-0000000000fe', E9='20000000-0000-4000-8000-0000000000f9', E9N='20000000-0000-4000-8000-0000000000fa';
+await as(A,'QA setup: groups G9, G9E', `insert into groups(id,name,emoji,color,currency,simplify_debts,created_at) values ('${G9}','QA','x','#000','NPR',false,now()),('${G9E}','QA2','x','#000','NPR',false,now())`, true);
+await as(A,'QA setup: G9 has A, B', `insert into group_members(group_id,user_id) values ('${G9}','${A}'),('${G9}','${B}'),('${G9E}','${A}')`, true);
+await as(A,'QA setup: E9 B paid 1000, A 500 / B 500', save(E9,G9,[[B,1000]],[[A,500],[B,500]]), true);
+await as(A,'QA receipts: upsert of a new expense photo (row not saved yet) is allowed', `insert into storage.objects(bucket_id,name) values ('receipts','${A}/${E9N}.jpg') on conflict (bucket_id,name) do update set owner=excluded.owner returning name`, (o) => o.includes(E9N));
+await as(A,'QA receipts: upsert again (replace) is allowed', `insert into storage.objects(bucket_id,name) values ('receipts','${A}/${E9N}.jpg') on conflict (bucket_id,name) do update set owner=excluded.owner returning name`, (o) => o.includes(E9N));
+await as(B,'QA receipts: B cannot read A\'s photo of an expense B can\'t see', `select name from storage.objects where bucket_id='receipts' and name='${A}/${E9N}.jpg'`, (o) => o === '[]');
+await as(A,'QA receipts: A uploads E9 photo', `insert into storage.objects(bucket_id,name) values ('receipts','${A}/${E9}.jpg')`, true);
+await as(C,'QA receipts: C plants a non-uuid name in own folder', `insert into storage.objects(bucket_id,name) values ('receipts','${C}/x.png')`, true);
+await as(B,'QA receipts: listing the bucket still works for B', `select name from storage.objects where bucket_id='receipts'`, (o) => o.includes(`${A}/${E9}.jpg`) && !o.includes('x.png'));
+await as(B,'QA receipts: B cannot delete A\'s photo', `delete from storage.objects where bucket_id='receipts' and name='${A}/${E9}.jpg' returning id`, (o) => o === '[]');
+await as(A,'QA receipts: A deletes own removed photo', `delete from storage.objects where bucket_id='receipts' and name='${A}/${E9}.jpg' returning id`, (o) => o !== '[]');
+const ejr = (url, recurring = 'none') => `'${JSON.stringify({id: E9, group_id: G9, description: 'Dinner', category:'food', amount: 1000, currency:'NPR', original_amount: 1000, original_currency:'NPR', exchange_rate:1, split_mode:'equal', split_inputs:[], date:new Date().toISOString(), notes:'', receipt_url: url, recurring, last_recurred_at:null, deleted_at:null})}'::jsonb`;
+await as(B,'QA receipt_url: an external URL is refused', `select save_expense(${ejr('https://tracker.example/p.gif')}, ${sh([[B,1000]])}, ${sh([[A,500],[B,500]])})`, false);
+await as(B,'QA receipt_url: a storage path for another expense is refused', `select save_expense(${ejr(`storage:${A}/${E}.jpg`)}, ${sh([[B,1000]])}, ${sh([[A,500],[B,500]])})`, false);
+await as(B,'QA receipt_url: storage:<uid>/<this expense>.jpg is accepted', `select save_expense(${ejr(`storage:${A}/${E9}.jpg`)}, ${sh([[B,1000]])}, ${sh([[A,500],[B,500]])})`, true);
+await as(A,'QA expenses: the creator cannot hard-delete (tombstones only)', `delete from expenses where id='${E9}' returning id`, false);
+await as(B,'QA expenses: E9 still there for B', `select id from expenses where id='${E9}'`, (o) => o.includes(E9));
+await as(B,'QA groups: currency is fixed once the group has expenses', `update groups set currency='USD' where id='${G9}' returning currency`, false);
+await as(A,'QA groups: an empty group can still change currency', `update groups set currency='USD' where id='${G9E}' returning currency`, (o) => o.includes('USD'));
+await as(B,'QA setup: E9 recurring', `select save_expense(${ejr(null, 'monthly')}, ${sh([[B,1000]])}, ${sh([[A,500],[B,500]])})`, true);
+await as(C,'QA outsider gets no answer from is_member_of / in_recurring_expense', `select is_member_of('${G9}','${B}') m, in_recurring_expense('${G9}','${B}',null) r`, (o) => o === '[{"m":false,"r":false}]');
+await as(A,'QA member still gets answers', `select is_member_of('${G9}','${B}') m, in_recurring_expense('${G9}','${B}',null) r`, (o) => o === '[{"m":true,"r":true}]');
+{
+  const r = (await db.query(`select id, file_size_limit, allowed_mime_types from storage.buckets order by id`)).rows;
+  const ok = r.length === 3 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
+  if (!ok) bad++;
+  console.log(ok ? 'PASS' : 'XXXX', 'QA buckets are images only, 5 MiB ->', JSON.stringify(r));
+}
 console.log(bad ? `\n${bad} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(bad ? 1 : 0);

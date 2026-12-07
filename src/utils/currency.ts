@@ -39,7 +39,7 @@ export function parseMoney(text: string): number {
   const m = t.replace(/,/g, '').match(/^(-?)(\d*)(?:\.(\d{0,2}))?$/);
   if (!m || (!m[2] && !m[3])) return 0;
   const v = Number(m[2] || '0') * 100 + Number((m[3] ?? '').padEnd(2, '0'));
-  if (v > 1e13) return 0; // beyond any real expense; keeps allocate() maths and the bigint column exact
+  if (v > 1e13) return 0; // beyond any real expense; fits the bigint column; allocate() uses BigInt so it stays exact
   return m[1] && v ? -v : v;
 }
 

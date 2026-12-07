@@ -1,5 +1,4 @@
 import type { Share, Transfer } from '../types/index.ts';
-import { allocate } from './splitCalculator.ts';
 
 type ExpenseLike = { payers: Share[]; splits: Share[] };
 type SettlementLike = { fromId: string; toId: string; amount: number };
@@ -54,10 +53,7 @@ export function pairwiseDebts(expenses: ExpenseLike[], settlements: SettlementLi
     owe.set(k, (owe.get(k) ?? 0) + v);
   };
   for (const e of expenses) {
-    const weights = e.payers.map((p) => p.amount);
-    for (const s of e.splits) {
-      allocate(s.amount, weights).forEach((part, i) => add(s.userId, e.payers[i].userId, part));
-    }
+    for (const [from, to, v] of expenseFlows(e)) add(from, to, v);
   }
   for (const s of settlements) add(s.toId, s.fromId, s.amount); // payment flips debt direction
 
@@ -73,4 +69,27 @@ export function pairwiseDebts(expenses: ExpenseLike[], settlements: SettlementLi
     if (net < 0) out.push({ from: b, to: a, amount: -net });
   }
   return out;
+}
+
+/**
+ * Who owes which payer for one expense: share x paid / total, rounded so that every split's row adds up
+ * to its share AND every payer's column adds up to what they paid. Rounding each split on its own breaks
+ * the columns, and the pairwise lines then stop matching net balances by a unit.
+ */
+function expenseFlows(e: ExpenseLike): [string, string, number][] {
+  const total = BigInt(e.payers.reduce((a, p) => a + p.amount, 0));
+  if (total <= 0n) return [];
+  const cells = e.splits.flatMap((s, i) => e.payers.map((p, j) => {
+    const n = BigInt(s.amount) * BigInt(p.amount);
+    return { i, j, v: Number(n / total), r: n % total };
+  }));
+  const rowLeft = e.splits.map((s, i) => s.amount - cells.filter((c) => c.i === i).reduce((a, c) => a + c.v, 0));
+  const colLeft = e.payers.map((p, j) => p.amount - cells.filter((c) => c.j === j).reduce((a, c) => a + c.v, 0));
+  const give = (c: (typeof cells)[number], k: number) => { c.v += k; rowLeft[c.i] -= k; colLeft[c.j] -= k; };
+  // Largest remainders first, then fill whatever is left so both margins are exact.
+  for (const c of [...cells].sort((a, b) => (b.r > a.r ? 1 : b.r < a.r ? -1 : a.i - b.i || a.j - b.j))) {
+    if (c.r > 0n && rowLeft[c.i] > 0 && colLeft[c.j] > 0) give(c, 1);
+  }
+  for (const c of cells) give(c, Math.max(0, Math.min(rowLeft[c.i], colLeft[c.j])));
+  return cells.map((c) => [e.splits[c.i].userId, e.payers[c.j].userId, c.v]);
 }

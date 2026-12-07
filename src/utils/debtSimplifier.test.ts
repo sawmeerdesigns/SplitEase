@@ -61,3 +61,18 @@ test('pairwise debts agree with net balances', () => {
   const fromPairs = apply(zero, ts.map((t) => ({ from: t.to, to: t.from, amount: t.amount })));
   assert.deepEqual(fromPairs, netBalances(expenses));
 });
+
+test('pairwise debts match net balances for multi-payer expenses (rounding across the expense)', () => {
+  const cases = [
+    { payers: [S('A', 1), S('B', 1)], splits: [S('C', 1), S('D', 1)] },
+    { payers: [S('A', 100), S('B', 900)], splits: [S('A', 334), S('B', 333), S('C', 333)] },
+  ];
+  for (let t = 1000; t <= 1100; t++) for (let a = 1; a < t; a += 37) {
+    const q = Math.floor(t / 4), r = t % 4;
+    cases.push({ payers: [S('A', a), S('B', t - a)], splits: ['A', 'B', 'C', 'D'].map((u, i) => S(u, q + (i < r ? 1 : 0))) });
+  }
+  for (const e of cases) {
+    const net = netBalances([e]);
+    assert.deepEqual(Object.values(apply(net, pairwiseDebts([e]))).filter((v) => v !== 0), [], JSON.stringify(e));
+  }
+});

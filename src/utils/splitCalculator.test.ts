@@ -72,3 +72,8 @@ test('strangers: payer/split users outside the scope are caught (F4)', () => {
   assert.deepEqual(strangers(people, [{ userId: 'rohan', amount: 900 }], [{ userId: 'me', amount: 900 }]), ['rohan']);
   assert.deepEqual(strangers(people, [{ userId: 'me', amount: 900 }], [{ userId: 'sita', amount: 900 }]), []);
 });
+
+test('allocate stays exact past 2^53 (identity weights come back unchanged)', () => {
+  assert.deepEqual(allocate(224205466, [139683205, 84522261]), [139683205, 84522261]);
+  assert.deepEqual(allocate(1e13, [1e13 - 1, 1]), [1e13 - 1, 1]);
+});

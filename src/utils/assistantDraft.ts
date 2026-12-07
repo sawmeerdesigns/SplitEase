@@ -155,7 +155,7 @@ export function confirmDraft(d: Draft, ctx: DraftContext, deps: ConfirmDeps): Ex
     return xs.map((x, i) => ({ userId: x.userId, amount: parts[i] })).filter((x) => x.amount > 0);
   };
   // validate everything before the first write
-  const people = group ? [...group.memberIds, ...d.participantIds.filter((id) => id.startsWith(GUEST_PREFIX))] : [...new Set([d.payerId, ...d.participantIds])];
+  const people = group ? [...group.memberIds, ...pendingGuests(d)] : [...new Set([d.payerId, ...d.participantIds])];
   if (strangers(people, [{ userId: d.payerId, amount: d.amount }], d.splits).length) throw new Error('Everyone paying or sharing must be in this group or friend list');
   if (d.splits.reduce((a, s) => a + s.amount, 0) !== d.amount) throw new Error('The split does not add up to the total');
 
@@ -194,6 +194,7 @@ export function draftToPrefill(d: Draft, me: string): ExpensePrefill | null {
     source: 'assistant', description: d.title, category: d.category, amount: d.amount || undefined, currency: d.currency,
     groupId: d.groupId, friendIds: d.groupId ? undefined : [...new Set([...d.participantIds, d.payerId])].filter((id) => id !== me), payerId: d.payerId, mode: d.mode,
     values: valued ? Object.fromEntries(d.inputs.map((i) => [i.userId, i.value])) : undefined,
-    included: Object.fromEntries(d.inputs.map((i) => [i.userId, i.included])), day: d.date,
+    // Add Expense ticks anyone it isn't told about, so say whether I'm in it too.
+    included: { [me]: d.participantIds.includes(me), ...Object.fromEntries(d.inputs.map((i) => [i.userId, i.included])) }, day: d.date,
   };
 }

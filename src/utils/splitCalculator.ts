@@ -9,11 +9,16 @@ export function allocate(total: number, weights: number[]): number[] {
   if (!Number.isInteger(total) || total < 0) throw new Error('total must be a non-negative integer');
   const W = weights.reduce((a, b) => a + b, 0);
   if (W <= 0) return weights.map(() => 0);
-  const base = weights.map((w) => Math.floor((total * w) / W));
+  // BigInt when the weights are whole: total * w passes 2^53 for big totals and would drift by a unit.
+  const exact = weights.every(Number.isInteger) && Number.isSafeInteger(W);
+  const parts = weights.map((w) => {
+    if (!exact) return { q: Math.floor((total * w) / W), r: (total * w) % W };
+    const n = BigInt(total) * BigInt(w), d = BigInt(W);
+    return { q: Number(n / d), r: Number(n % d) };
+  });
+  const base = parts.map((p) => p.q);
   let rem = total - base.reduce((a, b) => a + b, 0);
-  const order = weights
-    .map((w, i) => ({ i, frac: (total * w) % W }))
-    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  const order = parts.map((p, i) => ({ i, frac: p.r })).sort((a, b) => b.frac - a.frac || a.i - b.i);
   for (let k = 0; rem > 0; k++, rem--) base[order[k % order.length].i] += 1;
   return base;
 }

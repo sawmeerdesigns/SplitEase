@@ -22,7 +22,7 @@ type Stage = 'pick' | 'preview' | 'review';
  * happen in the Add Expense form (items mode). Nothing is saved here.
  */
 export default function ScanReceiptScreen() {
-  const params = useLocalSearchParams<{ groupId?: string }>();
+  const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const { groups, defaultCurrency, session } = useStore();
   const group = groups.find((g) => g.id === params.groupId);
   const [stage, setStage] = useState<Stage>('pick');
@@ -90,9 +90,9 @@ export default function ScanReceiptScreen() {
     if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return setError('Enter the date as YYYY-MM-DD, or leave it empty');
     const key = putPrefill({
       source: 'receipt', description: (items.merchant.trim() || 'Receipt').slice(0, 200) + (demo && !/demo/i.test(items.merchant) ? ' (demo receipt)' : ''), amount: total, currency,
-      groupId: group?.id, mode: 'items', itemSplit: { ...split, items: split.items.filter((i) => i.name || i.price > 0) }, receiptUri: demo ? null : image, day: day || undefined,
+      groupId: group?.id ?? (params.friendId ? null : undefined), friendIds: params.friendId ? [params.friendId] : undefined, mode: 'items', itemSplit: { ...split, items: split.items.filter((i) => i.name || i.price > 0) }, receiptUri: demo ? null : image, day: day || undefined,
     });
-    router.replace({ pathname: '/expense/add', params: { prefill: key, ...(group ? { groupId: group.id } : {}) } });
+    router.replace({ pathname: '/expense/add', params: { prefill: key, ...(group ? { groupId: group.id } : params.friendId ? { friendId: params.friendId } : {}) } });
   };
 
   return (

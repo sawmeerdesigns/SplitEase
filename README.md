@@ -10,7 +10,7 @@ To try it without setting anything up, tap **✨ Explore Demo Workspace** on the
 npm install
 npm test                 # unit tests: splits, item split, receipt + expense parsers, assistant drafts, debt simplifier, balances, currency, settlements, guests, payment QR,
                          # insights, expense share summary, notifications, password-reset links (node:test)
-npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 204 checks;
+npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 270 checks;
                          # also fails if supabase/schema.sql drifts from supabase/migrations
 npm run typecheck
 npx expo start           # dev server (press i = iOS sim, a = Android, w = web)

@@ -17,11 +17,14 @@ export default function ExpenseDetailScreen() {
   const me = useMe();
   const { expenses, users, groups, addComment, deleteExpense } = useStore();
   const [comment, setComment] = useState('');
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [signed, setSigned] = useState<{ uri: string; url: string } | null>(null);
   const e = expenses.find((x) => x.id === id);
+  // Only the current photo: one removed or replaced under Edit (this screen stays mounted) disappears.
+  const receipt = signed && signed.uri === e?.receiptUri ? signed.url : null;
 
   useEffect(() => {
-    if (e?.receiptUri) receiptUrl(e.receiptUri).then(setReceipt).catch(() => setReceipt(null));
+    const uri = e?.receiptUri;
+    if (uri) receiptUrl(uri).then((url) => setSigned({ uri, url }), () => setSigned(null));
   }, [e?.receiptUri]);
 
   if (!e) return <Empty icon="receipt" title="This expense isn’t on this device" body="It may have been removed, or hasn’t synced yet" action={{ label: 'Go back', onPress: () => goBack() }} />;

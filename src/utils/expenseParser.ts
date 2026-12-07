@@ -45,7 +45,7 @@ got get spent spend covered cover treated treat owes owe share shares worth cost
 slices slice pieces piece plates plate cups cup glasses glass bottles bottle rounds round items item portion portions
 friends friend people persons others guys colleagues roommates flatmates housemates team family group gang
 monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december
-not except without myself hi hey please add new expense amount note half both couple`.split(/\s+/));
+not except without myself hi hey please add new expense amount note half both couple lakh lakhs lac lacs crore crores cr`.split(/\s+/));
 const CATEGORY_WORDS = new Set(Object.keys(CATEGORIES).concat(
   'lunch dinner breakfast brunch cafe coffee restaurant pizza momo drinks beer snack snacks food tea bar grocery groceries supermarket vegetables milk taxi uber pathao fuel petrol bus parking cab flight hotel trip ticket tickets rent wifi internet electricity water gas movie netflix concert party shopping clothes gift medicine doctor gym'.split(' '),
 ));
@@ -54,7 +54,8 @@ const GROUP_WORDS = ['roommates', 'flatmates', 'housemates', 'teammates', 'team'
 const CUR = String.raw`(?:rs\.?|npr|inr|₹|\$|usd|€|eur|£|gbp)`;
 const NUM = String.raw`\d[\d,]*(?:\.\d{1,2})?`;
 const CUR_WORD = String.raw`(?:rupees?|rs\.?|npr|inr|dollars?|usd|bucks|euros?|eur|pounds?|gbp)`;
-const AMOUNT_RE = new RegExp(String.raw`(${CUR})\s*(${NUM})\s*(k)?\b|(${NUM})\s*(k)?\s*(${CUR_WORD})(?![a-z])`, 'gi');
+const MULT = String.raw`(k|lakhs?|lacs?|crores?|cr)`; // 2k, 2 lakh (1,00,000), 1 crore (1,00,00,000)
+const AMOUNT_RE = new RegExp(String.raw`(${CUR})\s*(${NUM})\s*${MULT}?\b|(${NUM})\s*${MULT}?\s*(${CUR_WORD})(?![a-z])`, 'gi');
 
 function currencyOf(tag: string, fallback: Currency): Currency {
   const t = tag.toLowerCase().replace('.', '');
@@ -65,9 +66,10 @@ function currencyOf(tag: string, fallback: Currency): Currency {
   if (t === '€' || t === 'eur' || t.startsWith('euro')) return 'EUR';
   return 'GBP';
 }
-const toMinor = (num: string, k: string | undefined) => {
-  const v = parseMoney(num);
-  return k ? v * 1000 : v;
+const toMinor = (num: string, mult: string | undefined) => {
+  const m = (mult ?? '').toLowerCase();
+  const v = parseMoney(num) * (m === 'k' ? 1e3 : m.startsWith('la') ? 1e5 : m.startsWith('cr') ? 1e7 : 1);
+  return v > 1e13 ? 0 : v; // same cap as parseMoney, after the multiplier
 };
 
 interface Amount { value: number; currency: Currency | null; index: number; end: number }
@@ -79,7 +81,7 @@ function findAmounts(text: string, fallback: Currency): Amount[] {
   }
   if (!out.length) {
     // bare number after a money verb: "paid 800 for coffee", "total was 1200"
-    const m = text.match(new RegExp(String.raw`\b(?:paid|pay|spent|cost|costs|total(?: bill)?(?: was| is| of)?|bill(?: was| is| of)?|came to|for)\s+(${NUM})\s*(k)?\b(?!\s*(?:${Object.keys(NUMBER_WORDS).join('|')}|people|friends|slices?|pieces?|of us|days?))`, 'i'));
+    const m = text.match(new RegExp(String.raw`\b(?:paid|pay|spent|cost|costs|total(?: bill)?(?: was| is| of)?|bill(?: was| is| of)?|came to|for)\s+(${NUM})\s*${MULT}?\b(?!\s*(?:${Object.keys(NUMBER_WORDS).join('|')}|people|friends|slices?|pieces?|of us|days?))`, 'i'));
     if (m) {
       const value = toMinor(m[1], m[2]);
       if (value > 0) out.push({ value, currency: null, index: m.index!, end: m.index! + m[0].length });
@@ -89,6 +91,8 @@ function findAmounts(text: string, fallback: Currency): Amount[] {
 }
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 2026-02-31 parses (as 3 March) but isn't a real day: it must survive the round trip. */
+const isRealDay = (ymd: string) => { const d = new Date(`${ymd}T12:00:00`); return !isNaN(d.getTime()) && localDay(d) === ymd; };
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
@@ -106,7 +110,7 @@ export function parseRelativeDate(text: string, now: Date): string {
     return shift(back === 0 && m[1] !== 'on' ? 7 : back);
   }
   m = t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-  if (m && !isNaN(new Date(`${m[0]}T12:00:00`).getTime())) return m[0];
+  if (m && isRealDay(m[0])) return m[0];
   m = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/) ?? t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/);
   if (m) {
     const [day, mon] = /^\d/.test(m[1]) ? [+m[1], m[2]] : [+m[2], m[1]];
@@ -122,15 +126,15 @@ export function parseRelativeDate(text: string, now: Date): string {
 /** Name-like words: capitalised and not an everyday word, or a known person's first name typed in any case. */
 function findNames(text: string, known: Set<string>): { name: string; index: number }[] {
   const out: { name: string; index: number }[] = [];
-  const re = /[A-Za-z][A-Za-z'’-]*/g;
+  const re = /\p{L}[\p{L}\p{M}'’-]*/gu; // José, Zoë, not just ASCII
   let cur: { name: string; index: number; end: number } | null = null;
   for (const m of text.matchAll(re)) {
     const word = m[0].replace(/['’]s$/i, '');
     const lower = word.toLowerCase();
-    const isName = !STOP.has(lower) && !CATEGORY_WORDS.has(lower) && (/^[A-Z][a-z]/.test(word) || known.has(lower));
+    const isName = !STOP.has(lower) && !CATEGORY_WORDS.has(lower) && (/^\p{Lu}\p{Ll}/u.test(word) || known.has(lower));
     if (!isName) { cur = null; continue; }
     // "Sita Karki": consecutive capitalised words separated by one space are one name
-    if (cur && text.slice(cur.end, m.index) === ' ' && /^[A-Z]/.test(word)) {
+    if (cur && text.slice(cur.end, m.index) === ' ' && /^\p{Lu}/u.test(word)) {
       cur.name += ' ' + word;
       cur.end = m.index! + m[0].length;
       out[out.length - 1].name = cur.name;
@@ -156,7 +160,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const amounts = findAmounts(text, fallback);
   const totalIdx = lower.search(/\b(total|bill|came to|altogether|in all|overall)\b/);
   const chosen = (totalIdx >= 0 ? amounts.find((a) => a.index >= totalIdx) : undefined) ?? [...amounts].sort((a, b) => b.value - a.value)[0];
-  const amount = chosen?.value ?? null;
+  let amount = chosen?.value ?? null;
   const currency = chosen?.currency ?? null;
 
   // ----- people -----
@@ -166,7 +170,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
 
   let payer: string | null = null;
   const payM = text.match(new RegExp(String.raw`${SUBJ}\s+(?:paid|bought|covered|treated|picked up|got the bill|footed|spent|settled)\b`, 'i'))
-    ?? text.match(new RegExp(String.raw`\bpaid (?:for )?by (me|${NAME_ALT})\b`, 'i'));
+    ?? text.match(new RegExp(String.raw`\bpaid (?:for )?by (me|${NAME_ALT})(?![\p{L}\p{M}])`, 'i'));
   if (payM) payer = /^(i|me)$/i.test(payM[1]) ? ME : names.find((n) => n.name.toLowerCase() === payM[1].toLowerCase())?.name ?? payM[1];
   else if (/\bmy treat\b|\bon me\b/i.test(text)) payer = ME;
 
@@ -174,10 +178,11 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const shares: ParsedExpense['shares'] = [];
   let splitMethod: ParsedExpense['splitMethod'] = 'equal';
   const who = (w: string) => (/^(i|me)$/i.test(w) ? ME : names.find((n) => n.name.toLowerCase() === w.toLowerCase())?.name ?? w);
-  const exactRe = new RegExp(String.raw`${SUBJ}\s+(?:owes?|had|ate|spent|share (?:is|was)|part (?:is|was)|portion (?:is|was)|should pay|pays?)\s+(?:${CUR}\s*)?(${NUM})\s*(k)?(?:\s*${CUR_WORD})?`, 'gi');
+  const exactRe = new RegExp(String.raw`${SUBJ}\s+(owes?|had|ate|spent|share (?:is|was)|part (?:is|was)|portion (?:is|was)|should pay|pays?)\s+(?:${CUR}\s*)?(${NUM})\s*${MULT}?(?:\s*${CUR_WORD})?`, 'gi');
   for (const m of text.matchAll(exactRe)) {
-    if (m.index! === chosen?.index || !new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0])) continue; // money, not a count
-    const v = toMinor(m[2], m[3]);
+    // money, not a count: a currency, or a verb that only takes money ("Sita owes 300", not "Sita had 3")
+    if (m.index! === chosen?.index || !(/^(?!had|ate)/i.test(m[2]) || new RegExp(CUR + '|' + CUR_WORD, 'i').test(m[0]))) continue;
+    const v = toMinor(m[3], m[4]);
     if (v > 0 && !shares.some((s) => s.name === who(m[1]))) shares.push({ name: who(m[1]), value: v });
   }
   if (shares.length >= 1) splitMethod = 'exact';
@@ -214,6 +219,12 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const excludesMe = /\b(not me|except me|without me|excluding me|i didn['’]?t (have|eat|join|drink))\b/i.test(text);
   const mentionsMe = /\b(we|us|me|myself|our|ours|i had|i ate|i got|i took|i drank|i also|i joined|with)\b/i.test(text) || shares.some((s) => s.name === ME);
   const includesMe = !excludesMe && (mentionsMe || !!groupHint || participants.length === 0 || payer !== ME);
+  // "Rs 300 each": a per-person amount, the bill is that times the head count
+  const perHead = chosen && /^\s*(?:each|per (?:person|head)|apiece|a head)\b/i.test(text.slice(chosen.end));
+  if (perHead && amount !== null) {
+    const total = amount * (participants.length + unnamedCount + (includesMe ? 1 : 0));
+    amount = total > 1e13 ? amount : total;
+  }
 
   // ----- title / category / date -----
   const noBill = lower.replace(/\bbill\b/g, ' ');
@@ -260,7 +271,7 @@ export function validateParsedExpense(v: unknown): ParsedExpense | null {
   const currency = o.currency === null ? null : CURRENCIES_OK.includes(o.currency as Currency) ? (o.currency as Currency) : undefined;
   if (currency === undefined) return null;
   const category = (Object.keys(CATEGORIES) as Category[]).includes(o.category as Category) ? (o.category as Category) : 'general';
-  const date = typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && !isNaN(new Date(`${o.date}T12:00:00`).getTime()) ? o.date : null;
+  const date = typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date) && isRealDay(o.date) ? o.date : null;
   if (!date) return null;
   const payer = o.payer === null ? null : str(o.payer, 60);
   if (o.payer !== null && !payer) return null;

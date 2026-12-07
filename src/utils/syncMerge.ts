@@ -1,4 +1,4 @@
-import type { Expense, Group } from '../types/index.ts';
+import type { Activity, Expense, Group, Settlement } from '../types/index.ts';
 
 type Row = { id: string };
 
@@ -39,4 +39,31 @@ export function isRejection(err: unknown): boolean {
 export function membersToPush(g: Pick<Group, 'memberIds' | 'pendingMemberIds'>, isGuest: (id: string) => boolean) {
   const ids = (g.pendingMemberIds ?? []).filter((id) => g.memberIds.includes(id));
   return { users: ids.filter((id) => !isGuest(id)), guestIds: ids.filter(isGuest) };
+}
+
+/** What a row needs on the server before it can be pushed: its group, and any guest it names (guests share the id space). */
+export const groupNeeds = (g: Pick<Group, 'pendingMemberIds'>) => g.pendingMemberIds ?? [];
+export const expenseNeeds = (e: Pick<Expense, 'groupId' | 'payers' | 'splits'>) => [e.groupId, ...e.payers.map((p) => p.userId), ...e.splits.map((p) => p.userId)];
+export const settlementNeeds = (x: Pick<Settlement, 'groupId' | 'fromId' | 'toId'>) => [x.groupId, x.fromId, x.toId];
+
+/**
+ * Dirty rows follow what they need: if a guest, group or expense failed (retry) or was rejected (roll back),
+ * the rows that depend on it get the same fate instead of being sent to fail on a foreign key.
+ */
+export function followParents(
+  m: Map<string, string>,
+  s: { groups: Group[]; expenses: Expense[]; settlements: Settlement[]; activity: Activity[] },
+  dirty: Set<string>,
+) {
+  const inherit = (id: string, needs: (string | null | undefined)[]) => {
+    const p = needs.find((n) => n && m.has(n));
+    if (p && dirty.has(id) && !m.has(id)) m.set(id, m.get(p)!);
+  };
+  s.groups.forEach((g) => inherit(g.id, groupNeeds(g)));
+  for (const e of s.expenses) {
+    inherit(e.id, expenseNeeds(e));
+    if (m.has(e.id)) e.comments.forEach((c) => dirty.has(c.id) && m.set(c.id, m.get(e.id)!));
+  }
+  s.settlements.forEach((x) => inherit(x.id, settlementNeeds(x)));
+  s.activity.forEach((a) => inherit(a.id, [a.expenseId, a.groupId]));
 }

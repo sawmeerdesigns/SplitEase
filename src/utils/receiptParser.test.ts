@@ -168,3 +168,28 @@ test('the demo sample receipt parses cleanly and matches its itemised demo expen
   assert.deepEqual([r.subtotal, r.serviceCharge, r.tax, r.total], [287000, 28700, 41041, 356741]);
   assert.deepEqual(r.warnings, []);
 });
+
+test('QA: Total Qty / Total Savings lines are not the bill total', () => {
+  assert.equal(parseReceipt('Shop\nMomo 2 150 300\nTea 1 50 50\nTotal 350\nTotal Qty 3').total, 35000);
+  assert.equal(parseReceipt('Shop\nMomo 1250\nTOTAL 1250\nTotal Savings 100').total, 125000);
+});
+
+test('QA: the /- rupee suffix is an amount', () => {
+  const r = parseReceipt('Shop\nMomo Rs. 1,250/-\nTotal Rs. 1,250/-');
+  assert.deepEqual(r.items.map((i) => [i.name, i.price]), [['Momo', 125000]]);
+  assert.equal(r.total, 125000);
+});
+
+test('QA: column re-pairing keeps a trailing Total out of the items', () => {
+  const r = parseReceipt('Cafe\nMomo\nTea\nCoke\n300\n50\n60\nTotal\n410');
+  assert.deepEqual(r.items.map((i) => [i.name, i.price]), [['Momo', 30000], ['Tea', 5000], ['Coke', 6000]]);
+  assert.equal(r.total, 41000);
+});
+
+test('QA: void / negative lines cancel instead of adding', () => {
+  for (const t of ['Cafe X\nMomo 150\nVoid Momo -150\nTea 50\nTotal 50', 'Cafe X\nMomo 150\nMomo 150-\nTea 50\nTotal 50']) {
+    const r = parseReceipt(t);
+    assert.equal(r.items.reduce((a, i) => a + i.price, 0), 5000, t);
+    assert.ok(r.items.every((i) => i.price > 0));
+  }
+});

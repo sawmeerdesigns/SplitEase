@@ -157,3 +157,41 @@ test('Edit Split hand-off writes nothing and waits for pending guests', () => {
   assert.equal(pf.amount, 90000);
   assert.deepEqual([calls.saved.length, calls.guests.length, calls.members.length], [0, 0, 0]);
 });
+
+test('QA: a new guest payer outside the participants can be confirmed in a group', () => {
+  const d = buildDraft(parse('Zed paid Rs 900 for dinner. Rahul owes Rs 300 and I owe Rs 600'), ctx, { groupId: 'trip', picks: { Zed: 'guest' } });
+  assert.deepEqual(d.errors, []);
+  const { calls, deps } = spy();
+  confirmDraft(d, ctx, deps);
+  assert.deepEqual(calls.guests, ['Zed']);
+  assert.equal(calls.saved[0].payers[0].userId, 'g1');
+});
+
+test('QA: exact amounts without a currency word are used', () => {
+  const d = buildDraft(parse('Rahul paid 900 for momo. Sita owes 300 and I owe 600'), ctx, { groupId: null, picks: { Sita: 'sita' } });
+  assert.equal(d.mode, 'exact');
+  assert.deepEqual(d.splits.map((s) => [s.userId, s.amount]).sort(), [['me', 60000], ['sita', 30000]]);
+});
+
+test('QA: lakh, "each", the k cap and non-ASCII names', () => {
+  const { calls, deps } = spy();
+  confirmDraft(buildDraft(parse('Dinner Rs 2 lakh with Rahul'), ctx, { groupId: null, picks: {} }), ctx, deps);
+  assert.equal(calls.saved[0].amount, 20000000);
+  assert.equal(parse('Rs 1.5 crore flat with Rahul').amount, 1500000000);
+  assert.equal(buildDraft(parse('I paid Rs 300 each for lunch with Rahul and Sita'), ctx, { groupId: null, picks: { Sita: 'sita' } }).amount, 90000);
+  assert.equal(parse('Rs 9000000000k lunch with Rahul').amount, null);
+  const withJose = { ...ctx, users: [...users, u('jose', 'José Pérez')] };
+  const p = parseExpenseText('Lunch with José for $40', { now: NOW, knownNames: withJose.users.map((x) => x.name) });
+  assert.deepEqual(p.participants, ['José']);
+  assert.equal(resolveName('José', withJose.users, 'me').status, 'unique');
+  assert.deepEqual(parse('Lunch with Zoë Rs 500').participants, ['Zoë']);
+});
+
+test('QA: an impossible calendar date is not used', () => {
+  assert.equal(parse('Rs 500 lunch with Rahul on 2026-02-31').date, '2026-12-07');
+});
+
+test('QA: Edit Split keeps me out when the draft left me out', () => {
+  const d = buildDraft(parse('Rahul paid Rs. 1,200 for lunch for Rahul and Sita'), ctx, { groupId: null, picks: { Sita: 'sita' }, participantIds: ['rahul', 'sita'] });
+  assert.equal(draftToPrefill(d, 'me')!.included!.me, false);
+});

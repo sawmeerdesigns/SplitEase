@@ -47,7 +47,7 @@ export function parseAmountToken(tok: string): number | null {
 
 interface Tok { value: number; raw: string; start: number; end: number }
 // A number not glued to letters (500ml, 2.5%, 13:45 are not amounts).
-const NUM = /(?<![\w,:/]|\d\.)\d[\d,]*(?:\.\d{1,2})?(?![\w%:/]|\.\d)/g;
+const NUM = /(?<![\w,:/]|\d\.)\d[\d,]*(?:\.\d{1,2})?(?![\w%:]|\/(?!-)|\.\d)/g; // 1,250/- is the rupee suffix, 12/05 is not money
 function tokens(line: string): Tok[] {
   const out: Tok[] = [];
   for (const m of line.matchAll(NUM)) {
@@ -57,7 +57,7 @@ function tokens(line: string): Tok[] {
   return out;
 }
 /** Is the last number at the very end of the line (ignoring currency marks and a trailing minus)? */
-const endsWithAmount = (line: string, t: Tok | undefined) => !!t && /^[\s\-–)]*(?:[a-z]{0,3})?\s*$/i.test(line.slice(t.end)) && !/[a-z]{2,}/i.test(line.slice(t.end));
+const endsWithAmount = (line: string, t: Tok | undefined) => !!t && /^(?:\/-|[\s\-–)])*(?:[a-z]{0,3})?\s*$/i.test(line.slice(t.end)) && !/[a-z]{2,}/i.test(line.slice(t.end));
 
 const CUR_MARK = /(?:\b(?:rs|npr|inr|usd|eur|gbp)\b\.?|रु\.?|[₹$€£])/gi;
 
@@ -123,6 +123,8 @@ function classify(line: string): { kind: Kind; priority: number } {
   if (/\b(cash|change|tender(ed)?|card|visa|master\s*card|amex|upi|esewa|khalti|fonepay|paid|payment|round(ing)?\s*(off|adj)?|balance(?!\s*due)|refund|points?)\b/.test(s)) return { kind: 'ignore', priority: 0 };
   if (/grand\s*tota?l/.test(s)) return { kind: 'total', priority: 3 };
   if (/net\s*(tota?l|amount|payable)|amount\s*(due|payable)|balance\s*due|total\s*(due|payable|amount)|bill\s*amount/.test(s)) return { kind: 'total', priority: 2 };
+  if (/\btota?l\s*(?:no\.?\s*of\s*)?(?:qty|quantity|items?|pcs|pieces|units|savings?|saved|you\s*saved)\b/.test(s)) return { kind: 'ignore', priority: 0 }; // a count or a memo, not the bill
+  if (/\btota?l\s*(?:discount|disc)\b/.test(s)) return { kind: 'discount', priority: 0 };
   if (/\btota?l\b/.test(s)) return { kind: 'total', priority: 1 };
   if (/discount|\bdisc\b|\bless\b|coupon|promo|savings?\b|\boff\b/.test(s)) return { kind: 'discount', priority: 0 };
   if (/service|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity/.test(s)) return { kind: 'service', priority: 0 };
@@ -163,7 +165,9 @@ function parseItem(line: string): ReceiptLine | null {
   const firstNum = toks.find((t) => t === nums[0])?.start ?? last.start;
   const name = l.slice(0, Math.min(firstNum, last.start)).replace(CUR_MARK, '').replace(/\b[x×]\s*\d{0,2}\s*$|[@:*.\-–=|]+\s*$/gi, '').replace(/\s+/g, ' ').trim();
   if (letters(name) < 2 || price <= 0) return null;
-  return { name: name.slice(0, 80), quantity: qty && qty > 0 ? qty : 1, price };
+  // "Void Momo -150" / "Momo 150-": a cancelled line, returned with a negative price
+  const negative = (/[-−]/.test(l[last.start - 1] ?? '') && !/\d/.test(l[last.start - 2] ?? '')) || /^\s*[-−]/.test(l.slice(last.end)) || /\bvoid(ed)?\b/i.test(name);
+  return { name: name.slice(0, 80), quantity: qty && qty > 0 ? qty : 1, price: negative ? -price : price };
 }
 
 export function parseReceipt(input: string | string[], opts: { fallbackCurrency?: Currency | null } = {}): ParsedReceipt {
@@ -178,12 +182,16 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
   if (!inline) {
     const firstAmount = lines.findIndex(amountOnly);
     const labels = lines.slice(0, Math.max(firstAmount, 0)).map((l, i) => ({ l, i })).filter(({ l }) => letters(l) >= 2 && !tokens(l).length && !['ignore', 'header'].includes(classify(l).kind ?? ''));
-    const amounts = lines.filter(amountOnly);
+    // only the price column itself: a "Total" label below it pairs with the amount after it, not with an item
+    let runEnd = Math.max(firstAmount, 0);
+    while (runEnd < lines.length && amountOnly(lines[runEnd])) runEnd++;
+    const amounts = lines.slice(Math.max(firstAmount, 0), runEnd);
+    const rest = lines.slice(runEnd).flatMap((l, k, xs) => (amountOnly(l) && k > 0 && !tokens(xs[k - 1]).length && classify(xs[k - 1]).kind ? [] : [amountOnly(xs[k + 1] ?? '') && !tokens(l).length && classify(l).kind ? `${l} ${xs[k + 1]}` : l]));
     // the merchant name sits above the item labels: drop leading labels until the counts line up
     const extra = labels.length - amounts.length;
     if (amounts.length && extra >= 0 && extra <= 3) {
       const used = labels.slice(extra);
-      lines = [...lines.slice(0, used[0]?.i ?? 0).filter((l) => !amountOnly(l)), ...used.map(({ l }, k) => `${l} ${amounts[k]}`)];
+      lines = [...lines.slice(0, used[0]?.i ?? 0).filter((l) => !amountOnly(l)), ...used.map(({ l }, k) => `${l} ${amounts[k]}`), ...rest];
       warnings.push('Prices were in a separate column; check that each item got the right price');
     }
   }
@@ -211,7 +219,12 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
     if (kind === null) {
       if (afterTotals) continue;
       const it = parseItem(l);
-      if (it) items.push(it);
+      if (it && it.price < 0) {
+        // cancels an earlier line of that price, else it's a discount
+        const k = items.findLastIndex((x) => x.price === -it.price);
+        if (k >= 0) items.splice(k, 1);
+        else discount = (discount ?? 0) - it.price;
+      } else if (it) items.push(it);
       continue;
     }
     if (amt === null) continue;

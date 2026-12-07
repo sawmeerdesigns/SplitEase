@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
-import { isRejection, membersToPush, mergeExpenses, mergeRows } from '../utils/syncMerge';
+import { expenseNeeds, followParents, groupNeeds, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '../utils/syncMerge';
 import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
@@ -32,7 +32,8 @@ export async function signIn(email: string, password: string, isSignUp: boolean,
   const profile: User = { id, email, name: name || data.user!.user_metadata?.name || email.split('@')[0], color: colorFor(id) };
   check(await db().from('profiles').upsert({ id, email, name: profile.name, color: profile.color }, { onConflict: 'id', ignoreDuplicates: true }));
   useStore.getState().startSession({ userId: id, mode: 'cloud' }, { users: [profile] });
-  await syncNow();
+  // Signed in either way: a failed first sync shows its retry on the lists (syncState 'error'), not on the login screen.
+  await syncNow().catch(() => scheduleSync(30000));
 }
 
 export async function signOut() {
@@ -55,6 +56,8 @@ export const syncNow = () =>
     try {
       await doSync();
       useStore.setState({ syncState: 'idle' });
+      // Edited while this run was in flight (its push snapshot was already taken): go again right away.
+      if (useStore.getState().dirty.length) scheduleSync(0);
     } catch (e) {
       useStore.setState({ syncState: 'error' });
       throw e;
@@ -121,7 +124,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
       check(await db().from('guest_profiles').upsert({ id: u.id, display_name: u.name, note: u.guest!.note }, { onConflict: 'id' })));
   }
 
-  for (const g of s.groups.filter((x) => dirty.has(x.id))) {
+  for (const g of s.groups.filter((x) => dirty.has(x.id) && !groupNeeds(x).some(skip))) {
     await each(g.id, `Group "${g.name}"`, async () => {
       check(await db().from('groups').upsert({
         id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplify_debts: g.simplifyDebts, created_at: g.createdAt,
@@ -133,7 +136,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
   }
 
   // One atomic RPC per expense (row + payers + splits, validated server-side).
-  for (const e of s.expenses.filter((x) => dirty.has(x.id) && !skip(x.groupId))) {
+  for (const e of s.expenses.filter((x) => dirty.has(x.id) && !expenseNeeds(x).some(skip))) {
     await each(e.id, `"${e.description}"`, () => pushExpense(me, e, who));
   }
 
@@ -148,7 +151,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
 
   // Settlements and activity are insert-once (re-push is a no-op). A recipient's confirm/reject goes
   // through respond_settlement(), which the server allows for the recipient only and which is idempotent.
-  for (const x of s.settlements.filter((x) => dirty.has(x.id) && !skip(x.groupId))) {
+  for (const x of s.settlements.filter((x) => dirty.has(x.id) && !settlementNeeds(x).some(skip))) {
     await each(x.id, 'A payment', async () => {
       if ((x.createdBy ?? me) === me) {
         check(await db().from('settlements').upsert({
@@ -171,23 +174,22 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
         id: a.id, group_id: a.groupId, expense_id: a.expenseId ?? null, type: a.type, text: a.text, category: a.category ?? null, at: a.at,
       }, { onConflict: 'id', ignoreDuplicates: true })));
   }
-  // Rows follow their expense/group: retry together, or roll back together.
-  for (const m of [failed, rejected]) {
-    for (const e of s.expenses) {
-      if (e.groupId && m.has(e.groupId) && dirty.has(e.id)) m.set(e.id, m.get(e.groupId)!);
-      if (m.has(e.id)) e.comments.forEach((c) => dirty.has(c.id) && m.set(c.id, m.get(e.id)!));
-    }
-    for (const x of s.settlements) if (x.groupId && m.has(x.groupId) && dirty.has(x.id)) m.set(x.id, m.get(x.groupId)!);
-    for (const a of s.activity) {
-      const parent = (a.expenseId && m.get(a.expenseId)) || (a.groupId && m.get(a.groupId));
-      if (parent && dirty.has(a.id)) m.set(a.id, parent);
-    }
-  }
+  // Rows follow their guest/group/expense: retry together, or roll back together.
+  followParents(failed, s, dirty);
+  followParents(rejected, s, dirty);
   return { failed, rejected };
 }
 
 async function pushExpense(me: string, e: Expense, who: (id: string) => Record<string, string>) {
-  const receipt = await uploadReceipt(me, e);
+  let receipt: string | null;
+  try {
+    receipt = await uploadReceipt(me, e);
+  } catch (err) {
+    if (!isRejection(err)) throw err; // offline: retry the whole expense later
+    // The photo was refused (type, size): never let that roll back the expense itself.
+    notify('Receipt not attached', `"${e.description}" was saved without its photo: ${(err as Error)?.message ?? err}`);
+    receipt = null;
+  }
   if (receipt !== e.receiptUri) useStore.getState().replaceData({ expenses: useStore.getState().expenses.map((x) => (x.id === e.id ? { ...x, receiptUri: receipt } : x)) });
   check(await db().rpc('save_expense', {
     e: {
@@ -201,6 +203,9 @@ async function pushExpense(me: string, e: Expense, who: (id: string) => Record<s
     payers: e.payers.map((p) => ({ ...who(p.userId), amount: p.amount })),
     splits: e.splits.map((p) => ({ ...who(p.userId), amount: p.amount })),
   }));
+  // Photo removed: delete my copy so others can't keep downloading it. ponytail: one extra request per
+  // photo-less push and only my own upload; track the previous path if another member's upload matters.
+  if (!receipt) await db().storage.from('receipts').remove([`${me}/${e.id}.jpg`]).catch(() => {});
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -230,6 +235,7 @@ async function uploadReceipt(me: string, e: Expense): Promise<string | null> {
 }
 
 export async function receiptUrl(uri: string): Promise<string> {
+  if (/^https?:/i.test(uri)) return ''; // only our own storage or this device's files, never a URL someone typed in
   if (!uri.startsWith('storage:')) return uri;
   const { data } = await db().storage.from('receipts').createSignedUrl(uri.slice(8), 3600);
   return data?.signedUrl ?? '';
@@ -343,10 +349,20 @@ export async function requestPasswordReset(email: string) {
 /** Turn a recovery link into a (temporary) auth session, so the new password can be set. */
 export async function startRecovery(r: Recovery) {
   if (r.kind === 'error') throw new Error(r.message);
-  const { error } = r.kind === 'code'
-    ? await db().auth.exchangeCodeForSession(r.code)
-    : await db().auth.setSession({ access_token: r.accessToken, refresh_token: r.refreshToken });
+  const auth = db().auth;
+  const me = useStore.getState().session;
+  const before = me?.mode === 'cloud' ? (await auth.getSession()).data.session : null;
+  const { data, error } = r.kind === 'code'
+    ? await auth.exchangeCodeForSession(r.code)
+    : await auth.setSession({ access_token: r.accessToken, refresh_token: r.refreshToken });
   if (error) throw error;
+  // Signed in as someone else: put their session back (the next sync would see a stranger and sign them
+  // out, dropping unsynced changes) and refuse the link.
+  if (me?.mode === 'cloud' && data.session?.user.id !== me.userId) {
+    if (before) await auth.setSession({ access_token: before.access_token, refresh_token: before.refresh_token });
+    else await auth.signOut({ scope: 'local' });
+    throw new Error('This link is for a different account. Log out first, then open it again');
+  }
 }
 
 export async function setNewPassword(password: string) {
