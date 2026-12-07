@@ -376,8 +376,11 @@ begin
     select eid, nullif(x->>'user_id', '')::uuid, nullif(x->>'guest_id', '')::uuid, (x->>'amount')::bigint from jsonb_array_elements(payers) x;
   insert into expense_splits (expense_id, user_id, guest_id, amount)
     select eid, nullif(x->>'user_id', '')::uuid, nullif(x->>'guest_id', '')::uuid, (x->>'amount')::bigint from jsonb_array_elements(splits) x;
-  -- An expense no longer split by item drops its itemised receipt (save_expense_receipt() writes it).
-  if e->>'split_mode' <> 'items' then delete from expense_receipts where expense_id = eid; end if;
+  -- An expense no longer split by item drops its itemised receipt. An items expense may carry its receipt
+  -- in e.receipt: written here, in the same transaction, so a rejected receipt rolls the whole edit back.
+  if e->>'split_mode' <> 'items' then delete from expense_receipts where expense_id = eid;
+  elsif jsonb_typeof(e->'receipt') = 'object' then perform save_expense_receipt(eid, e->'receipt');
+  end if;
 end $$;
 
 create or replace function public.respond_settlement(p_id uuid, p_accept boolean) returns void
@@ -744,9 +747,11 @@ begin
       pg := nullif(a->>'guest_id', '')::uuid;
       if num_nonnulls(pu, pg) <> 1 then raise exception 'each assignee needs exactly one of user_id or guest_id'; end if;
       if pg is not null and not usable_guest(pg) then raise exception 'unknown or already linked guest %', pg; end if;
-      if not (case when ex.group_id is not null then is_participant_of(ex.group_id, pu, pg)
-                   else exists (select 1 from expense_splits s where s.expense_id = p_expense and (s.user_id = pu or s.guest_id = pg))
-                     or exists (select 1 from expense_payers s where s.expense_id = p_expense and (s.user_id = pu or s.guest_id = pg)) end) then
+      -- On the stored payers/splits (save_expense() already vetted them, including a removed member kept on
+      -- an old expense), or for a group expense a current member.
+      if not (exists (select 1 from expense_splits s where s.expense_id = p_expense and (s.user_id = pu or s.guest_id = pg))
+           or exists (select 1 from expense_payers s where s.expense_id = p_expense and (s.user_id = pu or s.guest_id = pg))
+           or (ex.group_id is not null and is_participant_of(ex.group_id, pu, pg))) then
         raise exception 'assignee % is not part of this expense', coalesce(pu, pg);
       end if;
       insert into receipt_item_assignments (item_id, user_id, guest_id, portion) values (item, pu, pg, coalesce((a->>'portion')::int, 1));
@@ -765,6 +770,13 @@ begin
     delete from receipt_item_assignments x where x.guest_id = new.id
       and exists (select 1 from receipt_item_assignments p where p.item_id = x.item_id and p.user_id = new.linked_profile_id);
     update receipt_item_assignments set user_id = new.linked_profile_id, guest_id = null where guest_id = new.id;
+    -- Manual extras are keyed by id: move the guest's entry to the account, adding to its own if it has one.
+    update expense_receipts set manual_extras = (
+      select coalesce(jsonb_agg(jsonb_build_object('userId', u, 'amount', amt) order by i), '[]')
+      from (select case when x->>'userId' = new.id::text then new.linked_profile_id::text else x->>'userId' end u,
+                   sum((x->>'amount')::bigint) amt, min(i) i
+            from jsonb_array_elements(manual_extras) with ordinality t(x, i) group by 1) m)
+    where manual_extras @> jsonb_build_array(jsonb_build_object('userId', new.id::text));
   end if;
   return null;
 end $$;

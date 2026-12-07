@@ -228,8 +228,8 @@ export default function AddExpenseScreen() {
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         {!editing && !pf && (
           <View className="mt-2 flex-row gap-2">
-            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.push({ pathname: '/expense/scan', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
-            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.push({ pathname: '/expense/assistant', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
+            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
+            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
           </View>
         )}
 

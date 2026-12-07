@@ -195,12 +195,12 @@ async function pushExpense(me: string, e: Expense, who: (id: string) => Record<s
       original_amount: e.originalAmount, original_currency: e.originalCurrency, exchange_rate: e.exchangeRate,
       split_mode: e.splitMode, split_inputs: e.splitInputs, payer_inputs: e.payerInputs ?? [], date: e.date, notes: e.notes, receipt_url: receipt,
       recurring: e.recurring, last_recurred_at: e.lastRecurredAt ?? null, deleted_at: e.deletedAt ?? null,
+      // The itemised bill is validated and written in the same transaction (dropped when the mode isn't 'items').
+      receipt: e.splitMode === 'items' && e.itemSplit && !e.deletedAt ? receiptPayload(e, e.itemSplit, who) : null,
     },
     payers: e.payers.map((p) => ({ ...who(p.userId), amount: p.amount })),
     splits: e.splits.map((p) => ({ ...who(p.userId), amount: p.amount })),
   }));
-  // The itemised bill goes in its own validated RPC (save_expense drops it when the mode isn't 'items').
-  if (e.splitMode === 'items' && e.itemSplit && !e.deletedAt) check(await db().rpc('save_expense_receipt', { p_expense: e.id, r: receiptPayload(e, e.itemSplit, who) }));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

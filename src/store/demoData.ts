@@ -34,6 +34,7 @@ export function buildDemoWorkspace() {
   const trip = group('Pokhara Trip', 'compass', '#0EA5E9', [me, priya, rohan, sita], 'NPR', 40);
   const flat = group('Flat 4B', 'home', '#8B5CF6', [me, bikash, sita], 'NPR', 120, false);
   const goa = group('Goa Weekend', 'umbrella', '#F59E0B', [me, rohan, priya], 'INR', 25);
+  goa.createdBy = rohan; // Rohan started it and added you (see the member_added notification)
   const lunch = group('Office Lunch Club', 'restaurant', '#10B981', [me, bikash, priya], 'NPR', 60);
   const trek = group('Mustang Trek (with guests)', 'compass', '#F43F5E', [me, sita, hari, priyaGuest], 'NPR', 18);
 
@@ -139,7 +140,7 @@ export function buildDemoWorkspace() {
   settlements.push(incoming, outgoing);
   const thakali = expenses.find((e) => e.splitMode === 'items')!;
   const fuel = expenses.find((e) => e.description.startsWith('Fuel'))!;
-  // Sample notifications of every kind (in cloud mode the server creates these); all marked demo.
+  // Sample notifications, each matching demo data above (in cloud mode the server creates these); all marked demo.
   const notifications: AppNotification[] = [
     {
       id: uid(), type: 'settlement_reported', title: 'Payment to confirm', at: incoming.date, settlementId: incoming.id, groupId: trip.id, demo: true,
@@ -149,10 +150,8 @@ export function buildDemoWorkspace() {
       message: `Priya Gurung added "${thakali.description}" (3,567.41 NPR) in Pokhara Trip. (demo)` },
     { id: uid(), type: 'expense_updated', title: 'Expense edited', at: ago(0.5), expenseId: fuel.id, groupId: trip.id, demo: true,
       message: `Rohan Mehta edited "${fuel.description}" (5,500.00 NPR) in Pokhara Trip. (demo)` },
-    { id: uid(), type: 'member_added', title: 'Added to a group', at: ago(3), groupId: goa.id, demo: true, readAt: ago(2),
+    { id: uid(), type: 'member_added', title: 'Added to a group', at: ago(24), groupId: goa.id, demo: true, readAt: ago(23),
       message: 'Rohan Mehta added you to "Goa Weekend". (demo)' },
-    { id: uid(), type: 'settlement_confirmed', title: 'Payment confirmed', at: ago(4), groupId: flat.id, demo: true, readAt: ago(3),
-      message: 'Bikash Thapa confirmed a payment of 500.00 NPR from you. (demo)' },
   ];
   const paymentProfiles: PaymentProfile[] = [
     { userId: priya, providerName: 'eSewa (demo)', accountDisplayName: 'Priya Gurung · 98XXXXXXXX', qrUri: DEMO_QR_DATA_URI, demo: true },
@@ -167,7 +166,7 @@ export function buildDemoWorkspace() {
   const name = (id: string) => `@{${id}}`; // rendered per viewer by the Activity screen
   const groupName = (id: string | null) => [trip, flat, goa, lunch, trek].find((g) => g.id === id)?.name;
   const activity: Activity[] = [
-    ...[trip, flat, goa, lunch, trek].map((g) => ({ id: uid(), type: 'group_created' as const, text: `@{${me}} created the group "${g.name}"`, at: g.createdAt, userId: me, groupId: g.id })),
+    ...[trip, flat, goa, lunch, trek].map((g) => ({ id: uid(), type: 'group_created' as const, text: `@{${g.createdBy}} created the group "${g.name}"`, at: g.createdAt, userId: g.createdBy!, groupId: g.id })),
     ...expenses.map((e) => ({
       id: uid(), type: 'expense_created' as const, at: e.date, userId: e.createdBy, groupId: e.groupId, expenseId: e.id, category: e.category,
       text: `${name(e.createdBy)} added "${e.description}"${e.groupId ? ` in ${groupName(e.groupId)}` : ''}`,
