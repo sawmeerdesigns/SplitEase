@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
-import { isRejection, mergeExpenses, mergeRows } from '../utils/syncMerge';
+import { isRejection, membersToPush, mergeExpenses, mergeRows } from '../utils/syncMerge';
 import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
@@ -126,7 +126,7 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
       check(await db().from('groups').upsert({
         id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplify_debts: g.simplifyDebts, created_at: g.createdAt,
       }, { onConflict: 'id' }));
-      const users = g.memberIds.filter((id) => !guests.has(id)), guestIds = g.memberIds.filter((id) => guests.has(id));
+      const { users, guestIds } = membersToPush(g, (id) => guests.has(id));
       if (users.length) check(await db().from('group_members').upsert(users.map((user_id) => ({ group_id: g.id, user_id })), { onConflict: 'group_id,user_id', ignoreDuplicates: true }));
       if (guestIds.length) check(await db().from('group_members').upsert(guestIds.map((guest_id) => ({ group_id: g.id, guest_id })), { onConflict: 'group_id,guest_id', ignoreDuplicates: true }));
     });
@@ -290,14 +290,23 @@ async function signAvatars(paths: string[]): Promise<Record<string, string>> {
   return Object.fromEntries((data ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl]] : [])));
 }
 
+// A pull must not apply settings it read before (or while) a settings save ran: it would revert the change.
+let settingsSaves = 0, settingsSaving = 0;
+
 /** Name, display currency and notification preferences live on the profile row (validated by its constraints). */
 export async function updateProfileRemote(patch: { name?: string; defaultCurrency?: Currency; notificationPrefs?: NotificationPrefs }) {
   const me = useStore.getState().session!.userId;
-  check(await db().from('profiles').update({
-    ...(patch.name !== undefined && { name: patch.name }),
-    ...(patch.defaultCurrency && { default_currency: patch.defaultCurrency }),
-    ...(patch.notificationPrefs && { notification_prefs: patch.notificationPrefs }),
-  }).eq('id', me));
+  settingsSaves++;
+  settingsSaving++;
+  try {
+    check(await db().from('profiles').update({
+      ...(patch.name !== undefined && { name: patch.name }),
+      ...(patch.defaultCurrency && { default_currency: patch.defaultCurrency }),
+      ...(patch.notificationPrefs && { notification_prefs: patch.notificationPrefs }),
+    }).eq('id', me));
+  } finally {
+    settingsSaving--;
+  }
 }
 
 /** Upload (or with null, remove) my profile picture: <uid>/avatar.jpg in the private avatars bucket. */
@@ -362,6 +371,7 @@ async function fetchAll(table: string): Promise<any[]> {
 }
 
 async function pull() {
+  const savesAtStart = settingsSaves;
   const [groups, members, expenses, payers, splits, comments, settlements, activity, guestRows, notifications, payProfiles, receipts, receiptItems, assignments] = await Promise.all(
     ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity', 'guest_profiles', 'notifications', 'payment_profiles',
       'expense_receipts', 'receipt_items', 'receipt_item_assignments'].map(fetchAll),
@@ -432,7 +442,7 @@ async function pull() {
   const dirty = new Set(st.dirty);
   const merge = <T extends Row>(srv: T[], mine: T[]) => mergeRows(srv, mine, dirty);
   const byDate = <T extends { date: string }>(xs: T[]) => xs.sort((a, b) => b.date.localeCompare(a.date));
-  if (mine) useStore.setState({ defaultCurrency: mine.default_currency, notificationPrefs: parsePrefs(mine.notification_prefs) });
+  if (mine && !settingsSaving && savesAtStart === settingsSaves) useStore.setState({ defaultCurrency: mine.default_currency, notificationPrefs: parsePrefs(mine.notification_prefs) });
   st.replaceData({
     // Local guests the server doesn't know: keep only those still waiting to push.
     users: [...profiles, ...guests, ...st.users.filter((u) => !profiles.some((p) => p.id === u.id) && !guests.some((g) => g.id === u.id) && (!u.guest || dirty.has(u.id)))],

@@ -3,6 +3,7 @@ import { Platform, ScrollView, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useMe } from '../store';
 import { CATEGORIES } from '../utils/categories';
+import { localDate } from '../utils/expenseSummary';
 import { CURRENCIES } from '../utils/currency';
 import { signOut, syncNow, updateProfileRemote } from '../services/sync';
 import { Text } from '../components/Text';
@@ -41,7 +42,7 @@ export default function AccountScreen() {
     const rows = [['Date', 'Group', 'Description', 'Category', 'Amount', 'Currency', 'Original amount', 'Original currency', 'Rate', 'Paid by', 'Your share', 'Deleted']];
     for (const e of s.expenses) {
       rows.push([
-        e.date.slice(0, 10), s.groups.find((g) => g.id === e.groupId)?.name ?? 'Non-group', e.description, CATEGORIES[e.category].label,
+        localDate(e.date), s.groups.find((g) => g.id === e.groupId)?.name ?? 'Non-group', e.description, CATEGORIES[e.category].label,
         (e.amount / 100).toFixed(2), e.currency, (e.originalAmount / 100).toFixed(2), e.originalCurrency, String(e.exchangeRate),
         e.payers.map((p) => `${name(p.userId)} ${(p.amount / 100).toFixed(2)}`).join('; '),
         ((e.splits.find((x) => x.userId === me)?.amount ?? 0) / 100).toFixed(2), e.deletedAt ? 'yes' : '',

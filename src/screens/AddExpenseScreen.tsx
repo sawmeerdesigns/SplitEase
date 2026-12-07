@@ -46,7 +46,8 @@ export default function AddExpenseScreen() {
       : pf?.friendIds ? pf.friendIds.filter((id) => id !== me && users.some((u) => u.id === id)) : params.friendId ? [params.friendId] : [],
   );
   const group = groups.find((g) => g.id === groupId);
-  const people = group ? group.memberIds : [me, ...friendIds];
+  // Editing keeps people already on the expense who have since left the group (the server allows exactly that).
+  const people = group ? [...new Set([...group.memberIds, ...(editing ? [...editing.payers, ...editing.splits].map((p) => p.userId) : [])])] : [me, ...friendIds];
   const baseCurrency: Currency = editing?.currency ?? group?.currency ?? defaultCurrency;
 
   // ----- basics -----

@@ -155,7 +155,7 @@ export const useStore = create<State>()(
           set({ groups: r.groups, expenses: r.expenses, settlements: r.settlements, activity: r.activity, users: s.users.filter((u) => u.id !== guestId) });
         },
         addGroup(g) {
-          const group: Group = { ...g, id: uid(), color: COLORS[get().groups.length % COLORS.length], simplifyDebts: true, createdAt: now(), createdBy: me() };
+          const group: Group = { ...g, pendingMemberIds: g.memberIds, id: uid(), color: COLORS[get().groups.length % COLORS.length], simplifyDebts: true, createdAt: now(), createdBy: me() };
           set((s) => ({ groups: [group, ...s.groups] }));
           touch(group.id);
           log('group_created', `${ME()} created the group "${group.name}"`, { groupId: group.id });
@@ -170,7 +170,7 @@ export const useStore = create<State>()(
           const g = get().groups.find((x) => x.id === groupId);
           const added = ids.filter((id) => g && !g.memberIds.includes(id));
           if (!g || !added.length) return;
-          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: [...x.memberIds, ...added] } : x)) }));
+          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: [...x.memberIds, ...added], pendingMemberIds: [...(x.pendingMemberIds ?? []), ...added] } : x)) }));
           touch(groupId);
           added.forEach((id) => log('member_added', `${ME()} added @{${id}} to "${g.name}"`, { groupId }));
         },
@@ -178,7 +178,7 @@ export const useStore = create<State>()(
           const g = get().groups.find((x) => x.id === groupId);
           if (!g?.memberIds.includes(id)) return;
           // Not marked dirty: the group push only adds members; the server row is deleted by removeMemberRemote().
-          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: x.memberIds.filter((m) => m !== id) } : x)) }));
+          set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: x.memberIds.filter((m) => m !== id), pendingMemberIds: x.pendingMemberIds?.filter((m) => m !== id) } : x)) }));
           log('member_removed', `${ME()} removed @{${id}} from "${g.name}"`, { groupId });
         },
         removeFriend(id) {

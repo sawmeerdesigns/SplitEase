@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isRejection, mergeExpenses, mergeRows } from './syncMerge.ts';
+import { isRejection, membersToPush, mergeExpenses, mergeRows } from './syncMerge.ts';
 import type { Comment, Expense } from '../types/index.ts';
 
 const c = (id: string): Comment => ({ id, userId: 'me', text: id, at: '2026-01-01T00:00:00Z' });
@@ -45,4 +45,15 @@ test('rolled-back rows: once no longer dirty, the pull replaces them with the se
   const server = [e('kept', 'server version')];
   const local = [e('kept', 'rejected edit'), e('new', 'rejected insert')];
   assert.deepEqual(mergeExpenses(server, local, new Set()).map((x) => x.description), ['server version']);
+});
+
+test('membersToPush: a stale cached member removed on the server is never re-pushed', () => {
+  // Device B cached the group with C and toggled Simplify Debts (group dirty); the creator then removed C.
+  const stale = { memberIds: ['a', 'b', 'c'] }; // pulled copy: nothing added on this device
+  assert.deepEqual(membersToPush(stale, () => false), { users: [], guestIds: [] });
+});
+
+test('membersToPush: only members added locally, split into accounts and guests; removed-again ones dropped', () => {
+  const g = { memberIds: ['a', 'b', 'g1'], pendingMemberIds: ['b', 'g1', 'x'] }; // x added then removed locally
+  assert.deepEqual(membersToPush(g, (id) => id.startsWith('g')), { users: ['b'], guestIds: ['g1'] });
 });

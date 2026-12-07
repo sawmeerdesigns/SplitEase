@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { expenseSettled, expenseSummaryText } from './expenseSummary.ts';
+import { expenseSettled, expenseSummaryText, localDate } from './expenseSummary.ts';
 import type { Expense, Settlement } from '../types/index.ts';
 
 const e: Expense = {
@@ -13,7 +13,7 @@ const e: Expense = {
 const names: Record<string, string> = { me: 'Aarav Shrestha', priya: 'Priya Gurung', rohan: 'Rohan Mehta' };
 
 test('text summary has every field, exact money, and nothing extra', () => {
-  const t = expenseSummaryText(e, { group: { name: 'Pokhara Trip' }, name: (id) => names[id], settled: false });
+  const t = expenseSummaryText(e, { group: { name: 'Pokhara Trip' }, name: (id) => names[id], settled: false, tzOffsetMin: 0 });
   assert.equal(t, [
     'Dinner at Moondance',
     'Group: Pokhara Trip',
@@ -43,7 +43,7 @@ test('multi-payer, foreign currency, unknown names, deleted, settled', () => {
     ...e, groupId: null, currency: 'USD', amount: 1001, originalAmount: 920, originalCurrency: 'EUR', deletedAt: '2026-12-02',
     payers: [{ userId: 'me', amount: 501 }, { userId: 'ghost', amount: 500 }], splits: [{ userId: 'me', amount: 501 }, { userId: 'ghost', amount: 500 }],
   };
-  const t = expenseSummaryText(x, { group: null, name: (id) => names[id], settled: true });
+  const t = expenseSummaryText(x, { group: null, name: (id) => names[id], settled: true, tzOffsetMin: 0 });
   assert.match(t, /^Dinner at Moondance \(deleted\)\nGroup: Non-group expense\nTotal: \$10\.01 USD \(entered as €9\.20 EUR\)/);
   assert.match(t, /Paid by: Aarav Shrestha \$5\.01, Someone \$5\n/);
   assert.match(t, /- Nobody owes anything for this expense/);
@@ -63,4 +63,12 @@ test('settled: non-group looks at pairwise debts in the same currency only', () 
   const pay: Settlement = { id: 's', groupId: null, fromId: 'priya', toId: 'me', amount: 45000, currency: 'NPR', method: 'Cash', date: '', status: 'confirmed' };
   assert.equal(expenseSettled({ expenses: [solo, other], settlements: [] }, solo), false);
   assert.equal(expenseSettled({ expenses: [solo, other], settlements: [pay] }, solo), true);
+});
+
+test('dates are local calendar dates: 19:00 UTC is the next day in Nepal (+05:45)', () => {
+  assert.equal(localDate('2026-12-01T19:00:00Z', 345), '2026-12-02');
+  assert.equal(localDate('2026-12-01T19:00:00Z', -300), '2026-12-01');
+  const x = { id: 'x', groupId: null, description: 'Late snack', amount: 100, currency: 'NPR', originalAmount: 100, originalCurrency: 'NPR', exchangeRate: 1,
+    payers: [{ userId: 'a', amount: 100 }], splits: [{ userId: 'a', amount: 100 }], date: '2026-12-01T19:00:00Z' } as unknown as Expense;
+  assert.match(expenseSummaryText(x, { name: () => 'A', settled: true, tzOffsetMin: 345 }), /^Date: 2026-12-02$/m);
 });

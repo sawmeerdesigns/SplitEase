@@ -1,6 +1,6 @@
 import type { BillItem, Expense, Settlement, Share, SplitInput } from '../types/index.ts';
 
-type Data = { groups: { id: string; memberIds: string[] }[]; expenses: Expense[]; settlements: Settlement[]; activity: { id: string; text: string }[] };
+type Data = { groups: { id: string; memberIds: string[]; pendingMemberIds?: string[] }[]; expenses: Expense[]; settlements: Settlement[]; activity: { id: string; text: string }[] };
 
 /** Merge `from`'s share into `to`'s (same expense can hold both): amounts add, totals stay exact. */
 function mergeShares(xs: Share[], from: string, to: string): Share[] {
@@ -26,7 +26,8 @@ export function linkGuestLocally<D extends Data>(d: D, guestId: string, profileI
   const groups = d.groups.map((g) => {
     if (!g.memberIds.includes(guestId)) return g;
     changed.add(g.id);
-    return { ...g, memberIds: [...new Set(g.memberIds.map((m) => (m === guestId ? profileId : m)))] };
+    const swap = (ids: string[]) => [...new Set(ids.map((m) => (m === guestId ? profileId : m)))];
+    return { ...g, memberIds: swap(g.memberIds), ...(g.pendingMemberIds && { pendingMemberIds: swap(g.pendingMemberIds) }) };
   });
   const expenses = d.expenses.map((e) => {
     const hit = [...e.payers, ...e.splits, ...e.splitInputs, ...(e.payerInputs ?? [])].some((x) => x.userId === guestId);

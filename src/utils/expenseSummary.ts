@@ -19,10 +19,17 @@ export function expenseSettled(d: { expenses: Expense[]; settlements: Settlement
 }
 
 /**
+ * The calendar date of an ISO timestamp in local time (YYYY-MM-DD). offsetMin: minutes east of UTC; defaults
+ * to the device's offset at that instant (pass one for deterministic tests).
+ */
+export const localDate = (iso: string, offsetMin = -new Date(iso).getTimezoneOffset()) =>
+  new Date(Date.parse(iso) + offsetMin * 60000).toISOString().slice(0, 10);
+
+/**
  * Plain-text summary for the share sheet. Only what the expense screen already shows (no emails, notes,
  * comments or receipt). `name` resolves an id to a display name; ids it can't resolve read "Someone".
  */
-export function expenseSummaryText(e: Expense, ctx: { group?: Pick<Group, 'name'> | null; name: (id: string) => string | undefined; settled: boolean }): string {
+export function expenseSummaryText(e: Expense, ctx: { group?: Pick<Group, 'name'> | null; name: (id: string) => string | undefined; settled: boolean; tzOffsetMin?: number }): string {
   const nm = (id: string) => ctx.name(id) || 'Someone';
   const money = (v: number) => formatMoney(v, e.currency);
   const owes = pairwiseDebts([e]);
@@ -30,7 +37,7 @@ export function expenseSummaryText(e: Expense, ctx: { group?: Pick<Group, 'name'
     `${e.description}${e.deletedAt ? ' (deleted)' : ''}`,
     `Group: ${ctx.group?.name ?? 'Non-group expense'}`,
     `Total: ${money(e.amount)} ${e.currency}${e.originalCurrency !== e.currency ? ` (entered as ${formatMoney(e.originalAmount, e.originalCurrency)} ${e.originalCurrency})` : ''}`,
-    `Date: ${e.date.slice(0, 10)}`,
+    `Date: ${localDate(e.date, ctx.tzOffsetMin)}`,
     `Paid by: ${e.payers.filter((p) => p.amount).map((p) => (e.payers.length > 1 ? `${nm(p.userId)} ${money(p.amount)}` : nm(p.userId))).join(', ')}`,
     `Participants: ${e.splits.map((s) => nm(s.userId)).join(', ')}`,
     '',

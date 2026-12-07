@@ -184,7 +184,7 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
 /** Who's in the group; add people; the creator removes members once their balance here is zero. */
 function Members({ group: g, balances }: { group: Group; balances: Record<string, number> }) {
   const me = useMe();
-  const { users, session, hiddenFriendIds, addMembers, removeMember } = useStore();
+  const { users, expenses, session, hiddenFriendIds, addMembers, removeMember } = useStore();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const canRemove = (g.createdBy ?? me) === me; // older local groups have no creator recorded: the server still checks
@@ -194,7 +194,10 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
   const remove = async (id: string) => {
     setError('');
     const u = user(id);
-    if (!(await confirm(`Remove ${u?.name ?? 'this member'}?`, `They leave "${g.name}". Their past expenses stay, and they are told they were removed.`))) return;
+    // Same rule as the server: future occurrences of a recurring expense would include someone outside the group.
+    const recurring = expenses.find((e) => e.groupId === g.id && !e.deletedAt && e.recurring !== 'none' && [...e.payers, ...e.splits].some((p) => p.userId === id));
+    if (recurring) return setError(`${u?.name ?? 'They'} ${u ? 'is' : 'are'} on the recurring expense "${recurring.description}". Delete it or take them out of it first.`);
+    if (!(await confirm(`Remove ${u?.name ?? 'this member'}?`, `They leave "${g.name}". Their past expenses stay and can still be edited or deleted, and they are told they were removed.`))) return;
     setBusy(id);
     try {
       if (session?.mode === 'cloud') await removeMemberRemote(g.id, id, !!u?.guest);

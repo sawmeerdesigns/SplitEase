@@ -2,7 +2,7 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useStore } from '../store';
-import { expenseSettled, expenseSummaryText } from '../utils/expenseSummary';
+import { expenseSettled, expenseSummaryText, localDate } from '../utils/expenseSummary';
 import { pairwiseDebts } from '../utils/debtSimplifier';
 import { CATEGORIES } from '../utils/categories';
 import { formatMoney } from '../utils/currency';
@@ -74,7 +74,7 @@ export function ShareExpense({ e }: { e: Expense }) {
             <View className="flex-1 bg-ink" />
           </View>
           <Text className="ml-2 text-[15px] font-semibold text-ink">SplitEase</Text>
-          <Text className="ml-auto text-xs text-muted">{e.date.slice(0, 10)}</Text>
+          <Text className="ml-auto text-xs text-muted">{localDate(e.date)}</Text>
         </View>
         <Text className="text-[13px] text-muted">{CATEGORIES[e.category].label} · {group?.name ?? 'Non-group expense'}</Text>
         <Text className="mt-1 text-[17px] font-semibold text-ink">{e.description}</Text>

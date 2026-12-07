@@ -23,6 +23,8 @@ export interface Group {
   emoji: string;
   color: string;
   memberIds: string[];
+  /** Cloud: members added on this device and not yet pulled back. Only these are pushed (never the whole list). */
+  pendingMemberIds?: string[];
   currency: Currency;
   simplifyDebts: boolean;
   createdAt: string;

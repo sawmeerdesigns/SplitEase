@@ -1,4 +1,4 @@
-import type { Expense } from '../types/index.ts';
+import type { Expense, Group } from '../types/index.ts';
 
 type Row = { id: string };
 
@@ -30,4 +30,13 @@ export function isRejection(err: unknown): boolean {
   if (typeof e?.code === 'string' && /^(22|23|42|P0|PGRST)/.test(e.code)) return true;
   const status = Number(e?.status ?? e?.statusCode);
   return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
+/**
+ * Group members to push: only those added on this device since the last pull. Re-upserting the whole cached
+ * list would let a stale copy (or a push snapshot taken just before a removal) re-add someone the server removed.
+ */
+export function membersToPush(g: Pick<Group, 'memberIds' | 'pendingMemberIds'>, isGuest: (id: string) => boolean) {
+  const ids = (g.pendingMemberIds ?? []).filter((id) => g.memberIds.includes(id));
+  return { users: ids.filter((id) => !isGuest(id)), guestIds: ids.filter(isGuest) };
 }
