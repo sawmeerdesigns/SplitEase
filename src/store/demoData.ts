@@ -1,11 +1,13 @@
 import type { Activity, AppNotification, Currency, Expense, Group, PaymentProfile, Recurrence, Settlement, SplitInput, SplitMode, User, Category } from '../types';
 import { DEMO_QR_DATA_URI } from './demoQr';
 import { allocate, calculateSplit } from '../utils/splitCalculator';
+import { calculateItemSplit } from '../utils/itemSplit';
 import { detectCategory } from '../utils/categories';
 import { formatMoney, fxRate } from '../utils/currency';
 import { uid } from '../utils/id';
 
 export const DEMO_ME = 'demo-me';
+
 
 const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
 
@@ -71,6 +73,27 @@ export function buildDemoWorkspace() {
   add({ g: trip, desc: 'Taxi from airport', amt: 1600, payers: [[sita, 1]], mode: 'shares', inputs: [[me, 1], [priya, 1], [rohan, 2], [sita, 0]], days: 36 });
   add({ g: trip, desc: 'Boating on Phewa lake', amt: 2400, payers: [[me, 1]], mode: 'percent', inputs: [[me, 25], [priya, 25], [rohan, 25], [sita, 25]], days: 33 });
   add({ g: trip, desc: 'Fuel for return drive', amt: 5500, payers: [[rohan, 1]], mode: 'exact', inputs: [[me, 1500], [priya, 1500], [rohan, 1500], [sita, 1000]], days: 32 });
+
+  // Item-based split (demo itemised bill): who had what, VAT + service shared in proportion
+  {
+    const itemSplit = {
+      merchant: 'Thakali Kitchen (demo)', tax: 41041, serviceCharge: 28700, discount: 0, allocation: 'proportional' as const, manualExtras: [],
+      items: [
+        { id: uid(), name: 'Thakali Set', quantity: 3, price: 195000, assignees: [{ userId: me, weight: 1 }, { userId: priya, weight: 1 }, { userId: rohan, weight: 1 }] },
+        { id: uid(), name: 'Buff Momo', quantity: 2, price: 60000, assignees: [{ userId: rohan, weight: 1 }, { userId: sita, weight: 1 }] },
+        { id: uid(), name: 'Lemon Tea', quantity: 4, price: 32000, assignees: [{ userId: me, weight: 1 }, { userId: priya, weight: 1 }, { userId: sita, weight: 2 }] },
+      ],
+    };
+    const amount = 356741;
+    const r = calculateItemSplit(amount, itemSplit);
+    if (r.error) throw new Error(`demo data: itemised bill: ${r.error}`);
+    expenses.push({
+      id: uid(), groupId: trip.id, description: 'Thakali dinner (demo itemised bill)', category: 'food', amount, currency: 'NPR', originalAmount: amount, originalCurrency: 'NPR', exchangeRate: 1,
+      payers: [{ userId: priya, amount }], splits: r.splits, splitMode: 'items', itemSplit,
+      splitInputs: trip.memberIds.map((id) => ({ userId: id, value: r.splits.find((x) => x.userId === id)?.amount ?? 0, included: true })),
+      date: ago(31), notes: 'Demo: split by item from a sample receipt', receiptUri: null, recurring: 'none', comments: [], createdBy: priya,
+    });
+  }
 
   // Flat 4B — recurring bills, no simplification
   add({ g: flat, desc: 'Monthly rent', amt: 45000, payers: [[bikash, 1]], days: 28, recurring: 'monthly' });

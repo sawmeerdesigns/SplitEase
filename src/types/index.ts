@@ -3,7 +3,7 @@ export type Currency = 'NPR' | 'INR' | 'USD' | 'EUR' | 'GBP';
 export type Category =
   | 'food' | 'transport' | 'utilities' | 'rent' | 'groceries'
   | 'entertainment' | 'shopping' | 'travel' | 'health' | 'general';
-export type SplitMode = 'equal' | 'exact' | 'percent' | 'shares' | 'adjust';
+export type SplitMode = 'equal' | 'exact' | 'percent' | 'shares' | 'adjust' | 'items';
 export type Recurrence = 'none' | 'weekly' | 'monthly';
 export type PaymentMethod = 'Cash' | 'Bank Transfer' | 'Digital Wallet';
 
@@ -29,6 +29,28 @@ export interface Share { userId: string; amount: number }
 /** Raw per-person input for a split mode, kept so the expense can be re-edited. */
 export interface SplitInput { userId: string; value: number; included: boolean }
 
+/** One bill line. price = line total in minor units (qty × unit, as printed); quantity is informational. */
+export interface BillItem {
+  id: string;
+  name: string;
+  quantity: number;
+  price: number;
+  /** who had it; weight = portions (1 each = shared equally). */
+  assignees: { userId: string; weight: number }[];
+}
+
+/** Item-based split (splitMode 'items'), amounts in the expense's original currency. */
+export interface ItemSplit {
+  merchant?: string;
+  items: BillItem[];
+  tax: number;
+  serviceCharge: number;
+  discount: number;
+  /** proportional: extras follow each person's item subtotal. manual: manualExtras (net, signed) per person. */
+  allocation: 'proportional' | 'manual';
+  manualExtras: Share[];
+}
+
 export interface Comment { id: string; userId: string; text: string; at: string }
 
 export interface Expense {
@@ -47,6 +69,8 @@ export interface Expense {
   splitInputs: SplitInput[];
   /** Payer amounts as typed, in originalCurrency (multi-payer re-edit is exact after conversion). */
   payerInputs?: Share[];
+  /** Present when splitMode is 'items'. */
+  itemSplit?: ItemSplit;
   date: string;
   notes: string;
   receiptUri: string | null;

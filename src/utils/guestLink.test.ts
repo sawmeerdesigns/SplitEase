@@ -50,3 +50,13 @@ test('a confirmed payment to the guest becomes pending for the linked account (i
   ]);
   assert.deepEqual(r.settlements.map((s) => s.fromId), ['debtor', 'debtor', 'acct']);
 });
+
+test('linking moves item assignments too; portions add when both had the item', () => {
+  const e = { ...exp('e1', [['me', 900]], [['guest', 600], ['acct', 300]]), splitMode: 'items' as const,
+    itemSplit: { items: [
+      { id: 'i1', name: 'Momo', quantity: 1, price: 600, assignees: [{ userId: 'guest', weight: 1 }, { userId: 'acct', weight: 1 }] },
+      { id: 'i2', name: 'Tea', quantity: 1, price: 300, assignees: [{ userId: 'guest', weight: 2 }] },
+    ], tax: 0, serviceCharge: 0, discount: 0, allocation: 'proportional' as const, manualExtras: [] } };
+  const r = linkGuestLocally({ groups: [], expenses: [e], settlements: [], activity: [] }, 'guest', 'acct');
+  assert.deepEqual(r.expenses[0].itemSplit!.items.map((i) => i.assignees), [[{ userId: 'acct', weight: 2 }], [{ userId: 'acct', weight: 2 }]]);
+});

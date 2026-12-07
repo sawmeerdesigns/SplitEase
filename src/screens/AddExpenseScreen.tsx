@@ -4,6 +4,9 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '../store';
 import { allocate, calculateSplit, convertAmount, payersRemaining, strangers } from '../utils/splitCalculator';
+import { calculateItemSplit, editorToItemSplit, itemSplitToEditor, type ItemEditorState } from '../utils/itemSplit';
+import { getPrefill } from '../services/prefill';
+import { ItemSplitEditor, emptyItemRow } from '../components/ItemSplitEditor';
 import { CATEGORIES, detectCategory } from '../utils/categories';
 import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '../utils/currency';
 import { uid } from '../utils/id';
@@ -20,6 +23,7 @@ const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'percent', label: 'Percentages', hint: 'Percentages add up to 100%' },
   { value: 'shares', label: 'Shares', hint: 'For example 2 shares against 1 share' },
   { value: 'adjust', label: 'Adjustments', hint: 'An equal split, plus or minus per person' },
+  { value: 'items', label: 'By item', hint: 'Assign each item on the bill; tax, service and discount follow' },
 ];
 /** Local calendar day as YYYY-MM-DD. */
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -27,51 +31,60 @@ const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 const isMoneyMode = (m: SplitMode) => m === 'exact' || m === 'adjust';
 
 export default function AddExpenseScreen() {
-  const params = useLocalSearchParams<{ groupId?: string; friendId?: string; expenseId?: string }>();
+  const params = useLocalSearchParams<{ groupId?: string; friendId?: string; expenseId?: string; prefill?: string }>();
   const me = useMe();
   const { groups, users, expenses, defaultCurrency, saveExpense } = useStore();
   const editing = expenses.find((e) => e.id === params.expenseId && !e.deletedAt); // a deleted expense can't be edited back to life
+  // A suggestion from a receipt scan or the assistant: fills the form, saves nothing until "Confirm & add".
+  const pf = editing ? null : getPrefill(params.prefill);
+  const pfScope = pf && (pf.groupId === undefined || pf.groupId === null || groups.some((g) => g.id === pf.groupId));
 
   // ----- scope -----
-  const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : params.groupId ?? (params.friendId ? null : groups[0]?.id ?? null));
+  const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : pfScope && pf.groupId !== undefined ? pf.groupId : params.groupId ?? (params.friendId ? null : groups[0]?.id ?? null));
   const [friendIds, setFriendIds] = useState<string[]>(
-    editing && !editing.groupId ? editing.splitInputs.map((s) => s.userId).filter((id) => id !== me) : params.friendId ? [params.friendId] : [],
+    editing && !editing.groupId ? editing.splitInputs.map((s) => s.userId).filter((id) => id !== me)
+      : pf?.friendIds ? pf.friendIds.filter((id) => id !== me && users.some((u) => u.id === id)) : params.friendId ? [params.friendId] : [],
   );
   const group = groups.find((g) => g.id === groupId);
   const people = group ? group.memberIds : [me, ...friendIds];
   const baseCurrency: Currency = editing?.currency ?? group?.currency ?? defaultCurrency;
 
   // ----- basics -----
-  const [description, setDescription] = useState(editing?.description ?? '');
-  const [category, setCategory] = useState<Category>(editing?.category ?? 'general');
-  const [categoryLocked, setCategoryLocked] = useState(!!editing);
-  const [amountText, setAmountText] = useState(editing ? minorToInput(editing.originalAmount) : '');
-  const [currency, setCurrency] = useState<Currency>(editing?.originalCurrency ?? baseCurrency);
+  const [description, setDescription] = useState(editing?.description ?? pf?.description?.slice(0, 200) ?? '');
+  const [category, setCategory] = useState<Category>(editing?.category ?? pf?.category ?? (pf?.description ? detectCategory(pf.description) : null) ?? 'general');
+  const [categoryLocked, setCategoryLocked] = useState(!!editing || !!pf?.category);
+  const [amountText, setAmountText] = useState(editing ? minorToInput(editing.originalAmount) : pf?.amount ? minorToInput(pf.amount) : '');
+  const [currency, setCurrency] = useState<Currency>(editing?.originalCurrency ?? pf?.currency ?? baseCurrency);
   const [rateText, setRateText] = useState(String(editing?.exchangeRate ?? 1));
 
   // ----- payers -----
   const [multiPayer, setMultiPayer] = useState((editing?.payers.length ?? 1) > 1);
-  const [payerId, setPayerId] = useState(editing?.payers[0]?.userId ?? me);
+  const [payerId, setPayerId] = useState(editing?.payers[0]?.userId ?? pf?.payerId ?? me);
   const [payerText, setPayerText] = useState<Record<string, string>>(() =>
     editing?.payerInputs ? Object.fromEntries(editing.payerInputs.map((p) => [p.userId, minorToInput(p.amount)]))
       : editing ? Object.fromEntries(allocate(editing.originalAmount, editing.payers.map((p) => p.amount)).map((a, i) => [editing.payers[i].userId, minorToInput(a)])) : {},
   );
 
   // ----- split -----
-  const [mode, setMode] = useState<SplitMode>(editing?.splitMode ?? 'equal');
+  const [mode, setMode] = useState<SplitMode>(editing?.splitMode ?? pf?.mode ?? 'equal');
   const [included, setIncluded] = useState<Record<string, boolean>>(() =>
-    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, s.included])) : {},
+    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, s.included])) : pf?.included ?? {},
   );
   const [valueText, setValueText] = useState<Record<string, string>>(() =>
-    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, isMoneyMode(editing.splitMode) ? minorToInput(s.value) : s.value ? String(s.value) : ''])) : {},
+    editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, isMoneyMode(editing.splitMode) ? minorToInput(s.value) : s.value ? String(s.value) : '']))
+      : pf?.values ? Object.fromEntries(Object.entries(pf.values).map(([id, v]) => [id, isMoneyMode(pf.mode ?? 'equal') ? minorToInput(v) : String(v)])) : {},
   );
+  const [itemState, setItemState] = useState<ItemEditorState>(() => {
+    const s = editing?.itemSplit ?? pf?.itemSplit;
+    return s ? itemSplitToEditor(s) : { merchant: '', rows: [emptyItemRow()], taxText: '', serviceText: '', discountText: '', allocation: 'proportional', manualText: {} };
+  });
 
   // ----- extras -----
   const [notes, setNotes] = useState(editing?.notes ?? '');
-  const [receiptUri, setReceiptUri] = useState<string | null>(editing?.receiptUri ?? null);
+  const [receiptUri, setReceiptUri] = useState<string | null>(editing?.receiptUri ?? pf?.receiptUri ?? null);
   const [recurring, setRecurring] = useState<Recurrence>(editing?.recurring ?? 'none');
   const initialDay = localDay(editing ? new Date(editing.date) : new Date());
-  const [dayText, setDayText] = useState(initialDay); // YYYY-MM-DD
+  const [dayText, setDayText] = useState(pf?.day && /^\d{4}-\d{2}-\d{2}$/.test(pf.day) ? pf.day : initialDay); // YYYY-MM-DD
   const busy = useRef(false); // a double tap must not save twice or land on the next screen
   const [error, setError] = useState('');
 
@@ -91,7 +104,11 @@ export default function AddExpenseScreen() {
     const t = valueText[id] ?? '';
     return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: mode === 'equal' || mode === 'adjust' ? included[id] ?? true : true };
   });
-  const split = calculateSplit(total, mode, inputs);
+  const itemSplit = mode === 'items' ? editorToItemSplit(itemState) : undefined;
+  const itemResult = itemSplit ? calculateItemSplit(total, itemSplit) : null;
+  const split = itemResult ? { splits: itemResult.splits, remaining: 0, error: itemResult.error } : calculateSplit(total, mode, inputs);
+  // items mode keeps each person's computed share as their input (re-edit reads the items, not these)
+  const splitInputs: SplitInput[] = mode === 'items' ? people.map((id) => ({ userId: id, value: split.splits.find((x) => x.userId === id)?.amount ?? 0, included: split.splits.some((x) => x.userId === id) })) : inputs;
   const payer = people.includes(payerId) ? payerId : me; // scope change drops a payer who isn't in it
   const payersOrig = multiPayer ? people.map((id) => ({ userId: id, amount: parseMoney(payerText[id] ?? '') })).filter((p) => p.amount > 0) : [{ userId: payer, amount: total }];
   const payerLeft = payersRemaining(total, payersOrig);
@@ -155,8 +172,9 @@ export default function AddExpenseScreen() {
       payers: toBase(payersOrig),
       splits: toBase(split.splits),
       splitMode: mode,
-      splitInputs: inputs,
+      splitInputs,
       payerInputs: multiPayer ? payersOrig : undefined,
+      itemSplit,
       date,
       notes: notes.trim(),
       receiptUri,
@@ -182,13 +200,17 @@ export default function AddExpenseScreen() {
     if (total <= 0) return null;
     if (mode === 'exact') return <Banner ok={split.remaining === 0} text={split.remaining === 0 ? 'Amounts add up' : `${fmt(Math.abs(split.remaining))} ${split.remaining > 0 ? 'left to assign' : 'over the total'}`} />;
     if (mode === 'percent') return <Banner ok={split.remaining === 0} text={split.remaining === 0 ? '100% assigned' : `${+Math.abs(split.remaining).toFixed(3)}% ${split.remaining > 0 ? 'left' : 'over'}`} />;
+    if (itemResult && itemResult.computedTotal !== total && itemResult.itemsSubtotal > 0) {
+      return <Banner ok={false} text={`Items + tax + service − discount = ${fmt(itemResult.computedTotal)}, but the total is ${fmt(total)}`} />;
+    }
     if (split.error) return <Banner ok={false} text={split.error} />;
+    if (itemResult) return <Banner ok text="Items, tax and discount add up to the total" />;
     return null; // equal/shares/adjust: the per-person amounts already show it worked
   })();
 
   const modeLabel = MODES.find((m) => m.value === mode)!;
   // Open "More options" straight away when editing an expense that already uses them.
-  const usesAdvanced = !!editing && (mode !== 'equal' || multiPayer || currency !== baseCurrency || !!notes || recurring !== 'none' || !!receiptUri);
+  const usesAdvanced = (!!editing || !!pf) && (mode !== 'equal' || multiPayer || currency !== baseCurrency || !!notes || recurring !== 'none' || !!receiptUri);
   const summary = [
     currency,
     modeLabel.label.toLowerCase(),
@@ -202,6 +224,13 @@ export default function AddExpenseScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
       <Stack.Screen options={{ title: editing ? 'Edit expense' : 'Add expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
+        {!editing && !pf && (
+          <View className="mt-2 flex-row gap-2">
+            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.push({ pathname: '/expense/scan', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
+            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.push({ pathname: '/expense/assistant', params: params.groupId ? { groupId: params.groupId } : {} })} /></View>
+          </View>
+        )}
+
         {/* 1. Who it's with */}
         <SectionTitle>With</SectionTitle>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -275,7 +304,26 @@ export default function AddExpenseScreen() {
         )}
 
         {/* 4. Split between */}
-        <SectionTitle>{mode === 'equal' ? 'Split equally between' : `Split by ${modeLabel.label.toLowerCase()}`}</SectionTitle>
+        <SectionTitle>{mode === 'equal' ? 'Split equally between' : mode === 'items' ? 'Split by item' : `Split by ${modeLabel.label.toLowerCase()}`}</SectionTitle>
+        {mode === 'items' ? (
+          <View>
+            <ItemSplitEditor state={itemState} onChange={setItemState} currency={currency} people={people} name={name} />
+            {itemResult && itemResult.computedTotal > 0 && itemResult.computedTotal !== total && (
+              <View className="mt-2"><Button small variant="secondary" title={`Use the items total, ${fmt(itemResult.computedTotal)}`} onPress={() => setAmountText(minorToInput(itemResult.computedTotal))} /></View>
+            )}
+            {!split.error && split.splits.length > 0 && (
+              <View className="mt-3 gap-2">
+                <Text className="text-[13px] font-medium text-muted">Draft: what each person owes</Text>
+                {itemResult!.breakdown.map((b) => (
+                  <PersonRow key={b.userId} id={b.userId} name={name(b.userId)}
+                    sub={`items ${fmt(b.items)}${b.tax + b.service ? ` · tax/service ${fmt(b.tax + b.service)}` : ''}${b.discount ? ` · discount −${fmt(b.discount)}` : ''}${b.manual ? ` · extras ${fmt(b.manual)}` : ''}`}>
+                    <Text className="text-[15px] font-semibold text-ink">{fmt(b.total)}</Text>
+                  </PersonRow>
+                ))}
+              </View>
+            )}
+          </View>
+        ) : (
         <View className="gap-2">
           {people.map((id) => {
             const inc = included[id] ?? true;
@@ -292,6 +340,7 @@ export default function AddExpenseScreen() {
             );
           })}
         </View>
+        )}
         {splitBanner}
 
         {/* Everything else, folded away until needed */}
@@ -348,7 +397,8 @@ export default function AddExpenseScreen() {
 
         <View className="mt-6">
           {!!error && <Banner ok={false} text={error} />}
-          <Button title={editing ? 'Save changes' : 'Add expense'} onPress={save} />
+          {pf && <Text className="mb-2 text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
+          <Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

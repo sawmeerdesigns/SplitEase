@@ -1,4 +1,4 @@
-import type { Expense, Settlement, Share, SplitInput } from '../types/index.ts';
+import type { BillItem, Expense, Settlement, Share, SplitInput } from '../types/index.ts';
 
 type Data = { groups: { id: string; memberIds: string[] }[]; expenses: Expense[]; settlements: Settlement[]; activity: { id: string; text: string }[] };
 
@@ -38,6 +38,17 @@ export function linkGuestLocally<D extends Data>(d: D, guestId: string, profileI
       splits: mergeShares(e.splits, guestId, profileId),
       splitInputs: mergeInputs<SplitInput>(e.splitInputs, guestId, profileId),
       payerInputs: e.payerInputs && mergeInputs(e.payerInputs, guestId, profileId),
+      itemSplit: e.itemSplit && {
+        ...e.itemSplit,
+        // same as the receipt_assignments_follow_link trigger: portions add when both had the item
+        items: e.itemSplit.items.map((it): BillItem => {
+          const g = it.assignees.find((a) => a.userId === guestId);
+          if (!g) return it;
+          const t = it.assignees.find((a) => a.userId === profileId);
+          return { ...it, assignees: t ? it.assignees.filter((a) => a !== g).map((a) => (a === t ? { ...a, weight: a.weight + g.weight } : a)) : it.assignees.map((a) => (a === g ? { ...a, userId: profileId } : a)) };
+        }),
+        manualExtras: mergeShares(e.itemSplit.manualExtras, guestId, profileId),
+      },
     };
   });
   const self = (s: Settlement) => (s.fromId === guestId && s.toId === profileId) || (s.toId === guestId && s.fromId === profileId);

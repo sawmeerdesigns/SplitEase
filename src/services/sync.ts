@@ -4,7 +4,7 @@ import { isRejection, mergeExpenses, mergeRows } from '../utils/syncMerge';
 import { pushStatus } from '../utils/settlements';
 import { notify } from '../components/ui';
 import { COLORS, useStore, type Data } from '../store';
-import type { Activity, AppNotification, Comment, Expense, Group, PaymentProfile, Settlement, User } from '../types';
+import type { Activity, AppNotification, BillItem, Comment, Expense, Group, ItemSplit, PaymentProfile, Settlement, User } from '../types';
 
 const db = () => {
   if (!supabase) throw new Error('Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env');
@@ -196,6 +196,20 @@ async function pushExpense(me: string, e: Expense, who: (id: string) => Record<s
     payers: e.payers.map((p) => ({ ...who(p.userId), amount: p.amount })),
     splits: e.splits.map((p) => ({ ...who(p.userId), amount: p.amount })),
   }));
+  // The itemised bill goes in its own validated RPC (save_expense drops it when the mode isn't 'items').
+  if (e.splitMode === 'items' && e.itemSplit && !e.deletedAt) check(await db().rpc('save_expense_receipt', { p_expense: e.id, r: receiptPayload(e, e.itemSplit, who) }));
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function receiptPayload(e: Expense, s: ItemSplit, who: (id: string) => Record<string, string>) {
+  return {
+    merchant: s.merchant ?? '', subtotal: s.items.reduce((a, i) => a + i.price, 0), tax: s.tax, service_charge: s.serviceCharge, discount: s.discount,
+    total: e.originalAmount, allocation: s.allocation, manual_extras: s.manualExtras,
+    items: s.items.map((i) => ({
+      id: UUID.test(i.id) ? i.id : null, name: i.name.trim() || 'Item', quantity: i.quantity, unit_price: Math.round(i.price / i.quantity), total_price: i.price,
+      assignees: i.assignees.filter((a) => a.weight > 0).map((a) => ({ ...who(a.userId), portion: a.weight })),
+    })),
+  };
 }
 
 async function uploadReceipt(me: string, e: Expense): Promise<string | null> {
@@ -266,6 +280,7 @@ export async function deletePaymentProfileRemote(me: string) {
 
 /** PostgREST caps responses (default 1000 rows) — page until exhausted. */
 const KEYS: Record<string, string[]> = {
+  expense_receipts: ['expense_id'], receipt_item_assignments: ['item_id', 'user_id', 'guest_id'],
   group_members: ['group_id', 'user_id', 'guest_id'], expense_payers: ['expense_id', 'user_id', 'guest_id'], expense_splits: ['expense_id', 'user_id', 'guest_id'],
 };
 async function fetchAll(table: string): Promise<any[]> {
@@ -280,8 +295,9 @@ async function fetchAll(table: string): Promise<any[]> {
 }
 
 async function pull() {
-  const [groups, members, expenses, payers, splits, comments, settlements, activity, guestRows, notifications, payProfiles] = await Promise.all(
-    ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity', 'guest_profiles', 'notifications', 'payment_profiles'].map(fetchAll),
+  const [groups, members, expenses, payers, splits, comments, settlements, activity, guestRows, notifications, payProfiles, receipts, receiptItems, assignments] = await Promise.all(
+    ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity', 'guest_profiles', 'notifications', 'payment_profiles',
+      'expense_receipts', 'receipt_items', 'receipt_item_assignments'].map(fetchAll),
   );
   const pid = (r: any) => r.user_id ?? r.guest_id; // participant: account or guest
 
@@ -292,6 +308,16 @@ async function pull() {
   };
   const P = byExpense(payers, (r) => ({ userId: pid(r), amount: Number(r.amount) }));
   const S = byExpense(splits, (r) => ({ userId: pid(r), amount: Number(r.amount) }));
+  const assigned: Record<string, BillItem['assignees']> = {};
+  assignments.forEach((a) => (assigned[a.item_id] ??= []).push({ userId: pid(a), weight: Number(a.portion) }));
+  const itemsOf: Record<string, BillItem[]> = {};
+  [...receiptItems].sort((a, b) => a.position - b.position).forEach((i) => (itemsOf[i.receipt_id] ??= []).push({
+    id: i.id, name: i.name, quantity: Number(i.quantity), price: Number(i.total_price), assignees: assigned[i.id] ?? [],
+  }));
+  const R: Record<string, ItemSplit> = Object.fromEntries(receipts.map((r) => [r.expense_id, {
+    merchant: r.merchant || undefined, items: itemsOf[r.expense_id] ?? [], tax: Number(r.tax), serviceCharge: Number(r.service_charge), discount: Number(r.discount),
+    allocation: r.allocation, manualExtras: Array.isArray(r.manual_extras) ? r.manual_extras : [],
+  }]));
   const C = byExpense<Comment>([...comments].sort((a, b) => a.created_at.localeCompare(b.created_at)), (r) => ({ id: r.id, userId: r.user_id, text: r.text, at: r.created_at }));
 
   const server = {
@@ -302,7 +328,7 @@ async function pull() {
     expenses: expenses.map((e): Expense => ({
       id: e.id, groupId: e.group_id, description: e.description, category: e.category, amount: Number(e.amount), currency: e.currency,
       originalAmount: Number(e.original_amount), originalCurrency: e.original_currency, exchangeRate: Number(e.exchange_rate),
-      payers: P[e.id] ?? [], splits: S[e.id] ?? [], splitMode: e.split_mode, splitInputs: e.split_inputs ?? [], payerInputs: e.payer_inputs?.length ? e.payer_inputs : undefined, date: e.date,
+      payers: P[e.id] ?? [], splits: S[e.id] ?? [], splitMode: e.split_mode, splitInputs: e.split_inputs ?? [], payerInputs: e.payer_inputs?.length ? e.payer_inputs : undefined, itemSplit: e.split_mode === 'items' ? R[e.id] : undefined, date: e.date,
       notes: e.notes ?? '', receiptUri: e.receipt_url, recurring: e.recurring, lastRecurredAt: e.last_recurred_at ?? undefined,
       comments: C[e.id] ?? [], createdBy: e.created_by, deletedAt: e.deleted_at ?? undefined,
     })),

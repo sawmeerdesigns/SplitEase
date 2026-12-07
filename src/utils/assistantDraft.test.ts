@@ -1,0 +1,131 @@
+/// <reference types="node" />
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildDraft, confirmDraft, GUEST_PREFIX, resolveGroupHint, resolveName, type ConfirmDeps, type DraftContext } from './assistantDraft.ts';
+import { parseExpenseText } from './expenseParser.ts';
+import type { Expense, Group, User } from '../types/index.ts';
+
+const u = (id: string, name: string, guest = false): User => ({ id, name, email: guest ? '' : `${id}@x`, color: '#000', ...(guest ? { guest: { createdBy: 'me', note: '' } } : {}) });
+const users = [u('me', 'Aarav Shrestha'), u('rahul', 'Rahul Mehta'), u('sita', 'Sita Karki'), u('sita2', 'Sita Thapa'), u('bikash', 'Bikash Thapa'), u('hari', 'Hari', true)];
+const flat: Group = { id: 'flat', name: 'Flat 4B', emoji: 'home', color: '#000', memberIds: ['me', 'bikash', 'sita'], currency: 'NPR', simplifyDebts: true, createdAt: '' };
+const trip: Group = { id: 'trip', name: 'Pokhara Trip', emoji: 'x', color: '#000', memberIds: ['me', 'rahul', 'sita'], currency: 'NPR', simplifyDebts: true, createdAt: '' };
+const ctx: DraftContext = { me: 'me', users, groups: [flat, trip], defaultCurrency: 'NPR' };
+const NOW = new Date(2026, 11, 7, 15);
+const parse = (t: string) => parseExpenseText(t, { now: NOW, knownNames: users.map((x) => x.name) });
+const spy = () => {
+  const calls: { saved: Expense[]; guests: string[]; members: string[][] } = { saved: [], guests: [], members: [] };
+  let n = 0;
+  const deps: ConfirmDeps = {
+    addGuest: (name) => { calls.guests.push(name); return u(`g${++n}`, name, true); },
+    addGroupMembers: (_g, ids) => calls.members.push(ids),
+    saveExpense: (e) => calls.saved.push(e),
+    newId: () => 'e1',
+  };
+  return { calls, deps };
+};
+const sum = (xs: { amount: number }[]) => xs.reduce((a, x) => a + x.amount, 0);
+
+test('name resolution: unique, ambiguous, unknown', () => {
+  assert.equal(resolveName('Rahul', users, 'me').status, 'unique');
+  const amb = resolveName('Sita', users, 'me');
+  assert.equal(amb.status, 'ambiguous');
+  assert.deepEqual(amb.matches.map((m) => m.id), ['sita', 'sita2']);
+  assert.equal(resolveName('Zed', users, 'me').status, 'unknown');
+  assert.equal(resolveName('Aarav', users, 'me').status, 'unknown'); // never resolves to yourself
+  // within a group, only its members count: Sita is unique in Pokhara Trip
+  assert.equal(resolveName('Sita', users.filter((x) => trip.memberIds.includes(x.id)), 'me').status, 'unique');
+});
+
+test('group hints', () => {
+  assert.deepEqual(resolveGroupHint('roommates', ctx.groups).map((g) => g.id), ['flat']);
+  assert.deepEqual(resolveGroupHint('pokhara trip', ctx.groups).map((g) => g.id), ['trip']);
+  assert.deepEqual(resolveGroupHint('family', ctx.groups), []);
+});
+
+test('ambiguous name blocks confirm until picked; then equal split is exact', () => {
+  const p = parse('I had lunch with Rahul and Sita. The total bill was Rs. 1,000.');
+  let d = buildDraft(p, ctx, { groupId: null, picks: {} });
+  assert.ok(d.errors.some((e) => /Which Sita/.test(e)));
+  const { calls, deps } = spy();
+  assert.throws(() => confirmDraft(d, ctx, deps));
+  assert.equal(calls.saved.length, 0);
+  d = buildDraft(p, ctx, { groupId: null, picks: { Sita: 'sita2' } });
+  assert.deepEqual(d.errors, []);
+  assert.deepEqual(d.participantIds, ['me', 'rahul', 'sita2']);
+  assert.deepEqual(d.splits.map((s) => s.amount), [33334, 33333, 33333]);
+  assert.ok(d.warnings.some((w) => /assumes you paid/.test(w)));
+  const e = confirmDraft(d, ctx, deps);
+  assert.equal(calls.saved.length, 1);
+  assert.equal(sum(e.splits), 100000);
+  assert.equal(sum(e.payers), 100000);
+  assert.deepEqual(e.payers, [{ userId: 'me', amount: 100000 }]);
+});
+
+test('unknown name -> guest only on confirm, never an account', () => {
+  const p = parse('Pizza Rs 900 with Zed, I paid');
+  const d0 = buildDraft(p, ctx, { groupId: null, picks: {} });
+  assert.ok(d0.errors.some((e) => /Zed isn’t/.test(e)));
+  const d = buildDraft(p, ctx, { groupId: null, picks: { Zed: 'guest' } });
+  assert.deepEqual(d.errors, []);
+  assert.ok(d.participantIds.includes(GUEST_PREFIX + 'Zed'));
+  const { calls, deps } = spy();
+  assert.equal(calls.guests.length, 0); // building the draft created nobody
+  const e = confirmDraft(d, ctx, deps);
+  assert.deepEqual(calls.guests, ['Zed']);
+  assert.ok(e.splits.some((s) => s.userId === 'g1'));
+  assert.ok(!e.splits.some((s) => s.userId.startsWith(GUEST_PREFIX)));
+  // or the unknown name was a typo for someone you know: picking them works, picking a stranger doesn't
+  assert.deepEqual(buildDraft(p, ctx, { groupId: null, picks: { Zed: 'bikash' } }).errors, []);
+  assert.ok(buildDraft(p, ctx, { groupId: 'trip', picks: { Zed: 'bikash' } }).errors.length > 0);
+});
+
+test('shares are recomputed by the calculator (pizza by slices)', () => {
+  const p = parse('We ordered pizza for Rs. 2,500. I had two slices, Rahul had three, and Sita had one.');
+  const d = buildDraft(p, ctx, { groupId: 'trip', picks: {} });
+  assert.deepEqual(d.errors, []);
+  assert.equal(d.mode, 'shares');
+  assert.deepEqual(Object.fromEntries(d.splits.map((s) => [s.userId, s.amount])), { me: 83333, rahul: 125000, sita: 41667 });
+});
+
+test('group hint: all members split equally; outsiders rejected', () => {
+  const p = parse('Yesterday, I bought groceries for Rs. 3,000. Split equally between the roommates.');
+  const d = buildDraft(p, ctx, { groupId: 'flat', picks: {} });
+  assert.deepEqual(d.errors, []);
+  assert.deepEqual(d.participantIds, ['me', 'bikash', 'sita']);
+  assert.equal(sum(d.splits), 300000);
+  assert.equal(d.date, '2026-12-06');
+  const bad = buildDraft(p, ctx, { groupId: 'flat', picks: {}, participantIds: ['me', 'rahul'] });
+  assert.ok(bad.errors.some((e) => /Not in Flat 4B/.test(e)));
+});
+
+test('unnamed friends must be picked; manual participant list fixes it', () => {
+  const p = parse('I paid Rs. 800 for coffee for me and two friends.');
+  assert.ok(buildDraft(p, ctx, { groupId: null, picks: {} }).errors.some((e) => /without a name/.test(e)));
+  const d = buildDraft(p, ctx, { groupId: null, picks: {}, participantIds: ['me', 'rahul', 'bikash'] });
+  assert.deepEqual(d.errors, []);
+  assert.deepEqual(d.splits.map((s) => s.amount), [26667, 26667, 26666]);
+});
+
+test('draft validation: missing / bad amounts', () => {
+  const { calls, deps } = spy();
+  const d = buildDraft(parse('lunch with Rahul'), ctx, { groupId: null, picks: {} });
+  assert.ok(d.errors.some((e) => /How much/.test(e)));
+  assert.throws(() => confirmDraft(d, ctx, deps));
+  const forged = { ...buildDraft(parse('lunch Rs 100 with Rahul'), ctx, { groupId: null, picks: {} }) };
+  assert.deepEqual(forged.errors, []);
+  assert.throws(() => confirmDraft({ ...forged, splits: [{ userId: 'me', amount: 50 }] }, ctx, deps), /add up/);
+  assert.throws(() => confirmDraft({ ...forged, splits: [{ userId: 'stranger', amount: 10000 }] }, ctx, deps), /group or friend/);
+  const exact = buildDraft(parse('Dinner total Rs 1,000. Rahul owes Rs 700 and I had Rs 400'), ctx, { groupId: null, picks: {} });
+  assert.ok(exact.errors.some((e) => /add up/.test(e)));
+  assert.equal(calls.saved.length, 0); // nothing saved by any of the above
+});
+
+test('foreign currency converts into the group currency without losing a cent', () => {
+  const d = buildDraft(parse('Dinner $10 with Rahul and Sita, I paid'), ctx, { groupId: 'trip', picks: {} });
+  const { deps } = spy();
+  const e = confirmDraft(d, ctx, deps);
+  assert.equal(e.currency, 'NPR');
+  assert.equal(e.originalCurrency, 'USD');
+  assert.equal(sum(e.splits), e.amount);
+  assert.equal(sum(e.payers), e.amount);
+});

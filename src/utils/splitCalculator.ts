@@ -69,6 +69,9 @@ export function calculateSplit(total: number, mode: SplitMode, inputs: SplitInpu
       if (amounts.some((a) => a < 0)) return { splits: [], remaining: 0, error: 'An adjustment makes someone’s share negative' };
       return { splits: make(amounts), remaining: 0, error: null };
     }
+
+    case 'items': // needs the item list: see calculateItemSplit() in itemSplit.ts
+      return { splits: [], remaining: 0, error: 'Add items to split by item' };
   }
 }
 

@@ -207,6 +207,39 @@ await as(B,'F2 member B still can', `select is_participant_of('${G}','${A}',null
 await as(B,'Q1 B uploads own QR', `insert into storage.objects(bucket_id,name) values ('payment-qr','${B}/qr.jpg')`, true);
 await as(A,'Q1 A deletes own QR', `delete from storage.objects where bucket_id='payment-qr' and name='${A}/qr.jpg' returning id`, (o) => o !== '[]');
 
+// ---------- Batch B: item-based split receipts ----------
+const EI='20000000-0000-4000-8000-0000000000f1';
+const itemsExpense = (mode='items', id=EI) => `select save_expense((${ej(id,G,'Itemised',1000)} || '{"split_mode":"${mode}"}'::jsonb), ${shp([[A,1000]])}, ${shp([[A,500],[B,300],[GH,200,'g']])})`;
+const rc = (patch = {}, items = null) => `'${JSON.stringify({ merchant: 'Bhojan Griha', subtotal: 900, tax: 100, service_charge: 0, discount: 0, total: 1000, allocation: 'proportional', ...patch,
+  items: items ?? [{ name: 'Momo', quantity: 2, unit_price: 300, total_price: 600, assignees: [{ user_id: A, portion: 1 }, { user_id: B, portion: 1 }] },
+                   { name: 'Tea', quantity: 1, unit_price: 300, total_price: 300, assignees: [{ guest_id: GH, portion: 1 }] }] })}'::jsonb`;
+const saveR = (patch, items, id=EI) => `select save_expense_receipt('${id}', ${rc(patch, items)})`;
+await as(A,'R1 A saves an items-mode group expense', itemsExpense(), true);
+await as(A,'R1 A saves its itemised receipt (guest assignee ok)', saveR(), true);
+await as(A,'R1 re-save replaces it (no duplicates)', saveR(), true);
+await as(B,'R1 member B reads the items and assignments', `select (select count(*) from receipt_items where receipt_id='${EI}') i, (select count(*) from receipt_item_assignments) a`, (o) => o === '[{"i":2,"a":3}]');
+await as(C,'R1 outsider C sees no receipt, items or assignments', `select (select count(*) from expense_receipts) r, (select count(*) from receipt_items) i, (select count(*) from receipt_item_assignments) a`, (o) => o === '[{"r":0,"i":0,"a":0}]');
+await as(C,'R1 outsider C cannot write a receipt for it', saveR(), false);
+await as(B,'R1 B cannot insert receipt items directly', `insert into receipt_items(receipt_id,position,name,unit_price,total_price) values ('${EI}',9,'x',1,1)`, false);
+await as(B,'R1 B cannot edit an assignment directly', `update receipt_item_assignments set portion=9 returning item_id`, false);
+await as(A,'R1 receipt total must equal the expense amount', saveR({ total: 999, tax: 99 }), false);
+await as(A,'R1 items must add up to the subtotal', saveR({ subtotal: 800, tax: 200 }), false);
+await as(A,'R1 subtotal + extras must equal total', saveR({ tax: 50 }), false);
+await as(A,'R1 outsider C as an assignee rejected', saveR({}, [{ name: 'X', unit_price: 900, total_price: 900, assignees: [{ user_id: C }] }]), false);
+await as(A,'R1 assignee with both ids rejected', saveR({}, [{ name: 'X', unit_price: 900, total_price: 900, assignees: [{ user_id: A, guest_id: GH }] }]), false);
+await as(A,'R1 negative price rejected', saveR({ subtotal: 900 }, [{ name: 'X', unit_price: 1000, total_price: 1000, assignees: [{ user_id: A }] }, { name: 'Y', unit_price: -100, total_price: -100, assignees: [{ user_id: B }] }]), false);
+await as(A,'R1 receipt on a non-item expense rejected', `select save_expense_receipt('${E2}', ${rc()})`, false);
+await as(A,'R1 receipt still intact after the rejected writes', `select (select count(*) from receipt_items where receipt_id='${EI}') i`, (o) => o === '[{"i":2}]');
+
+// ---------- Batch B: assistant session log (own rows only) ----------
+await as(A,'AI A logs a session', `insert into ai_expense_sessions(input_text,source,parsed,outcome,expense_id) values ('lunch Rs 1000','local','{}','confirmed','${EI}')`, true);
+await as(B,'AI B cannot see A sessions', `select id from ai_expense_sessions`, (o) => o === '[]');
+await as(B,'AI B cannot log as A', `insert into ai_expense_sessions(user_id,input_text,source,outcome) values ('${A}','x','local','cancelled')`, false);
+await as(A,'AI A cannot attach an expense A cannot see', `insert into ai_expense_sessions(input_text,source,outcome,expense_id) values ('x','local','confirmed','${E3}')`, false);
+await as(B,'AI B cannot delete A sessions', `delete from ai_expense_sessions returning id`, (o) => o === '[]');
+await as(A,'AI A cannot rewrite a session', `update ai_expense_sessions set outcome='cancelled' returning id`, false);
+await as(A,'AI A sees and deletes own', `delete from ai_expense_sessions returning id`, (o) => o !== '[]');
+
 // ---------- Batch A: link a guest to an account ----------
 await as(B,'L1 B cannot link A guest', `select link_guest('${GH}','${B}')`, false);
 await as(A,'L1 A links Hari to D (explicit, atomic)', `select link_guest('${GH}','${D}')`, true);
@@ -222,5 +255,8 @@ await as(A,'L1 cannot link twice', `select link_guest('${GH}','${A}')`, false);
 await as(A,'L1 linked guest cannot be used in new expenses', saveP(EG,G,[[A,900]],[[A,450],[GH,450,'g']],900), false);
 await as(A,'L2 A links GX to A where both are in one expense: shares merge', `select link_guest('${GX}','${A}')`, true);
 await as(A,'L2 merged split row is the sum', `select amount from expense_splits where expense_id='${EG2}' and user_id='${A}'`, (o) => o.includes('1000'));
+await as(A,'R2 guest item assignment moved to D on link', `select (select count(*) from receipt_item_assignments where guest_id='${GH}') g, (select count(*) from receipt_item_assignments where user_id='${D}') d`, (o) => o === '[{"g":0,"d":1}]');
+await as(A,'R2 switching the expense to equal drops its receipt', `select save_expense((${ej(EI,G,'Itemised',1000)} || '{"split_mode":"equal"}'::jsonb), ${shp([[A,1000]])}, ${shp([[A,500],[B,300],[D,200]])})`, true);
+await as(A,'R2 receipt, items and assignments are gone', `select (select count(*) from expense_receipts where expense_id='${EI}') r, (select count(*) from receipt_items where receipt_id='${EI}') i`, (o) => o === '[{"r":0,"i":0}]');
 console.log(bad ? `\n${bad} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(bad ? 1 : 0);

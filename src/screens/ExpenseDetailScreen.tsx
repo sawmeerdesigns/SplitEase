@@ -9,7 +9,7 @@ import { Text } from '../components/Text';
 import { CategoryTile } from '../components/icons';
 import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '../components/ui';
 
-const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments' };
+const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
 
 export default function ExpenseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -89,6 +89,27 @@ export default function ExpenseDetailScreen() {
             );
           })}
         </Card>
+
+        {e.itemSplit && (
+          <>
+            <SectionTitle>Items{e.itemSplit.merchant ? ` · ${e.itemSplit.merchant}` : ''}</SectionTitle>
+            <Card>
+              {e.itemSplit.items.map((it) => (
+                <View key={it.id} className="min-h-10 flex-row items-center py-1.5">
+                  <View className="flex-1">
+                    <Text className="text-[15px] text-ink">{it.quantity !== 1 ? `${it.quantity} × ` : ''}{it.name}</Text>
+                    <Text className="mt-0.5 text-xs text-muted">{it.assignees.map((a) => `${nm(a.userId)}${a.weight > 1 ? ` ×${a.weight}` : ''}`).join(', ')}</Text>
+                  </View>
+                  <Text className="text-[15px] text-ink">{formatMoney(it.price, e.originalCurrency)}</Text>
+                </View>
+              ))}
+              {([['Tax', e.itemSplit.tax], ['Service charge', e.itemSplit.serviceCharge], ['Discount', -e.itemSplit.discount]] as const).filter(([, v]) => v).map(([l, v]) => (
+                <View key={l} className="flex-row justify-between py-1"><Text className="text-sm text-muted">{l}</Text><Text className="text-sm text-muted">{formatMoney(v, e.originalCurrency)}</Text></View>
+              ))}
+              <Text className="mt-1 text-xs text-muted">Extras split {e.itemSplit.allocation === 'manual' ? 'by hand' : 'in proportion to what each person had'}</Text>
+            </Card>
+          </>
+        )}
 
         {(!!e.notes || receipt) && <SectionTitle>Notes and receipt</SectionTitle>}
         {!!e.notes && <Card className="mb-2"><Text className="text-ink">{e.notes}</Text></Card>}
