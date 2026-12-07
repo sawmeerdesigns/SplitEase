@@ -2,11 +2,16 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useStore } from '../store';
-import { useDesktop } from '../utils/useDesktop';
+import { useDesktop, markShellFailed } from '../utils/useDesktop.web'; // same module Metro picks for ../utils/useDesktop on web
 
 // Its own chunk: phones and narrow windows never download react-aria. If it fails to load (offline,
-// stale deploy), fall back to the plain app instead of losing the whole tree.
-const Shell = lazy(() => import('../desktop/Shell').catch(() => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> })));
+// stale deploy), markShellFailed() flips useDesktop() off so the mobile layout (with its tab bar) takes over.
+const Shell = lazy(() =>
+  import('../desktop/Shell').catch(() => {
+    markShellFailed();
+    return { default: ({ children }: { children: ReactNode }) => <>{children}</> };
+  }),
+);
 
 const BARE = new Set(['/login', '/reset-password']);
 

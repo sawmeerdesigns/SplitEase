@@ -56,8 +56,10 @@ export default function Shell({ children }: { children: ReactNode }) {
         if (!pending.current) setPaletteOpen((o) => !o); // a confirm asks for an answer first
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Capture phase: react-native-web's TextInput stops keydown propagation, so a bubbling listener
+    // would never see ⌘K from a form field.
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   return (
