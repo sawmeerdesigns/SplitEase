@@ -1,1 +1,1 @@
-export { default } from '@/screens/InsightsScreen';
+export { InsightsScreen as default } from '@/features/insights';
