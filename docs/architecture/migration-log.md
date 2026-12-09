@@ -7,7 +7,7 @@ The record of the restructure described in [folder-structure.md](folder-structur
 | Branch | `restructure/folder-structure` |
 | Branched from | `sameer` @ `3f6092f` (identical to `main` @ `3f6092f`) |
 | Part 1 recorded | 2026-12-10 |
-| Status | Part 1 done. Owner decisions recorded below; plan amended to match. Phases 1–6 in progress. |
+| Status | Phases 1–6 done (branch `restructure/folder-structure`). Part 4 (owner smoke test on phones, EAS preview builds, pull request) not started. |
 
 ---
 
@@ -363,21 +363,48 @@ The plan (`folder-structure.md`, Parts 3, 5, 6, 10, 11, plus the matching lines 
 
 ## Follow-up list
 
-Items found in Part 1 that need a logic change. **Not done during the move.**
+Items that need a logic change. **Not done during the move.**
 
 - `currency.ts` mixes maths and display (`formatMoney`). Moving display into `shared/formatters` is Rule 7 work.
 - Split `store/index.ts` into session / workspace / preferences stores.
-- Take demo data off production paths (`store/index.ts`, `ScanReceiptScreen`).
 - `id.ts` uses `Math.random` for UUIDs (Rule 8 depends on client IDs).
-- Repositories for `assistant.ts`'s 3 Supabase calls (no repo in Part 6).
 - Set up a GitHub Actions workflow (lint, typecheck, unit, DB, web build). There is no CI yet.
-- Isolate demo data from the store and the receipt scanner.
+- Isolate demo data from the store and the receipt scanner (`store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`).
 - `(auth)` route group with its own `_layout` (and the `app/index.tsx` redirect, if still wanted).
 - Create the Part 6 files marked `*` that need code pulled out of existing files.
 - `expo-system-ui` for `ios.backgroundColor` / `userInterfaceStyle` (prebuild warning).
+- **Rule 11, `infrastructure/assistant/assistant.ts`:** 3 direct Supabase calls (`functions.invoke('parse-expense')`, 2× `from('ai_expense_sessions').insert`). It stays in `infrastructure/assistant/` per owner decision; moving the calls into a repository means splitting `parseDescription` / `logAssistantSession`. ESLint doesn't flag it (the Rule 11 lint rule covers `features/` only).
+- **Rule 11, `features/auth/LoginScreen.tsx`** (`eslint-disable`): imports the client only to check `supabase !== null`. Needs an `isConfigured()` in a repository.
+- **Rule 11, `features/auth/ResetPasswordScreen.tsx`** (`eslint-disable`): calls `supabase?.auth.signOut()` inline. Needs a function in `auth.repo.ts`.
+- **Rule 16 exception:** `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (plain Node can't resolve `src/demo/index.ts`'s `@/` imports). Also, `no-restricted-imports` doesn't check dynamic `import()`, so this test's import out of `core/` isn't caught by lint.
+- **Rule 6 / Platform.OS:** callers still branch on `Platform.OS` (unchanged, logic): `features/profile/AccountScreen`, `features/assistant/AssistantScreen`, `features/expenses/ScanReceiptScreen` (3), `features/expenses/AddExpenseScreen` (2), `features/auth/LoginScreen`, `features/expenses/ExpenseDetailScreen`, `features/settle/SettleUpScreen`, `features/profile/PaymentQrEditor`, `features/expenses/ShareExpense` (2), `features/profile/ProfileEditor`, `shared/components/ui` (2), `infrastructure/share-image/index.ts` (2). None of them branch for OCR or share-image selection; moving the rest behind adapters is a follow-up.
+- **Rule 4:** `shared/components/AppBar`, `TabBar` and `DesktopShell` are app-shell pieces used by `app/` layouts (AppBar also by `search`), not by 2+ features. Kept in `shared/` as Part 6 lists them.
+- **Rule 1:** `app/_layout.tsx` and `app/(tabs)/_layout.tsx` hold navigator setup (layouts, not screens). Every other route file is a one-line re-export.
+- **React DOM warnings on web** (seen in the Phase 4 smoke test, from existing code: the move only changed import lines there): a `<button>` nested in a `<button>` (a pressable inside a list `Card`) and a stray text node inside a `<View>`.
+- `infrastructure/ocr/index.native.ts` and `ocr.types.ts` (Part 6 `*`): OCR moved as a pure rename (`index.ts` native + TS entry, `index.web.ts`), the same adapter shape as Part 9.
 
 ## Phase results
 
 | Phase | Commit | Lint | tsc | Unit | DB (RLS + drift) | Web build |
 |---|---|---|---|---|---|---|
 | Baseline | `388778e` | 0 / 0 | pass | 139 | 270 + 1 | pass |
+| Amend plan | `8479d53` | (docs only) | | | | |
+| 1 Tooling | `9b397cd` | 0 / 0 | pass | 139 | 271 | pass |
+| 2 core | `aefc97c` | 0 / 0 | pass | 139 | 271 | pass (+ Android export) |
+| 3 infrastructure | `574eb88` | 0 / 0 | pass | 139 | 271 | pass (+ iOS export; web OCR + QR screen checked) |
+| 4 shared | `09b4fa0` | 0 / 0 | pass | 139 | 271 | pass |
+| 4 features (12 commits) | `ada4f12` … `2e48e39` | 0 / 0–5 warnings | pass | 139 | 271 | pass |
+| 4 fix-up | `305664e` | 0 / 2 warnings | pass | 139 | 271 | pass (all 22 routes render on web) |
+| 5 clean-up | `2f1c7d7` | 0 / 2 warnings | pass | 139 | 271 | pass (+ Android export) |
+| 6 rules on | see git log | 0 errors / 0 warnings (rules = error) | pass | 139 | 271 | pass |
+
+**Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: 2 (`features/auth/LoginScreen.tsx`, `features/auth/ResetPasswordScreen.tsx`; both on the follow-up list).
+
+### How the move was done
+
+- Every move is a `git mv`. Imports were rewritten by a script that resolves each specifier against the file's old location and writes the new one: relative inside `core/` and inside one feature / infrastructure area, `@/…` elsewhere, and `@/features/<x>` (its `index.ts`) across features. Each feature `index.ts` exports only what routes, `desktop/` or other features import.
+- `sync.ts` was split into `infrastructure/supabase/repositories/*.repo.ts` by whole top-level blocks. The only body change is `export` on six helpers now used across files (`db`, `check`, `colorFor`, `pushExpense`, `uploadReceipt`, `signAvatars`); a line-by-line comparison showed no other line changed. Functions sharing module state stay together in `sync.repo.ts` (`running`, `settingsSaves`). The scheduler and its triggers stay in `infrastructure/sync/sync.ts`.
+- Path strings that aren't imports were updated by hand: `paymentQr.test.ts`'s `new URL(...)` to the share-image service, `test-utils/hooks.mjs` (`SRC`, the client stub suffix), `supabase/tests/rls.test.mjs` (`../schema.sql`, `../migrations/`), npm `test:db` / `test:live`.
+- `src/config/env.ts` holds the 5 existing `EXPO_PUBLIC_*` reads (now module constants; Expo inlines them at build time, so behaviour is the same).
+- Docker was not needed; `db:types` / `db:dump` are added but not run.
+

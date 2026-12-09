@@ -352,10 +352,10 @@ SplitEase/
 │   │   │   ├── syncScheduler.ts          *
 │   │   │   └── syncStatus.ts             *
 │   │   ├── ocr/                            Platform adapter (Part 9)
-│   │   │   ├── ocr.types.ts
-│   │   │   ├── index.ts                    TypeScript entry; re-exports index.native
-│   │   │   ├── index.native.ts             expo-text-extractor (ML Kit / Apple Vision)
-│   │   │   └── index.web.ts                tesseract.js
+│   │   │   ├── index.ts                    Native (expo-text-extractor: ML Kit / Apple Vision) + TypeScript entry
+│   │   │   ├── index.web.ts                tesseract.js
+│   │   │   ├── index.native.ts           * Only if index.ts becomes a pure re-export (code would have to be pulled out)
+│   │   │   └── ocr.types.ts              * Same: OcrResult lives in index.ts today
 │   │   ├── share-image/
 │   │   │   └── index.ts                    Save / share an image (one file; view-shot's web path uses html2canvas-pro)
 │   │   ├── assistant/

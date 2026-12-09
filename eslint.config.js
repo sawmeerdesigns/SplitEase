@@ -2,8 +2,8 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-// Import rules from docs/architecture/folder-structure.md (Part 11). "warn" during the move (Phases 1–5).
-const LEVEL = 'warn';
+// Import rules from docs/architecture/folder-structure.md (Part 11). Errors since Phase 6.
+const LEVEL = 'error';
 
 module.exports = defineConfig([
   expoConfig,
