@@ -396,7 +396,7 @@ Items that need a logic change. **Not done during the move.**
 | 4 features (12 commits) | `ada4f12` … `2e48e39` | 0 / 0–5 warnings | pass | 139 | 271 | pass |
 | 4 fix-up | `305664e` | 0 / 2 warnings | pass | 139 | 271 | pass (all 22 routes render on web) |
 | 5 clean-up | `2f1c7d7` | 0 / 2 warnings | pass | 139 | 271 | pass (+ Android export) |
-| 6 rules on | see git log | 0 errors / 0 warnings (rules = error) | pass | 139 | 271 | pass |
+| 6 rules on | `a49497d` | 0 errors / 0 warnings (rules = error) | pass | 139 | 271 | pass |
 
 **Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: 2 (`features/auth/LoginScreen.tsx`, `features/auth/ResetPasswordScreen.tsx`; both on the follow-up list).
 
