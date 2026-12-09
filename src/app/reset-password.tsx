@@ -1,1 +1,1 @@
-export { default } from '@/screens/ResetPasswordScreen';
+export { ResetPasswordScreen as default } from '@/features/auth';
