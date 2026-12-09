@@ -5,8 +5,8 @@ import { useStore } from '@/store';
 import { paymentQrView } from '@/core/payment-qr/paymentQr';
 import { qrImageUrl } from '@/infrastructure/supabase/repositories/storage.repo';
 import { saveQrToDevice, shareQr } from '@/infrastructure/share-image/index';
-import { Text } from '@/components/Text';
-import { Banner, Button, Empty, notify } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Banner, Button, Empty, notify } from '@/shared/components/ui';
 
 /**
  * Read-only: shows the recipient's QR so you can pay them in your own wallet/bank app.

@@ -5,17 +5,17 @@ import { useStore, useMe } from '@/store';
 import { groupBalances, groupData, groupTransfers } from '@/core/balances/balances';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { CategoryTile, GroupTile, Icon } from '@/components/icons';
-import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '@/components/ui';
-import { RankList } from '@/components/Charts';
+import { Text } from '@/shared/components/Text';
+import { CategoryTile, GroupTile, Icon } from '@/shared/components/icons';
+import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '@/shared/components/ui';
+import { RankList } from '@/shared/components/charts/Charts';
 import type { Category, Expense, Group } from '@/core/types';
-import { AddPersonByName } from '@/components/AddPersonByName';
+import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { removeMemberRemote } from '@/infrastructure/supabase/repositories/groups.repo';
 import { labelFor } from '@/core/people/people';
-import { SettlementCard } from '@/components/SettlementCard';
+import { SettlementCard } from '@/shared/components/SettlementCard';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { LedgerTable } from '@/components/DesktopViews';
+import { LedgerTable } from '@/shared/components/DesktopViews';
 
 type Tab = 'expenses' | 'balances' | 'charts' | 'members';
 

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useStore, useMe } from '@/store';
 import { statusOf } from '@/core/settlements/settlements';
-import { Text } from '@/components/Text';
-import { SettlementCard } from '@/components/SettlementCard';
-import { Empty, SectionTitle, Segmented } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { SettlementCard } from '@/shared/components/SettlementCard';
+import { Empty, SectionTitle, Segmented } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { LedgerTable } from '@/components/DesktopViews';
+import { LedgerTable } from '@/shared/components/DesktopViews';
 
 type Filter = 'all' | 'confirmed' | 'rejected';
 

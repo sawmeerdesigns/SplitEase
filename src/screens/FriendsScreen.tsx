@@ -4,10 +4,10 @@ import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe, useFirstLoad } from '@/store';
 import { friendBalances } from '@/core/balances/balances';
 import { formatMoney } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { Icon } from '@/components/icons';
-import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
-import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
+import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {

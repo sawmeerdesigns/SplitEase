@@ -6,10 +6,10 @@ import { friendBalances, groupBalances } from '@/core/balances/balances';
 import { formatMoney } from '@/core/money/currency';
 import { totalsByCurrency } from '@/core/insights/insightsCalculator';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { Text } from '@/components/Text';
-import { Icon } from '@/components/icons';
-import { FirstLoad, GroupsSkeleton } from '@/components/Skeleton';
-import { StatCards } from '@/components/DesktopViews';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
+import { StatCards } from '@/shared/components/DesktopViews';
 import { ActivityRow } from './ActivityScreen';
 
 const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' | '/settle' | '/expense/assistant' | '/expense/scan' }[] = [

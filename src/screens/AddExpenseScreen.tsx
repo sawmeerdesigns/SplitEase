@@ -10,15 +10,15 @@ import { ItemSplitEditor, emptyItemRow } from '@/components/ItemSplitEditor';
 import { CATEGORIES, detectCategory } from '@/core/categories/categories';
 import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
-import { Text } from '@/components/Text';
-import { CategoryTile, Icon, groupIcon } from '@/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { CategoryTile, Icon, groupIcon } from '@/shared/components/icons';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
-import { AddPersonByName } from '@/components/AddPersonByName';
+import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { DateInput, Dropzone } from '@/components/DesktopViews';
+import { DateInput, Dropzone } from '@/shared/components/DesktopViews';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },

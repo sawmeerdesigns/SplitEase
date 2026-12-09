@@ -10,9 +10,9 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
-import { Text } from '@/components/Text';
-import { Banner, Button, Card, Pill, SectionTitle, goBack } from '@/components/ui';
-import { groupIcon } from '@/components/icons';
+import { Text } from '@/shared/components/Text';
+import { Banner, Button, Card, Pill, SectionTitle, goBack } from '@/shared/components/ui';
+import { groupIcon } from '@/shared/components/icons';
 
 const EXAMPLES = [
   'I had lunch with Rahul and Sita. The total bill was Rs. 1,200.',

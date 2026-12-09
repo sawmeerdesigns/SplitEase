@@ -5,11 +5,11 @@ import { useStore, useMe, useFirstLoad } from '@/store';
 import { currenciesIn, insightsFor } from '@/core/insights/insightsCalculator';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney, symbolOf } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
-import { Button, Card, Empty, Pill, SectionTitle, Toggle } from '@/components/ui';
-import { BarChart, RankList } from '@/components/Charts';
-import { SettlementCard } from '@/components/SettlementCard';
+import { Text } from '@/shared/components/Text';
+import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
+import { Button, Card, Empty, Pill, SectionTitle, Toggle } from '@/shared/components/ui';
+import { BarChart, RankList } from '@/shared/components/charts/Charts';
+import { SettlementCard } from '@/shared/components/SettlementCard';
 import type { Category, Currency } from '@/core/types';
 
 /**

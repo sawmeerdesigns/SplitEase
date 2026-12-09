@@ -2,10 +2,10 @@ import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useFirstLoad } from '@/store';
 import { notificationHref, visibleNotifications } from '@/core/notifications/notifications';
-import { Text } from '@/components/Text';
-import { Icon } from '@/components/icons';
-import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
-import { Button, Card, Empty, relDate } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
+import { Button, Card, Empty, relDate } from '@/shared/components/ui';
 
 export const ICON: Record<string, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', member_added: 'person-add', member_removed: 'person-remove',

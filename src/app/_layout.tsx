@@ -5,8 +5,8 @@ import { View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useStore } from '@/store';
-import { appHeader } from '@/components/AppBar';
-import { DesktopShell } from '@/components/DesktopShell';
+import { appHeader } from '@/shared/components/AppBar';
+import { DesktopShell } from '@/shared/components/DesktopShell';
 
 // Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
 const theme = {

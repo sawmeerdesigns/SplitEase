@@ -1,6 +1,6 @@
 import { expenseNeeds, followParents, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '@/core/sync/syncMerge';
 import { pushStatus } from '@/core/settlements/settlements';
-import { notify } from '@/components/ui';
+import { notify } from '@/shared/components/ui';
 import { COLORS, useStore, type Data } from '@/store';
 import { parsePrefs } from '@/core/notifications/notifications';
 import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';

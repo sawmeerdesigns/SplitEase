@@ -1,5 +1,5 @@
 import { isRejection } from '@/core/sync/syncMerge';
-import { notify } from '@/components/ui';
+import { notify } from '@/shared/components/ui';
 import { useStore } from '@/store';
 import type { Expense, ItemSplit } from '@/core/types';
 import { db, check } from './db';

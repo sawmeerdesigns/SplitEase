@@ -1,7 +1,7 @@
 // Adapted from BoardUI (MIT), components/base/modal/modal.tsx (AlertDialog). See ./LICENSE-BoardUI.
 import { useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { Icon } from '@/components/icons';
+import { Icon } from '@/shared/components/icons';
 import { FOCUS } from './Sidebar';
 
 export interface ConfirmRequest { title: string; message: string; resolve: (ok: boolean) => void }

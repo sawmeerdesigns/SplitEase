@@ -4,8 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useMe, useStore, useUser } from '@/store';
 import { setAvatarRemote, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
 import { setNewPassword } from '@/infrastructure/supabase/repositories/auth.repo';
-import { Text } from './Text';
-import { Avatar, Banner, Button, Card, Field, confirm, relDate } from './ui';
+import { Text } from '@/shared/components/Text';
+import { Avatar, Banner, Button, Card, Field, confirm, relDate } from '@/shared/components/ui';
 
 /** Your picture, name, email and sync status. Cloud changes go to the server first, then to this device. */
 export function ProfileCard() {

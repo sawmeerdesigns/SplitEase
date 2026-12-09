@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { markShellFailed } from '@/shared/hooks/useDesktop.web'; // same module Metro picks for ../utils/useDesktop on web
+import { markShellFailed } from '../hooks/useDesktop.web'; // same module Metro picks for ../utils/useDesktop on web
 
 // The desktop screen views live in the same lazy chunk as the shell (src/desktop/Shell re-exports them), so they
 // cost no extra download: they only render while useDesktop() is true, i.e. once the shell chunk has loaded.

@@ -6,10 +6,10 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { currentReceipt } from '@/core/splitting/expenseForm';
 import { receiptUrl } from '@/infrastructure/supabase/repositories/storage.repo';
-import { Text } from '@/components/Text';
-import { CategoryTile } from '@/components/icons';
+import { Text } from '@/shared/components/Text';
+import { CategoryTile } from '@/shared/components/icons';
 import { ShareExpense } from '@/components/ShareExpense';
-import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '@/components/ui';
+import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '@/shared/components/ui';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
 

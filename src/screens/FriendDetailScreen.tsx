@@ -5,16 +5,16 @@ import { useStore, useMe } from '@/store';
 import { friendBalances } from '@/core/balances/balances';
 import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { formatMoney } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { CategoryTile } from '@/components/icons';
-import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '@/components/ui';
-import { SettlementCard } from '@/components/SettlementCard';
+import { Text } from '@/shared/components/Text';
+import { CategoryTile } from '@/shared/components/icons';
+import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '@/shared/components/ui';
+import { SettlementCard } from '@/shared/components/SettlementCard';
 import { distinguishing } from '@/core/people/people';
 import { findProfileByEmail, linkGuestRemote } from '@/infrastructure/supabase/repositories/friends.repo';
 import { sendReminder } from './FriendsScreen';
 import type { Expense, Settlement, User } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { LedgerTable } from '@/components/DesktopViews';
+import { LedgerTable } from '@/shared/components/DesktopViews';
 
 type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
 

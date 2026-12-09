@@ -4,10 +4,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '@/store';
 import { deletePaymentProfileRemote, savePaymentProfileRemote } from '@/infrastructure/supabase/repositories/settlements.repo';
 import { qrImageUrl } from '@/infrastructure/supabase/repositories/storage.repo';
-import { Text } from './Text';
-import { Banner, Button, Card, Field, Pill, confirm, notify } from './ui';
+import { Text } from '@/shared/components/Text';
+import { Banner, Button, Card, Field, Pill, confirm, notify } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { Dropzone } from './DesktopViews';
+import { Dropzone } from '@/shared/components/DesktopViews';
 
 const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];
 

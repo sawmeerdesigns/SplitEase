@@ -1,7 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 import { useStore } from '@/store';
-import { appHeader } from '@/components/AppBar';
-import { TabBar } from '@/components/TabBar';
+import { appHeader } from '@/shared/components/AppBar';
+import { TabBar } from '@/shared/components/TabBar';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 
 export default function TabsLayout() {

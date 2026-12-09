@@ -3,8 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { useStore } from '@/store';
 import { CURRENCIES } from '@/core/money/currency';
-import { Icon } from '@/components/icons';
-import { Toggle } from '@/components/ui';
+import { Icon } from '@/shared/components/icons';
+import { Toggle } from '@/shared/components/ui';
 import { PaymentQrEditor } from '@/components/PaymentQrEditor';
 import { ChangePassword, ProfileCard } from '@/components/ProfileEditor';
 import { PREFS } from '@/screens/AccountScreen';

@@ -4,9 +4,9 @@ import type { Currency } from '@/core/types';
 import type { ItemEditorState, ItemRow } from '@/core/splitting/itemSplit';
 import { symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
-import { Text } from './Text';
-import { Icon } from './icons';
-import { Button, Pill, Segmented } from './ui';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { Button, Pill, Segmented } from '@/shared/components/ui';
 
 export const emptyItemRow = (people: string[] = []): ItemRow => ({ id: uid(), name: '', qtyText: '1', priceText: '', weights: Object.fromEntries(people.map((p) => [p, 1])) });
 

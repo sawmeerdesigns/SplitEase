@@ -6,7 +6,7 @@ import { Text } from './Text';
 import { Icon } from './icons';
 import { useStore } from '@/store';
 import { visibleNotifications } from '@/core/notifications/notifications';
-import { useDesktop } from '@/shared/hooks/useDesktop';
+import { useDesktop } from '../hooks/useDesktop';
 
 function IconButton({ icon, label, onPress }: { icon: string; label: string; onPress: () => void }) {
   return (

@@ -4,15 +4,15 @@ import { router } from 'expo-router';
 import { useMe, useStore, useFirstLoad } from '@/store';
 import { formatMoney } from '@/core/money/currency';
 import { CATEGORIES } from '@/core/categories/categories';
-import { Text } from '@/components/Text';
-import { Icon } from '@/components/icons';
-import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
-import { Avatar, Card, Empty, Pill, relDate } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
+import { Avatar, Card, Empty, Pill, relDate } from '@/shared/components/ui';
 import { activityHref, visibleNotifications } from '@/core/notifications/notifications';
 import { canRespond } from '@/core/settlements/settlements';
 import type { Activity, ActivityType, Category, User } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { ActivityTable } from '@/components/DesktopViews';
+import { ActivityTable } from '@/shared/components/DesktopViews';
 
 export const ICON: Record<ActivityType, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', comment_added: 'chatbubble',

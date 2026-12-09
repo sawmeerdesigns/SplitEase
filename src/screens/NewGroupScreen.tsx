@@ -3,10 +3,10 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { CURRENCIES } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { GROUP_ICONS, Icon } from '@/components/icons';
-import { Banner, Button, Field, Pill, SectionTitle } from '@/components/ui';
-import { AddPersonByName } from '@/components/AddPersonByName';
+import { Text } from '@/shared/components/Text';
+import { GROUP_ICONS, Icon } from '@/shared/components/icons';
+import { Banner, Button, Field, Pill, SectionTitle } from '@/shared/components/ui';
+import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { labelFor } from '@/core/people/people';
 import type { Currency } from '@/core/types';
 

@@ -1,7 +1,7 @@
 // Adapted from BoardUI (MIT), components/application/app-shell/app-shell.tsx. See ./LICENSE-BoardUI.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'expo-router';
-import { desktopDialogs } from '@/components/ui';
+import { desktopDialogs } from '@/shared/components/ui';
 import { useStore } from '@/store';
 import { Sidebar } from './Sidebar';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';

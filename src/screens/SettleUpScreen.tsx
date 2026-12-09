@@ -4,9 +4,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { Icon } from '@/components/icons';
-import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Icon } from '@/shared/components/icons';
+import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency, PaymentMethod } from '@/core/types';
 

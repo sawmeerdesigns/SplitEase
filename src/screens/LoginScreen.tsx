@@ -4,8 +4,8 @@ import { router } from 'expo-router';
 import { useStore } from '@/store';
 import { supabase } from '@/infrastructure/supabase/client';
 import { requestPasswordReset, signIn } from '@/infrastructure/supabase/repositories/auth.repo';
-import { Text } from '@/components/Text';
-import { Button, Field } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Button, Field } from '@/shared/components/ui';
 
 export default function LoginScreen() {
   const loginDemo = useStore((s) => s.loginDemo);

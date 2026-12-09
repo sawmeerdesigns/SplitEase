@@ -5,10 +5,10 @@ import { useStore, useMe, useFirstLoad } from '@/store';
 import { friendBalances, groupBalances, groupTransfers } from '@/core/balances/balances';
 import type { Currency, Group } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
-import { Text } from '@/components/Text';
-import { GroupTile, Icon } from '@/components/icons';
-import { FirstLoad, GroupsSkeleton } from '@/components/Skeleton';
-import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { GroupTile, Icon } from '@/shared/components/icons';
+import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
+import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '@/shared/components/ui';
 
 export default function GroupsScreen() {
   const me = useMe();

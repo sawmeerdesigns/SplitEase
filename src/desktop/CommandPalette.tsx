@@ -5,7 +5,7 @@ import {
 } from 'react-aria-components';
 import { router, type Href } from 'expo-router';
 import { formatMoney } from '@/core/money/currency';
-import { Icon } from '@/components/icons';
+import { Icon } from '@/shared/components/icons';
 import { useSearch } from '@/screens/SearchScreen';
 import { FOCUS, Kbd, go } from './Sidebar';
 

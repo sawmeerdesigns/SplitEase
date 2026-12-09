@@ -5,8 +5,8 @@ import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-comp
 import { router, type Href } from 'expo-router';
 import { useFirstLoad, useStore } from '@/store';
 import { notificationHref, visibleNotifications } from '@/core/notifications/notifications';
-import { Icon } from '@/components/icons';
-import { relDate } from '@/components/ui';
+import { Icon } from '@/shared/components/icons';
+import { relDate } from '@/shared/components/ui';
 import { ICON } from '@/screens/NotificationsScreen';
 import { FOCUS, go } from './Sidebar';
 

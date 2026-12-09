@@ -7,13 +7,13 @@ import { localDate } from '@/core/sharing/expenseSummary';
 import { CURRENCIES } from '@/core/money/currency';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
 import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
-import { Text } from '@/components/Text';
-import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from '@/components/PaymentQrEditor';
 import { ChangePassword, ProfileCard } from '@/components/ProfileEditor';
 import type { Currency, NotificationPrefs } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { AccountSettings } from '@/components/DesktopViews';
+import { AccountSettings } from '@/shared/components/DesktopViews';
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export const PREFS: [keyof NotificationPrefs, string, string][] = [

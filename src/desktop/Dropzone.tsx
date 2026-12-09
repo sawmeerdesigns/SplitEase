@@ -1,6 +1,6 @@
 // Adapted from BoardUI (MIT), components/base/file-upload/file-upload.tsx. See ./LICENSE-BoardUI.
 import { useRef, useState } from 'react';
-import { Icon } from '@/components/icons';
+import { Icon } from '@/shared/components/icons';
 import { FOCUS } from './Sidebar';
 
 // Same types and size as the storage buckets accept (supabase/schema.sql), so a picked photo is never refused on upload.

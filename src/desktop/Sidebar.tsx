@@ -4,7 +4,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import { router, usePathname, type Href } from 'expo-router';
 import { useStore } from '@/store';
 import { visibleNotifications } from '@/core/notifications/notifications';
-import { Icon } from '@/components/icons';
+import { Icon } from '@/shared/components/icons';
 import { NotificationPopover } from './NotificationPopover';
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);

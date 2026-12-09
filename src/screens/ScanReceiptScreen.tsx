@@ -12,11 +12,11 @@ import { uid } from '@/core/ids/id';
 import { scanScope } from '@/core/splitting/expenseForm';
 import { DEMO_RECEIPT_TEXT } from '@/store/demoReceipt';
 import type { Currency } from '@/core/types';
-import { Text } from '@/components/Text';
+import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from '@/components/ItemSplitEditor';
-import { Banner, Button, Field, Pill, SectionTitle, notify } from '@/components/ui';
+import { Banner, Button, Field, Pill, SectionTitle, notify } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
-import { Dropzone } from '@/components/DesktopViews';
+import { Dropzone } from '@/shared/components/DesktopViews';
 
 type Stage = 'pick' | 'preview' | 'review';
 

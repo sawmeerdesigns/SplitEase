@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import type { Currency } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
-import { Text } from './Text';
-import { Icon } from './icons';
+import { Text } from '../Text';
+import { Icon } from '../icons';
 
 /** Short bar labels, no symbol (the card header names the currency): 400, 2.7k, 48k. */
 const compact = (minor: number) => {

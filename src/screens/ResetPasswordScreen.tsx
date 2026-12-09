@@ -6,8 +6,8 @@ import { useStore } from '@/store';
 import { supabase } from '@/infrastructure/supabase/client';
 import { setNewPassword, startRecovery } from '@/infrastructure/supabase/repositories/auth.repo';
 import { parseRecoveryUrl } from '@/core/auth/recovery';
-import { Text } from '@/components/Text';
-import { Banner, Button, Empty, Field, notify } from '@/components/ui';
+import { Text } from '@/shared/components/Text';
+import { Banner, Button, Empty, Field, notify } from '@/shared/components/ui';
 
 /** Opened by the emailed reset link (splitease://reset-password#…): checks the link, then sets a new password. */
 export default function ResetPasswordScreen() {
