@@ -1,1 +1,1 @@
-export { default } from '@/screens/SettleUpScreen';
+export { SettleUpScreen as default } from '@/features/settle';

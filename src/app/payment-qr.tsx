@@ -1,1 +1,1 @@
-export { default } from '@/screens/PaymentQrScreen';
+export { PaymentQrScreen as default } from '@/features/settle';

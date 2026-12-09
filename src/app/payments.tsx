@@ -1,1 +1,1 @@
-export { default } from '@/screens/PaymentsScreen';
+export { PaymentsScreen as default } from '@/features/settle';
