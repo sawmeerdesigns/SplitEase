@@ -417,7 +417,7 @@ Also open (not ranked by the owner):
 | 4 fix-up | `305664e` | 0 / 2 warnings | pass | 139 | 271 | pass (all 22 routes render on web) |
 | 5 clean-up | `2f1c7d7` | 0 / 2 warnings | pass | 139 | 271 | pass (+ Android export) |
 | 6 rules on | `a49497d` | 0 errors / 0 warnings (rules = error) | pass | 139 | 271 | pass |
-| Review fixes + rule amendments ([0002](../decisions/0002-rule-amendments-after-review.md)) | see git log | 0 / 0 (path-based rules, as errors) | pass | 139 | 271 | pass |
+| Review fixes + rule amendments ([0002](../decisions/0002-rule-amendments-after-review.md)) | `aaf4ebb` | 0 / 0 (path-based rules, as errors) | pass | 139 | 271 | pass |
 
 **Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: **7**, all with a reason and on the follow-up list:
   - `features/assistant/AssistantScreen.tsx` (react-hooks, pre-existing)
