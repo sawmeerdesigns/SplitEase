@@ -1,1 +1,1 @@
-export { default } from '@/screens/NewGroupScreen';
+export { NewGroupScreen as default } from '@/features/groups';
