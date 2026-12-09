@@ -1,1 +1,1 @@
-export { default } from '@/screens/AssistantScreen';
+export { AssistantScreen as default } from '@/features/assistant';

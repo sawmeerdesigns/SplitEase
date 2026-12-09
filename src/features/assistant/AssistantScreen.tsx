@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
 import { logAssistantSession, parseDescription } from '@/infrastructure/assistant/assistant';
 import { putPrefill } from '@/features/expenses';
-import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '@/features/assistant';
+import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '.';
 import type { ParsedExpense } from '@/core/parsing/expenseParser';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
