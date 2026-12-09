@@ -279,7 +279,7 @@ Prebuild warnings, for information: `ios.backgroundColor` and `userInterfaceStyl
 | Supabase CLI | **Available**: `/opt/homebrew/bin/supabase`, version 3.5.0 |
 | Docker | **CLI installed** (29.7.2, Docker Desktop, context `desktop-linux`, socket `~/.docker/run/docker.sock` present), but **the daemon does not respond**: `docker info` and `docker version` hung for over 120 s and were stopped. `db:types` / `db:dump` won't work until Docker Desktop is running. Per 1.7, drift protection stays on PGlite, which is already how the existing drift check works. |
 | CocoaPods | 1.17.0 (used for the native check) |
-| `@/` alias on web and native | **Not checked yet.** 1.7 says to confirm it after Phase 1. The alias is configured but unused today. |
+| `@/` alias on web and native | **Proved during the phases** (updated after the second review): every phase's `npm run build:web` resolved it (web); `npx expo export -p android` after Phases 2 and 5 and `-p ios` after Phase 3 succeeded with `@/` imports in use (native). The test loader resolves it for `node:test` since Phase 1. |
 
 ---
 
@@ -383,9 +383,11 @@ Items that need a logic change. **Not done during the move.** In the owner's pri
    - `features/auth/LoginScreen.tsx` imports the client only to check `supabase !== null`. Needs an `isConfigured()` in a repository.
    - `features/auth/ResetPasswordScreen.tsx` calls `supabase?.auth.signOut()` inline. Needs a function in `auth.repo.ts`.
    - `repositories/sync.repo.ts` and `repositories/expenses.repo.ts` import `notify` from `shared/components/ui`. Replace it with returned results or an event.
-6. **Platform.**
+6. **Platform adapters.** Each of these picks a different implementation on web and native, so it belongs behind an adapter in `infrastructure/` (amended Rule 6):
    - Move `ShareExpense`'s `captureRef` result-format check into the share-image adapter.
    - OCR `index.native.ts` + `ocr.types.ts` (Part 6 `*`).
+   - `features/profile/AccountScreen.tsx` `exportFile`: web downloads a file (`document.createElement('a')`, `Blob`, `URL.createObjectURL`); native opens the share sheet (`Share.share`).
+   - `shared/components/ui.tsx` `confirm` / `notify`: web uses `window.confirm` / `window.alert` (or the desktop dialogs); native uses `Alert.alert`.
 7. **React warnings on web** (from existing code, seen in the Phase 4 smoke test): a `<button>` inside a `<button>` (a pressable inside a list `Card`), and a stray text node inside a `<View>`.
 8. **Isolate demo data** from the store and the receipt scanner. `store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`. `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (marked `eslint-disable`), because plain Node can't load `src/demo/index.ts`.
 9. **CI.** Add a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
@@ -393,15 +395,21 @@ Items that need a logic change. **Not done during the move.** In the owner's pri
 
 Also open (not ranked by the owner):
 
-- `features/assistant/AssistantScreen.tsx:52`: `eslint-disable-line react-hooks/exhaustive-deps` (pre-existing on main). Its `useMemo` reads `ctx`, which the dependency list doesn't name.
+- `features/assistant/AssistantScreen.tsx:52`: `eslint-disable-line react-hooks/exhaustive-deps` (pre-existing on main). `ctx` is a new object every render, so its parts (`users`, `groups`, `me`) are listed instead. But `defaultCurrency`, which is also in `ctx`, isn't listed, so the draft may not recompute when it changes. Check and fix with the dependency list.
 - Split `store/index.ts` into session / workspace / preferences stores.
 - The Part 6 files marked `*` that need code pulled out of existing files.
 - `expo-system-ui` for `ios.backgroundColor` / `userInterfaceStyle` (prebuild warning).
-- Remaining `Platform.OS` uses are small UI tweaks, allowed by the amended Rule 6:
-  - `KeyboardAvoidingView`: `AssistantScreen`, `LoginScreen`, `ExpenseDetailScreen`, `SettleUpScreen`
-  - also `ScanReceiptScreen` (3), `AddExpenseScreen` (2), `ProfileEditor`, `AccountScreen`, `PaymentQrEditor`, `shared/components/ui` (2), and inside the share-image adapter (2)
-  - the one that isn't a UI tweak is in item 6.
-- `import/no-restricted-paths` doesn't check dynamic `import()` outside `core/`. In `core/`, `no-restricted-syntax` covers it.
+- Remaining `Platform.OS` uses that are small UI tweaks, allowed by the amended Rule 6:
+  - `KeyboardAvoidingView` behaviour: `AssistantScreen`, `LoginScreen`, `AddExpenseScreen`, `ExpenseDetailScreen`, `ScanReceiptScreen`, `SettleUpScreen`
+  - text only: `ScanReceiptScreen`, `ShareExpense`
+  - image-picker `base64` on web plus a data-URL conversion: `AddExpenseScreen`, `ScanReceiptScreen`, `ProfileEditor`, `PaymentQrEditor`. These are borderline: the same library on both, but the conversion is duplicated four times, and the planned `infrastructure/media/` adapter (Part 6 `*`) would hold it.
+  - inside the share-image adapter (2)
+
+  The uses that pick different implementations are in item 6.
+- Lint coverage of dynamic `import()` (corrected after the second review; the earlier note here was wrong):
+  - `import/no-restricted-paths` **does** check dynamic `import()` with a string-literal specifier, so every path boundary covers both forms. The reviewer's probes confirmed this for features, infrastructure and the client.
+  - `no-restricted-imports` (package bans) only sees static imports, so dynamic `import('@supabase/…')` is banned separately with `no-restricted-syntax`, everywhere outside `repositories/`.
+  - In `core/`, dynamic imports must be string literals (also `no-restricted-syntax`), and the allowlist applies to them too.
 
 ## Phase results
 
@@ -420,10 +428,10 @@ Also open (not ranked by the owner):
 | Review fixes + rule amendments ([0002](../decisions/0002-rule-amendments-after-review.md)) | `aaf4ebb` | 0 / 0 (path-based rules, as errors) | pass | 139 | 271 | pass |
 
 **Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: **7**, all with a reason and on the follow-up list:
-  - `features/assistant/AssistantScreen.tsx` (react-hooks, pre-existing)
+  - `features/assistant/AssistantScreen.tsx` (react-hooks, pre-existing; `defaultCurrency` not in deps)
   - `features/auth/LoginScreen.tsx`, `features/auth/ResetPasswordScreen.tsx`, `infrastructure/assistant/assistant.ts` (Rule 11)
   - `infrastructure/supabase/repositories/sync.repo.ts`, `expenses.repo.ts` (infrastructure → UI)
-  - `core/parsing/receiptParser.test.ts` (Rule 3 / demo, two rules on one line)
+  - `core/parsing/receiptParser.test.ts` (Rule 3 / demo; `import/no-restricted-paths` only, since the `core/` allowlist accepts its relative path and the path zone catches the escape)
 
   (The count of 2 written at Phase 6 was wrong: it missed the pre-existing `AssistantScreen` line.)
 

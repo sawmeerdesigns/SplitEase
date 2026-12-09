@@ -42,11 +42,11 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Folder structure rules
 
-The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan). Import direction (Part 7): `core/` imports only `core/`; `infrastructure/` never imports `features/`, `app/` or UI (`shared/components/`, `desktop/`).
+The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan). Import direction (Part 7): `core/` imports only `core/`; `infrastructure/` never imports `features/`, `app/` or UI (`shared/components/`, `desktop/`); `app/` layouts may also import `store/`, `shared/` and `infrastructure/` start-up functions (e.g. `scheduleSync`).
 
-> Rules 1, 4, 6 and 11 amended after the review: see [0002](docs/decisions/0002-rule-amendments-after-review.md).
+> Rules 1, 4, 6 and 11 amended after the reviews (Rule 1 twice): see [0002](docs/decisions/0002-rule-amendments-after-review.md).
 
-1. Route files only re-export a screen. `_layout.tsx` files may contain navigation-level logic only: auth redirects, the desktop/mobile switch, providers.
+1. Route files only re-export a screen. `_layout.tsx` files may contain navigation-level logic only: auth redirects, the desktop/mobile switch, providers, and app start-up (e.g. starting sync after hydration).
 2. Every expense, split, balance and settlement calculation lives once, in `core/`. Platforms never duplicate it.
 3. `core/` is pure TypeScript. It never imports React, React Native, Expo, Supabase, Zustand or anything outside `core/`. Inside `core/`, imports are always relative.
 4. A component used by one feature lives in that feature. `shared/` holds code used by two or more features, or by `app/` layouts.

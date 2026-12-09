@@ -154,7 +154,8 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 ```
 src/
-  app/             Expo Router routes (thin re-exports of feature screens)
+  app/             Expo Router routes: one-line re-exports of feature screens; _layout.tsx files hold
+                   navigation-level logic (auth redirects, desktop/mobile switch, providers, start-up sync)
   features/        one folder per product area: home, groups, friends, expenses, settle, activity, insights,
                    notifications, search, assistant, profile, auth (each with an index.ts public API)
   core/            pure TypeScript business logic + tests: splitting, money, balances, debt-simplification,

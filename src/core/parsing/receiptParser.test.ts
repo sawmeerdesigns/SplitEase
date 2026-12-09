@@ -161,7 +161,7 @@ test('discount printed as negative, EUR decimal comma', () => {
 });
 
 test('the demo sample receipt parses cleanly and matches its itemised demo expense', async () => {
-  // eslint-disable-next-line import/no-restricted-paths, no-restricted-syntax -- follow-up: test reads the demo receipt text from src/demo (plain Node can't load src/demo/index.ts); move the fixture into core or load it via the test loader
+  // eslint-disable-next-line import/no-restricted-paths -- follow-up: test reads the demo receipt text from src/demo (plain Node can't load src/demo/index.ts); move the fixture into core or load it via the test loader
   const { DEMO_RECEIPT_TEXT } = await import('../../demo/demoReceipt.ts');
   const r = parseReceipt(DEMO_RECEIPT_TEXT);
   assert.equal(r.merchant, 'THAKALI KITCHEN (DEMO)');

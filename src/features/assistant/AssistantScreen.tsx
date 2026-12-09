@@ -49,7 +49,7 @@ export default function AssistantScreen() {
     setResult({ ...r, text });
   };
 
-  const draft = useMemo(() => (result ? buildDraft(result.parsed, ctx, choices) : null), [result, choices, users, groups, me]); // eslint-disable-line react-hooks/exhaustive-deps -- pre-existing on main; see follow-up list
+  const draft = useMemo(() => (result ? buildDraft(result.parsed, ctx, choices) : null), [result, choices, users, groups, me]); // eslint-disable-line react-hooks/exhaustive-deps -- ctx is a new object every render, so its parts (users, groups, me) are listed instead; follow-up: defaultCurrency (also in ctx) isn't listed
   const group = groups.find((g) => g.id === choices.groupId);
   const hinted = result ? resolveGroupHint(result.parsed.groupHint, groups) : [];
   const candidates = group ? users.filter((u) => group.memberIds.includes(u.id)) : users;
