@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMe, useStore } from '../store';
 import { formatMoney } from '../utils/currency';
 import { CATEGORIES } from '../utils/categories';
-import { visibleNotifications } from '../utils/notifications';
+import { activityHref, visibleNotifications } from '../utils/notifications';
 import { canRespond } from '../utils/settlements';
 import { Icon } from '../components/icons';
 import { Avatar, Empty, relDate } from '../components/ui';
@@ -27,6 +27,7 @@ const opens = (a: Activity) => !!a.expenseId && a.type !== 'expense_deleted';
 export function ActivityTable({ items, total, f }: { items: Activity[]; total: number; f: ActivityFilters }) {
   const me = useMe();
   const { users, groups, expenses } = useStore();
+  const hrefOf = (a: Activity) => activityHref(a, me, { expense: (id) => expenses.some((x) => x.id === id && !x.deletedAt), group: (id) => groups.some((g) => g.id === id) });
   const columns: Col<Activity>[] = [
     {
       id: 'what', label: 'Activity', rowHeader: true,
@@ -93,8 +94,8 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         columns={columns}
         rows={items}
         initialSort={{ column: 'at', direction: 'descending' }}
-        onOpen={(a) => { if (opens(a)) router.push(`/expense/${a.expenseId}`); }}
-        canOpen={opens}
+        onOpen={(a) => { const href = hrefOf(a); if (href) router.push(href as never); }}
+        canOpen={(a) => !!hrefOf(a)}
         empty={f.filtered ? (
           <Empty icon="search" title="No activity matches these filters" body="Entries that match your search, group, category and dates will show here" action={{ label: 'Clear filters', onPress: f.clear }} />
         ) : (

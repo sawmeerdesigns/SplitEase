@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, Share, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe, useFirstLoad } from '../store';
 import { friendBalances } from '../utils/balances';
 import { formatMoney } from '../utils/currency';
@@ -29,6 +29,8 @@ export async function sendReminder(u: User, amount: number, currency: Currency, 
 
 export default function FriendsScreen() {
   const me = useMe();
+  const scroll = useRef<FlatList<(typeof shown)[number]>>(null);
+  useScrollToTop(scroll);
   const loading = useFirstLoad();
   const { users, groups, expenses, settlements, defaultCurrency, hiddenFriendIds, logReminder } = useStore();
   const [q, setQ] = useState('');
@@ -47,6 +49,7 @@ export default function FriendsScreen() {
 
   return (
     <FlatList
+      ref={scroll}
       className="flex-1 bg-canvas"
       contentContainerClassName="p-4 pb-32"
       data={shown}

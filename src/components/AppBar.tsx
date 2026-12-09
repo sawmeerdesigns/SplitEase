@@ -57,7 +57,7 @@ function Bell() {
 
 // Screens where search would throw away a half-filled form, plus search itself.
 const NO_SEARCH = new Set(['expense/add', 'settle', 'group/new', 'friend/new', 'search', 'reset-password']);
-const TAB_ROOTS = new Set(['index', 'friends', 'activity', 'account', 'add', 'insights']);
+const TAB_ROOTS = new Set(['index', 'groups', 'friends', 'account']);
 
 interface HeaderProps { navigation: { goBack(): void }; route: { name: string }; options: { title?: string }; back?: unknown }
 

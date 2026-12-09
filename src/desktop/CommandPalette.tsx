@@ -12,7 +12,8 @@ import { FOCUS, Kbd, go } from './Sidebar';
 const PAGES: { label: string; icon: string; href: string }[] = [
   { label: 'Add expense', icon: 'add-circle', href: '/expense/add' },
   { label: 'Settle up', icon: 'swap-horizontal', href: '/settle' },
-  { label: 'Groups', icon: 'people', href: '/' },
+  { label: 'Home', icon: 'home', href: '/' },
+  { label: 'Groups', icon: 'people', href: '/groups' },
   { label: 'Friends', icon: 'person', href: '/friends' },
   { label: 'Activity', icon: 'time', href: '/activity' },
   { label: 'Insights', icon: 'pie-chart', href: '/insights' },

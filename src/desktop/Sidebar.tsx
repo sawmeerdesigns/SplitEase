@@ -67,7 +67,8 @@ function NavItem({ icon, label, href, selected, badge, onPress, popover }: {
 }
 
 const NAV: { key: string; label: string; icon: string; href: string; match: (p: string) => boolean }[] = [
-  { key: 'groups', label: 'Groups', icon: 'people', href: '/', match: (p) => p === '/' || p.startsWith('/group') },
+  { key: 'home', label: 'Home', icon: 'home', href: '/', match: (p) => p === '/' },
+  { key: 'groups', label: 'Groups', icon: 'people', href: '/groups', match: (p) => p.startsWith('/group') },
   { key: 'friends', label: 'Friends', icon: 'person', href: '/friends', match: (p) => p.startsWith('/friend') },
   { key: 'activity', label: 'Activity', icon: 'time', href: '/activity', match: (p) => p === '/activity' },
   { key: 'insights', label: 'Insights', icon: 'pie-chart', href: '/insights', match: (p) => p === '/insights' },

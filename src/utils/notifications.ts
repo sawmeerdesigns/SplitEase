@@ -1,4 +1,4 @@
-import type { AppNotification, NotificationPrefs } from '../types/index.ts';
+import type { Activity, AppNotification, NotificationPrefs } from '../types/index.ts';
 
 export const DEFAULT_PREFS: NotificationPrefs = { expenses: true, groups: true, payments: true };
 
@@ -20,6 +20,14 @@ export function notificationHref(n: AppNotification, has: { expense: (id: string
   if (n.expenseId && n.type !== 'expense_deleted' && has.expense(n.expenseId)) return `/expense/${n.expenseId}`;
   if (n.groupId && n.type !== 'member_removed' && has.group(n.groupId)) return `/group/${n.groupId}`;
   return null;
+}
+
+/** Where tapping an activity row goes: the expense, else its group, else Payments for a payment, else the person who did it. */
+export function activityHref(a: Activity, me: string, has: { expense: (id: string) => boolean; group: (id: string) => boolean }): string | null {
+  if (a.expenseId && a.type !== 'expense_deleted' && has.expense(a.expenseId)) return `/expense/${a.expenseId}`;
+  if (a.type === 'settlement') return '/payments';
+  if (a.groupId && has.group(a.groupId)) return `/group/${a.groupId}`;
+  return a.userId !== me ? `/friend/${a.userId}` : null;
 }
 
 /** Validates the profile's stored preferences (untrusted JSON): anything not a boolean falls back to on. */

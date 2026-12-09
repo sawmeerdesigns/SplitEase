@@ -8,9 +8,9 @@ import { Text } from '../components/Text';
 import { Icon } from '../components/icons';
 import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
 import { Avatar, Card, Empty, Pill, relDate } from '../components/ui';
-import { visibleNotifications } from '../utils/notifications';
+import { activityHref, visibleNotifications } from '../utils/notifications';
 import { canRespond } from '../utils/settlements';
-import type { ActivityType, Category, User } from '../types';
+import type { Activity, ActivityType, Category, User } from '../types';
 import { useDesktop } from '../utils/useDesktop';
 import { ActivityTable } from '../components/DesktopViews';
 
@@ -28,7 +28,7 @@ export const renderActivity = (text: string, me: string, users: User[]) =>
 const cutoff = (days: number) => (days ? new Date(Date.now() - days * 86400000).toISOString() : '');
 
 export default function ActivityScreen() {
-  const { activity, groups, users, expenses } = useStore();
+  const { activity, groups, users } = useStore();
   const me = useMe();
   const loading = useFirstLoad();
   const desktop = useDesktop();
@@ -107,33 +107,38 @@ export default function ActivityScreen() {
         )
       }
       ItemSeparatorComponent={() => <View className="h-2" />}
-      renderItem={({ item: a }) => {
-        const e = a.expenseId && a.type !== 'expense_deleted' ? expenses.find((x) => x.id === a.expenseId && !x.deletedAt) : undefined;
-        const net = e ? (e.payers.find((p) => p.userId === me)?.amount ?? 0) - (e.splits.find((x) => x.userId === me)?.amount ?? 0) : 0;
-        const badge = a.category && a.type.startsWith('expense') ? CATEGORIES[a.category].icon : ICON[a.type];
-        return (
-          <View className="px-4">
-            <Card onPress={a.expenseId && a.type !== 'expense_deleted' ? () => router.push(`/expense/${a.expenseId}`) : undefined} className="flex-row items-start p-3">
-              <View>
-                <Avatar user={users.find((u) => u.id === a.userId)} size={40} />
-                <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
-                  <Icon name={badge} size={11} color="#ffffff" />
-                </View>
-              </View>
-              <View className="ml-3 flex-1">
-                <Text className={`text-sm leading-5 text-ink ${a.type === 'expense_deleted' ? 'line-through' : ''}`}>{renderActivity(a.text, me, users)}</Text>
-                {e && a.type !== 'comment_added' && (
-                  <Text className={`mt-0.5 text-sm font-medium ${net > 0 ? 'text-owed' : net < 0 ? 'text-owe' : 'text-muted'}`}>
-                    {net > 0 ? `You get back ${formatMoney(net, e.currency)}` : net < 0 ? `You owe ${formatMoney(-net, e.currency)}` : 'You don’t owe anything'}
-                  </Text>
-                )}
-                <Text className="mt-1 text-xs text-muted">{relDate(a.at)} · {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-              </View>
-            </Card>
-          </View>
-        );
-      }}
+      renderItem={({ item: a }) => <View className="px-4"><ActivityRow a={a} /></View>}
     />
+  );
+}
+
+/** One feed entry; a tap opens what it is about (see activityHref). Also used for Recent activity on Home. */
+export function ActivityRow({ a }: { a: Activity }) {
+  const { users, expenses, groups } = useStore();
+  const me = useMe();
+  const e = a.expenseId && a.type !== 'expense_deleted' ? expenses.find((x) => x.id === a.expenseId && !x.deletedAt) : undefined;
+  const net = e ? (e.payers.find((p) => p.userId === me)?.amount ?? 0) - (e.splits.find((x) => x.userId === me)?.amount ?? 0) : 0;
+  const badge = a.category && a.type.startsWith('expense') ? CATEGORIES[a.category].icon : ICON[a.type];
+  const href = activityHref(a, me, { expense: (id) => expenses.some((x) => x.id === id && !x.deletedAt), group: (id) => groups.some((g) => g.id === id) });
+  return (
+    <Card onPress={href ? () => router.push(href as never) : undefined} className="flex-row items-start p-3">
+      <View>
+        <Avatar user={users.find((u) => u.id === a.userId)} size={40} />
+        <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
+          <Icon name={badge} size={11} color="#ffffff" />
+        </View>
+      </View>
+      <View className="ml-3 flex-1">
+        <Text className={`text-sm leading-5 text-ink ${a.type === 'expense_deleted' ? 'line-through' : ''}`}>{renderActivity(a.text, me, users)}</Text>
+        {e && a.type !== 'comment_added' && (
+          <Text className={`mt-0.5 text-sm font-medium ${net > 0 ? 'text-owed' : net < 0 ? 'text-owe' : 'text-muted'}`}>
+            {net > 0 ? `You get back ${formatMoney(net, e.currency)}` : net < 0 ? `You owe ${formatMoney(-net, e.currency)}` : 'You don’t owe anything'}
+          </Text>
+        )}
+        <Text className="mt-1 text-xs text-muted">{relDate(a.at)} · {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+      </View>
+      {href && <View className="ml-2 self-center"><Icon name="chevron-forward" size={16} /></View>}
+    </Card>
   );
 }
 

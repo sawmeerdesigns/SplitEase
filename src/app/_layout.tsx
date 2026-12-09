@@ -50,6 +50,8 @@ export default function RootLayout() {
             <Stack.Screen name="payment-qr" options={{ title: 'Payment QR' }} />
             <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
             <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+            <Stack.Screen name="insights" options={{ title: 'Insights' }} />
           </Stack.Protected>
           <Stack.Screen name="login" options={{ headerShown: false }} />
           {/* Opened from the emailed reset link, signed in or not */}

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe } from '../store';
 import { CATEGORIES } from '../utils/categories';
 import { localDate } from '../utils/expenseSummary';
@@ -35,6 +35,8 @@ async function exportFile(name: string, mime: string, content: string) {
 
 export default function AccountScreen() {
   const me = useMe();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scroll);
   const s = useStore();
   const [syncing, setSyncing] = useState(false);
   const desktop = useDesktop();
@@ -98,7 +100,7 @@ export default function AccountScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
+    <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
       <ProfileCard />
 
       <SectionTitle>Your payment QR</SectionTitle>
