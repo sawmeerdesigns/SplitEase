@@ -6,7 +6,7 @@ import {
 import { router, type Href } from 'expo-router';
 import { formatMoney } from '@/core/money/currency';
 import { Icon } from '@/shared/components/icons';
-import { useSearch } from '@/screens/SearchScreen';
+import { useSearch } from '@/features/search';
 import { FOCUS, Kbd, go } from './Sidebar';
 
 const PAGES: { label: string; icon: string; href: string }[] = [

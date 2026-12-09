@@ -1,1 +1,1 @@
-export { default } from '@/screens/SearchScreen';
+export { SearchScreen as default } from '@/features/search';
