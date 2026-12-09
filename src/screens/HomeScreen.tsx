@@ -10,7 +10,7 @@ import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
 import { StatCards } from '@/shared/components/DesktopViews';
-import { ActivityRow } from './ActivityScreen';
+import { ActivityRow } from '@/features/activity';
 
 const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' | '/settle' | '/expense/assistant' | '/expense/scan' }[] = [
   { icon: 'add-circle', label: 'Add expense', href: '/expense/add' },

@@ -8,7 +8,7 @@ import { activityHref, visibleNotifications } from '@/core/notifications/notific
 import { canRespond } from '@/core/settlements/settlements';
 import { Icon } from '@/shared/components/icons';
 import { Avatar, Empty, relDate } from '@/shared/components/ui';
-import { DATES, ICON, renderActivity } from '@/screens/ActivityScreen';
+import { DATES, ICON, renderActivity } from '@/features/activity';
 import type { Activity, Category } from '@/core/types';
 import { DataTable, Select, type Col } from './DataTable';
 import { FOCUS } from './Sidebar';

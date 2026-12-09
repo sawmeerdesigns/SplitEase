@@ -1,1 +1,1 @@
-export { default } from '@/screens/ActivityScreen';
+export { ActivityScreen as default } from '@/features/activity';
