@@ -1,1 +1,1 @@
-export { default } from '@/screens/AddExpenseScreen';
+export { AddExpenseScreen as default } from '@/features/expenses';

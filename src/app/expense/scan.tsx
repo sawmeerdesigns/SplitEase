@@ -1,1 +1,1 @@
-export { default } from '@/screens/ScanReceiptScreen';
+export { ScanReceiptScreen as default } from '@/features/expenses';
