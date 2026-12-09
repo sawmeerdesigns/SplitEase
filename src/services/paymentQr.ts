@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
-import { parseImageDataUri } from '../utils/paymentQr';
+import { parseImageDataUri } from '@/core/payment-qr/paymentQr';
 
 /** A local file for the image: file:// passes through, data: URIs are written out, https is downloaded. */
 async function toLocalFile(uri: string, fileName: string): Promise<string> {

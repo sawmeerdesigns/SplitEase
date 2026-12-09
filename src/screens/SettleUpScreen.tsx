@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useStore, useMe } from '../store';
-import { friendBalances, groupTransfers } from '../utils/balances';
-import { formatMoney, minorToInput, parseMoney } from '../utils/currency';
-import { Text } from '../components/Text';
-import { Icon } from '../components/icons';
-import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '../components/ui';
-import { initialStatus, statusOf } from '../utils/settlements';
-import type { Currency, PaymentMethod } from '../types';
+import { useStore, useMe } from '@/store';
+import { friendBalances, groupTransfers } from '@/core/balances/balances';
+import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { Icon } from '@/components/icons';
+import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '@/components/ui';
+import { initialStatus, statusOf } from '@/core/settlements/settlements';
+import type { Currency, PaymentMethod } from '@/core/types';
 
 interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
 const METHODS: { m: PaymentMethod; icon: string }[] = [{ m: 'Cash', icon: 'cash' }, { m: 'Bank Transfer', icon: 'business' }, { m: 'Digital Wallet', icon: 'phone-portrait' }];

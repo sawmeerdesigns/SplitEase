@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { useMe, useStore } from '../store';
-import { CATEGORIES } from '../utils/categories';
-import { formatMoney } from '../utils/currency';
-import { AppBar } from '../components/AppBar';
-import { Text } from '../components/Text';
-import { CategoryTile, GroupTile, Icon } from '../components/icons';
-import { Avatar, Card, DateStamp, Empty, SectionTitle } from '../components/ui';
+import { useMe, useStore } from '@/store';
+import { CATEGORIES } from '@/core/categories/categories';
+import { formatMoney } from '@/core/money/currency';
+import { AppBar } from '@/components/AppBar';
+import { Text } from '@/components/Text';
+import { CategoryTile, GroupTile, Icon } from '@/components/icons';
+import { Avatar, Card, DateStamp, Empty, SectionTitle } from '@/components/ui';
 
 /** Groups, friends and expenses matching `q`. Shared with the desktop ⌘K palette (src/desktop/CommandPalette). */
 export function useSearch(q: string) {

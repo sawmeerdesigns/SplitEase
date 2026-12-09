@@ -1,18 +1,18 @@
 import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, ScrollView, Share, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
-import { useStore, useMe } from '../store';
-import { CATEGORIES } from '../utils/categories';
-import { localDate } from '../utils/expenseSummary';
-import { CURRENCIES } from '../utils/currency';
-import { signOut, syncNow, updateProfileRemote } from '../services/sync';
-import { Text } from '../components/Text';
-import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '../components/ui';
-import { PaymentQrEditor } from '../components/PaymentQrEditor';
-import { ChangePassword, ProfileCard } from '../components/ProfileEditor';
-import type { Currency, NotificationPrefs } from '../types';
-import { useDesktop } from '../utils/useDesktop';
-import { AccountSettings } from '../components/DesktopViews';
+import { useStore, useMe } from '@/store';
+import { CATEGORIES } from '@/core/categories/categories';
+import { localDate } from '@/core/sharing/expenseSummary';
+import { CURRENCIES } from '@/core/money/currency';
+import { signOut, syncNow, updateProfileRemote } from '@/services/sync';
+import { Text } from '@/components/Text';
+import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '@/components/ui';
+import { PaymentQrEditor } from '@/components/PaymentQrEditor';
+import { ChangePassword, ProfileCard } from '@/components/ProfileEditor';
+import type { Currency, NotificationPrefs } from '@/core/types';
+import { useDesktop } from '@/shared/hooks/useDesktop';
+import { AccountSettings } from '@/components/DesktopViews';
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export const PREFS: [keyof NotificationPrefs, string, string][] = [

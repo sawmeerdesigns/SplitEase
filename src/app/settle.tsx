@@ -1,1 +1,1 @@
-export { default } from '../screens/SettleUpScreen';
+export { default } from '@/screens/SettleUpScreen';

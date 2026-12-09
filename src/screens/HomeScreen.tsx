@@ -1,15 +1,15 @@
 import { type ComponentRef, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
-import { useStore, useMe, useFirstLoad } from '../store';
-import { friendBalances, groupBalances } from '../utils/balances';
-import { formatMoney } from '../utils/currency';
-import { totalsByCurrency } from '../utils/insights';
-import { useDesktop } from '../utils/useDesktop';
-import { Text } from '../components/Text';
-import { Icon } from '../components/icons';
-import { FirstLoad, GroupsSkeleton } from '../components/Skeleton';
-import { StatCards } from '../components/DesktopViews';
+import { useStore, useMe, useFirstLoad } from '@/store';
+import { friendBalances, groupBalances } from '@/core/balances/balances';
+import { formatMoney } from '@/core/money/currency';
+import { totalsByCurrency } from '@/core/insights/insightsCalculator';
+import { useDesktop } from '@/shared/hooks/useDesktop';
+import { Text } from '@/components/Text';
+import { Icon } from '@/components/icons';
+import { FirstLoad, GroupsSkeleton } from '@/components/Skeleton';
+import { StatCards } from '@/components/DesktopViews';
 import { ActivityRow } from './ActivityScreen';
 
 const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' | '/settle' | '/expense/assistant' | '/expense/scan' }[] = [

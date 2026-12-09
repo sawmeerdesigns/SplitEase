@@ -1,15 +1,15 @@
 import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import { useStore } from '../store';
-import { expenseSettled, expenseSummaryText, localDate } from '../utils/expenseSummary';
-import { pairwiseDebts } from '../utils/debtSimplifier';
-import { CATEGORIES } from '../utils/categories';
-import { formatMoney } from '../utils/currency';
-import { saveImageToDevice, shareImage } from '../services/paymentQr';
+import { useStore } from '@/store';
+import { expenseSettled, expenseSummaryText, localDate } from '@/core/sharing/expenseSummary';
+import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
+import { CATEGORIES } from '@/core/categories/categories';
+import { formatMoney } from '@/core/money/currency';
+import { saveImageToDevice, shareImage } from '@/services/paymentQr';
 import { Text } from './Text';
 import { Banner, Button, Disclosure } from './ui';
-import type { Expense } from '../types';
+import type { Expense } from '@/core/types';
 
 /**
  * Share an expense as text (native share sheet) or as a branded image card (captured from the view below,

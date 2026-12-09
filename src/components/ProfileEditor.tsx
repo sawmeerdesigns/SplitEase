@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useMe, useStore, useUser } from '../store';
-import { setAvatarRemote, setNewPassword, updateProfileRemote } from '../services/sync';
+import { useMe, useStore, useUser } from '@/store';
+import { setAvatarRemote, setNewPassword, updateProfileRemote } from '@/services/sync';
 import { Text } from './Text';
 import { Avatar, Banner, Button, Card, Field, confirm, relDate } from './ui';
 

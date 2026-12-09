@@ -1,7 +1,7 @@
 // Adapted from BoardUI (MIT), components/base/toast/toast.tsx and
 // components/base/notification/notification.tsx (card). See ./LICENSE-BoardUI.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Icon } from '../components/icons';
+import { Icon } from '@/components/icons';
 import { FOCUS } from './Sidebar';
 import { remove, subscribe, toasts as current, type Toast } from './toasts';
 

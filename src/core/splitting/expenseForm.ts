@@ -1,5 +1,5 @@
 import type { Currency, SplitMode } from '../types/index.ts';
-import { fxRate } from './currency.ts';
+import { fxRate } from '../money/currency.ts';
 
 /** Equal/adjust tick state. Editing a group expense: someone who joined since isn't on it unless ticked. */
 export const isIncluded = (mode: SplitMode, ticked: boolean | undefined, editingGroupExpense: boolean) =>

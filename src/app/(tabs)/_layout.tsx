@@ -1,8 +1,8 @@
 import { Redirect, Tabs } from 'expo-router';
-import { useStore } from '../../store';
-import { appHeader } from '../../components/AppBar';
-import { TabBar } from '../../components/TabBar';
-import { useDesktop } from '../../utils/useDesktop';
+import { useStore } from '@/store';
+import { appHeader } from '@/components/AppBar';
+import { TabBar } from '@/components/TabBar';
+import { useDesktop } from '@/shared/hooks/useDesktop';
 
 export default function TabsLayout() {
   const hasSession = useStore((s) => !!s.session);

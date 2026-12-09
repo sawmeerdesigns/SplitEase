@@ -4,9 +4,9 @@ import {
   Autocomplete, Button, Dialog, Header, Input, Menu, MenuItem, MenuSection, Modal, ModalOverlay, SearchField,
 } from 'react-aria-components';
 import { router, type Href } from 'expo-router';
-import { formatMoney } from '../utils/currency';
-import { Icon } from '../components/icons';
-import { useSearch } from '../screens/SearchScreen';
+import { formatMoney } from '@/core/money/currency';
+import { Icon } from '@/components/icons';
+import { useSearch } from '@/screens/SearchScreen';
 import { FOCUS, Kbd, go } from './Sidebar';
 
 const PAGES: { label: string; icon: string; href: string }[] = [

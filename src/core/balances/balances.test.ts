@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { friendBalances, groupTransfers } from './balances.ts';
-import { fxRate } from './currency.ts';
-import { convertAmount } from './splitCalculator.ts';
+import { fxRate } from '../money/currency.ts';
+import { convertAmount } from '../splitting/splitCalculator.ts';
 import type { Expense, Group, Settlement } from '../types/index.ts';
 
 const exp = (id: string, groupId: string | null, currency: Expense['currency'], payer: string, splits: [string, number][], deletedAt?: string): Expense => {

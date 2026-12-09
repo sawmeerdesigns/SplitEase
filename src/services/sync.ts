@@ -1,13 +1,13 @@
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
-import { expenseNeeds, followParents, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '../utils/syncMerge';
-import { pushStatus } from '../utils/settlements';
-import { notify } from '../components/ui';
-import { COLORS, useStore, type Data } from '../store';
+import { expenseNeeds, followParents, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '@/core/sync/syncMerge';
+import { pushStatus } from '@/core/settlements/settlements';
+import { notify } from '@/components/ui';
+import { COLORS, useStore, type Data } from '@/store';
 import * as Linking from 'expo-linking';
-import { parsePrefs } from '../utils/notifications';
-import type { Recovery } from '../utils/recovery';
-import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '../types';
+import { parsePrefs } from '@/core/notifications/notifications';
+import type { Recovery } from '@/core/auth/recovery';
+import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';
 
 const db = () => {
   if (!supabase) throw new Error('Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env');

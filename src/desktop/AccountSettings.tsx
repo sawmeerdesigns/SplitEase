@@ -1,14 +1,14 @@
 // Adapted from BoardUI (MIT), components/application/settings/settings-modal.tsx (nav rail) and
 // components/application/settings/settings-rows.tsx. See ./LICENSE-BoardUI.
 import { useState, type ReactNode } from 'react';
-import { useStore } from '../store';
-import { CURRENCIES } from '../utils/currency';
-import { Icon } from '../components/icons';
-import { Toggle } from '../components/ui';
-import { PaymentQrEditor } from '../components/PaymentQrEditor';
-import { ChangePassword, ProfileCard } from '../components/ProfileEditor';
-import { PREFS } from '../screens/AccountScreen';
-import type { Currency, NotificationPrefs } from '../types';
+import { useStore } from '@/store';
+import { CURRENCIES } from '@/core/money/currency';
+import { Icon } from '@/components/icons';
+import { Toggle } from '@/components/ui';
+import { PaymentQrEditor } from '@/components/PaymentQrEditor';
+import { ChangePassword, ProfileCard } from '@/components/ProfileEditor';
+import { PREFS } from '@/screens/AccountScreen';
+import type { Currency, NotificationPrefs } from '@/core/types';
 import { Select } from './DataTable';
 import { FOCUS } from './Sidebar';
 

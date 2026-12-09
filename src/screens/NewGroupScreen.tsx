@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { useStore, useMe } from '../store';
-import { CURRENCIES } from '../utils/currency';
-import { Text } from '../components/Text';
-import { GROUP_ICONS, Icon } from '../components/icons';
-import { Banner, Button, Field, Pill, SectionTitle } from '../components/ui';
-import { AddPersonByName } from '../components/AddPersonByName';
-import { labelFor } from '../utils/people';
-import type { Currency } from '../types';
+import { useStore, useMe } from '@/store';
+import { CURRENCIES } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { GROUP_ICONS, Icon } from '@/components/icons';
+import { Banner, Button, Field, Pill, SectionTitle } from '@/components/ui';
+import { AddPersonByName } from '@/components/AddPersonByName';
+import { labelFor } from '@/core/people/people';
+import type { Currency } from '@/core/types';
 
 
 export default function NewGroupScreen() {

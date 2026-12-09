@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { useStore, useMe, useFirstLoad } from '../store';
-import { currenciesIn, insightsFor } from '../utils/insights';
-import { CATEGORIES } from '../utils/categories';
-import { formatMoney, symbolOf } from '../utils/currency';
-import { Text } from '../components/Text';
-import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
-import { Button, Card, Empty, Pill, SectionTitle, Toggle } from '../components/ui';
-import { BarChart, RankList } from '../components/Charts';
-import { SettlementCard } from '../components/SettlementCard';
-import type { Category, Currency } from '../types';
+import { useStore, useMe, useFirstLoad } from '@/store';
+import { currenciesIn, insightsFor } from '@/core/insights/insightsCalculator';
+import { CATEGORIES } from '@/core/categories/categories';
+import { formatMoney, symbolOf } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
+import { Button, Card, Empty, Pill, SectionTitle, Toggle } from '@/components/ui';
+import { BarChart, RankList } from '@/components/Charts';
+import { SettlementCard } from '@/components/SettlementCard';
+import type { Category, Currency } from '@/core/types';
 
 /**
  * Spending and balances, one currency at a time. Other currencies are only added in when the person

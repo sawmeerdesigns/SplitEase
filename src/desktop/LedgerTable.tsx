@@ -2,13 +2,13 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { router } from 'expo-router';
-import { useMe, useStore } from '../store';
-import { canRespond, statusOf } from '../utils/settlements';
-import { formatMoney } from '../utils/currency';
-import { CategoryTile, Icon } from '../components/icons';
-import { Avatar } from '../components/ui';
-import { StatusChip, answerSettlement } from '../components/SettlementCard';
-import type { Expense, Settlement } from '../types';
+import { useMe, useStore } from '@/store';
+import { canRespond, statusOf } from '@/core/settlements/settlements';
+import { formatMoney } from '@/core/money/currency';
+import { CategoryTile, Icon } from '@/components/icons';
+import { Avatar } from '@/components/ui';
+import { StatusChip, answerSettlement } from '@/components/SettlementCard';
+import type { Expense, Settlement } from '@/core/types';
 import { DataTable, type Col } from './DataTable';
 import { FOCUS } from './Sidebar';
 

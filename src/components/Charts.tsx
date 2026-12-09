@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import type { Currency } from '../types';
-import { formatMoney } from '../utils/currency';
+import type { Currency } from '@/core/types';
+import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
 

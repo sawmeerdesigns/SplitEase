@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { currencyOnScope, currentReceipt, isIncluded, scanScope } from './expenseForm.ts';
-import { fxRate } from './currency.ts';
+import { fxRate } from '../money/currency.ts';
 
 test('editing a group expense: a member who joined later is not included unless ticked', () => {
   assert.equal(isIncluded('equal', undefined, true), false);

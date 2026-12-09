@@ -3,11 +3,11 @@
 import { useState, type ReactNode } from 'react';
 import { Button, Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 import { router, type Href } from 'expo-router';
-import { useFirstLoad, useStore } from '../store';
-import { notificationHref, visibleNotifications } from '../utils/notifications';
-import { Icon } from '../components/icons';
-import { relDate } from '../components/ui';
-import { ICON } from '../screens/NotificationsScreen';
+import { useFirstLoad, useStore } from '@/store';
+import { notificationHref, visibleNotifications } from '@/core/notifications/notifications';
+import { Icon } from '@/components/icons';
+import { relDate } from '@/components/ui';
+import { ICON } from '@/screens/NotificationsScreen';
 import { FOCUS, go } from './Sidebar';
 
 /**

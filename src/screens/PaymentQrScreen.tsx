@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useStore } from '../store';
-import { paymentQrView } from '../utils/paymentQr';
-import { qrImageUrl } from '../services/sync';
-import { saveQrToDevice, shareQr } from '../services/paymentQr';
-import { Text } from '../components/Text';
-import { Banner, Button, Empty, notify } from '../components/ui';
+import { useStore } from '@/store';
+import { paymentQrView } from '@/core/payment-qr/paymentQr';
+import { qrImageUrl } from '@/services/sync';
+import { saveQrToDevice, shareQr } from '@/services/paymentQr';
+import { Text } from '@/components/Text';
+import { Banner, Button, Empty, notify } from '@/components/ui';
 
 /**
  * Read-only: shows the recipient's QR so you can pay them in your own wallet/bank app.

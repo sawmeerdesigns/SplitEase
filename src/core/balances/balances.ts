@@ -1,8 +1,8 @@
 import type { Currency, Expense, Group, Settlement, Transfer } from '../types/index.ts';
-import { netBalances, pairwiseDebts, simplifyDebts } from './debtSimplifier.ts';
-import { fxRate } from './currency.ts';
-import { convertAmount } from './splitCalculator.ts';
-import { isConfirmed } from './settlements.ts';
+import { netBalances, pairwiseDebts, simplifyDebts } from '../debt-simplification/debtSimplifier.ts';
+import { fxRate } from '../money/currency.ts';
+import { convertAmount } from '../splitting/splitCalculator.ts';
+import { isConfirmed } from '../settlements/settlements.ts';
 
 type Data = { expenses: Expense[]; settlements: Settlement[] };
 

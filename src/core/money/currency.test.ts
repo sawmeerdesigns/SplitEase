@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatMoney, fxRate, parseMoney } from './currency.ts';
-import { convertAmount } from './splitCalculator.ts';
+import { convertAmount } from '../splitting/splitCalculator.ts';
 
 test('fxRate keeps precision for small rates (F6)', () => {
   assert.ok(Math.abs(fxRate('NPR', 'USD') / (1 / 136.5) - 1) < 0.0001);

@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
-import { useStore } from '../store';
-import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '../utils/expenseParser';
-import type { Currency } from '../types';
+import { useStore } from '@/store';
+import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '@/core/parsing/expenseParser';
+import type { Currency } from '@/core/types';
 
 /**
  * Default: the offline, deterministic parser (free, no key, no network).

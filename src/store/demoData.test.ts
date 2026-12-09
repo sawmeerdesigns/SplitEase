@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 
 registerHooks({ resolve: (await import('../services/testing/hooks.mjs')).resolve });
 const { buildDemoWorkspace } = await import('./demoData.ts');
-const { groupTransfers } = await import('../utils/balances.ts');
+const { groupTransfers } = await import('../core/balances/balances.ts');
 
 test('demo payments waiting for confirmation never exceed what the payer owes in that group', () => {
   const w = buildDemoWorkspace();

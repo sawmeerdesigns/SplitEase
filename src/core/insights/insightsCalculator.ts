@@ -1,7 +1,7 @@
 import type { Category, Currency, Expense, Group, Settlement } from '../types/index.ts';
-import { friendBalances } from './balances.ts';
-import { fxRate } from './currency.ts';
-import { convertAmount } from './splitCalculator.ts';
+import { friendBalances } from '../balances/balances.ts';
+import { fxRate } from '../money/currency.ts';
+import { convertAmount } from '../splitting/splitCalculator.ts';
 
 type Data = { expenses: Expense[]; settlements: Settlement[]; groups: Group[] };
 

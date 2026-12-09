@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, resolveName, type ConfirmDeps, type DraftContext } from './assistantDraft.ts';
-import { parseExpenseText } from './expenseParser.ts';
-import type { Expense, Group, User } from '../types/index.ts';
+import { parseExpenseText } from '../../core/parsing/expenseParser.ts';
+import type { Expense, Group, User } from '../../core/types/index.ts';
 
 const u = (id: string, name: string, guest = false): User => ({ id, name, email: guest ? '' : `${id}@x`, color: '#000', ...(guest ? { guest: { createdBy: 'me', note: '' } } : {}) });
 const users = [u('me', 'Aarav Shrestha'), u('rahul', 'Rahul Mehta'), u('sita', 'Sita Karki'), u('sita2', 'Sita Thapa'), u('bikash', 'Bikash Thapa'), u('hari', 'Hari', true)];

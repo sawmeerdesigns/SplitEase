@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useStore, useMe } from '../store';
-import { CATEGORIES } from '../utils/categories';
-import { formatMoney } from '../utils/currency';
-import { currentReceipt } from '../utils/expenseForm';
-import { receiptUrl } from '../services/sync';
-import { Text } from '../components/Text';
-import { CategoryTile } from '../components/icons';
-import { ShareExpense } from '../components/ShareExpense';
-import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '../components/ui';
+import { useStore, useMe } from '@/store';
+import { CATEGORIES } from '@/core/categories/categories';
+import { formatMoney } from '@/core/money/currency';
+import { currentReceipt } from '@/core/splitting/expenseForm';
+import { receiptUrl } from '@/services/sync';
+import { Text } from '@/components/Text';
+import { CategoryTile } from '@/components/icons';
+import { ShareExpense } from '@/components/ShareExpense';
+import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '@/components/ui';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
 

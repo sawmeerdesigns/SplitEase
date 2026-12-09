@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CATEGORIES } from '../utils/categories';
-import type { Category, Group } from '../types';
+import { CATEGORIES } from '@/core/categories/categories';
+import type { Category, Group } from '@/core/types';
 
 export const MUTED = '#999999';
 

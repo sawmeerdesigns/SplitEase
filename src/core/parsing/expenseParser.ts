@@ -1,6 +1,6 @@
 import type { Category, Currency } from '../types/index.ts';
-import { CATEGORIES, detectCategory } from './categories.ts';
-import { parseMoney } from './currency.ts';
+import { CATEGORIES, detectCategory } from '../categories/categories.ts';
+import { parseMoney } from '../money/currency.ts';
 
 /**
  * Deterministic natural-language expense parser (the assistant's default engine: free, offline, no key).

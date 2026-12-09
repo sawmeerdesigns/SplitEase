@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useStore, useMe } from '../store';
-import { statusOf } from '../utils/settlements';
-import { Text } from '../components/Text';
-import { SettlementCard } from '../components/SettlementCard';
-import { Empty, SectionTitle, Segmented } from '../components/ui';
-import { useDesktop } from '../utils/useDesktop';
-import { LedgerTable } from '../components/DesktopViews';
+import { useStore, useMe } from '@/store';
+import { statusOf } from '@/core/settlements/settlements';
+import { Text } from '@/components/Text';
+import { SettlementCard } from '@/components/SettlementCard';
+import { Empty, SectionTitle, Segmented } from '@/components/ui';
+import { useDesktop } from '@/shared/hooks/useDesktop';
+import { LedgerTable } from '@/components/DesktopViews';
 
 type Filter = 'all' | 'confirmed' | 'rejected';
 

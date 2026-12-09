@@ -1,1 +1,1 @@
-export { default } from '../screens/ActivityScreen';
+export { default } from '@/screens/ActivityScreen';

@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { useMe, useStore, useFirstLoad } from '../store';
-import { formatMoney } from '../utils/currency';
-import { CATEGORIES } from '../utils/categories';
-import { Text } from '../components/Text';
-import { Icon } from '../components/icons';
-import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
-import { Avatar, Card, Empty, Pill, relDate } from '../components/ui';
-import { activityHref, visibleNotifications } from '../utils/notifications';
-import { canRespond } from '../utils/settlements';
-import type { Activity, ActivityType, Category, User } from '../types';
-import { useDesktop } from '../utils/useDesktop';
-import { ActivityTable } from '../components/DesktopViews';
+import { useMe, useStore, useFirstLoad } from '@/store';
+import { formatMoney } from '@/core/money/currency';
+import { CATEGORIES } from '@/core/categories/categories';
+import { Text } from '@/components/Text';
+import { Icon } from '@/components/icons';
+import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
+import { Avatar, Card, Empty, Pill, relDate } from '@/components/ui';
+import { activityHref, visibleNotifications } from '@/core/notifications/notifications';
+import { canRespond } from '@/core/settlements/settlements';
+import type { Activity, ActivityType, Category, User } from '@/core/types';
+import { useDesktop } from '@/shared/hooks/useDesktop';
+import { ActivityTable } from '@/components/DesktopViews';
 
 export const ICON: Record<ActivityType, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', comment_added: 'chatbubble',

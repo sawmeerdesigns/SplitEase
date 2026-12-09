@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
-import { useStore } from '../store';
-import { supabase } from '../services/supabase';
-import { setNewPassword, startRecovery } from '../services/sync';
-import { parseRecoveryUrl } from '../utils/recovery';
-import { Text } from '../components/Text';
-import { Banner, Button, Empty, Field, notify } from '../components/ui';
+import { useStore } from '@/store';
+import { supabase } from '@/services/supabase';
+import { setNewPassword, startRecovery } from '@/services/sync';
+import { parseRecoveryUrl } from '@/core/auth/recovery';
+import { Text } from '@/components/Text';
+import { Banner, Button, Empty, Field, notify } from '@/components/ui';
 
 /** Opened by the emailed reset link (splitease://reset-password#…): checks the link, then sets a new password. */
 export default function ResetPasswordScreen() {

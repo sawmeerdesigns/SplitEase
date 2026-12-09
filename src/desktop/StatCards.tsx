@@ -1,8 +1,8 @@
 // Adapted from BoardUI (MIT), components/application/dashboard/stat-cards.tsx (plain variant). See ./LICENSE-BoardUI.
 import type { ReactNode } from 'react';
-import { formatMoney } from '../utils/currency';
-import { Icon } from '../components/icons';
-import type { Currency } from '../types';
+import { formatMoney } from '@/core/money/currency';
+import { Icon } from '@/components/icons';
+import type { Currency } from '@/core/types';
 
 type Total = { currency: Currency; owed: number; owe: number; net: number };
 

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import type { Currency } from '../types';
-import type { ItemEditorState, ItemRow } from '../utils/itemSplit';
-import { symbolOf } from '../utils/currency';
-import { uid } from '../utils/id';
+import type { Currency } from '@/core/types';
+import type { ItemEditorState, ItemRow } from '@/core/splitting/itemSplit';
+import { symbolOf } from '@/core/money/currency';
+import { uid } from '@/core/ids/id';
 import { Text } from './Text';
 import { Icon } from './icons';
 import { Button, Pill, Segmented } from './ui';

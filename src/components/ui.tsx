@@ -2,8 +2,8 @@ import { ReactNode, useState } from 'react';
 import { Alert, Image, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
-import type { Currency, User } from '../types';
-import { formatMoney } from '../utils/currency';
+import type { Currency, User } from '@/core/types';
+import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useStore, useMe } from '../store';
-import { deletePaymentProfileRemote, qrImageUrl, savePaymentProfileRemote } from '../services/sync';
+import { useStore, useMe } from '@/store';
+import { deletePaymentProfileRemote, qrImageUrl, savePaymentProfileRemote } from '@/services/sync';
 import { Text } from './Text';
 import { Banner, Button, Card, Field, Pill, confirm, notify } from './ui';
-import { useDesktop } from '../utils/useDesktop';
+import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from './DesktopViews';
 
 const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];

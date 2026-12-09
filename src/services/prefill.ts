@@ -1,5 +1,5 @@
-import type { Category, Currency, ItemSplit, SplitMode } from '../types';
-import { uid } from '../utils/id';
+import type { Category, Currency, ItemSplit, SplitMode } from '@/core/types';
+import { uid } from '@/core/ids/id';
 
 /** A suggested expense handed to the Add Expense form (receipt scan, assistant "Edit Split"). Never saved by itself. */
 export interface ExpensePrefill {

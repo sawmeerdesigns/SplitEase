@@ -1,15 +1,15 @@
 // Adapted from BoardUI (MIT), components/application/data-table/data-table.tsx (toolbar + table). See ./LICENSE-BoardUI.
 import type { MouseEvent } from 'react';
 import { router } from 'expo-router';
-import { useMe, useStore } from '../store';
-import { formatMoney } from '../utils/currency';
-import { CATEGORIES } from '../utils/categories';
-import { activityHref, visibleNotifications } from '../utils/notifications';
-import { canRespond } from '../utils/settlements';
-import { Icon } from '../components/icons';
-import { Avatar, Empty, relDate } from '../components/ui';
-import { DATES, ICON, renderActivity } from '../screens/ActivityScreen';
-import type { Activity, Category } from '../types';
+import { useMe, useStore } from '@/store';
+import { formatMoney } from '@/core/money/currency';
+import { CATEGORIES } from '@/core/categories/categories';
+import { activityHref, visibleNotifications } from '@/core/notifications/notifications';
+import { canRespond } from '@/core/settlements/settlements';
+import { Icon } from '@/components/icons';
+import { Avatar, Empty, relDate } from '@/components/ui';
+import { DATES, ICON, renderActivity } from '@/screens/ActivityScreen';
+import type { Activity, Category } from '@/core/types';
 import { DataTable, Select, type Col } from './DataTable';
 import { FOCUS } from './Sidebar';
 

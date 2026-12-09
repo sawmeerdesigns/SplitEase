@@ -1,14 +1,14 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { markShellFailed } from '../utils/useDesktop.web'; // same module Metro picks for ../utils/useDesktop on web
+import { markShellFailed } from '@/shared/hooks/useDesktop.web'; // same module Metro picks for ../utils/useDesktop on web
 
 // The desktop screen views live in the same lazy chunk as the shell (src/desktop/Shell re-exports them), so they
 // cost no extra download: they only render while useDesktop() is true, i.e. once the shell chunk has loaded.
-type Views = typeof import('../desktop/Shell');
+type Views = typeof import('@/desktop/Shell');
 
 function view<K extends 'ActivityTable' | 'LedgerTable' | 'StatCards' | 'AccountSettings' | 'Dropzone' | 'DateInput'>(name: K) {
   type P = Views[K] extends ComponentType<infer Q> ? Q : never;
   const L = lazy<ComponentType<P>>(() =>
-    import('../desktop/Shell').then(
+    import('@/desktop/Shell').then(
       (m) => ({ default: m[name] as ComponentType<P> }),
       () => {
         markShellFailed(); // flips useDesktop() off: the screen falls back to its mobile layout

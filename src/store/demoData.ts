@@ -1,10 +1,10 @@
-import type { Activity, AppNotification, Currency, Expense, Group, PaymentProfile, Recurrence, Settlement, SplitInput, SplitMode, User, Category } from '../types';
+import type { Activity, AppNotification, Currency, Expense, Group, PaymentProfile, Recurrence, Settlement, SplitInput, SplitMode, User, Category } from '@/core/types';
 import { DEMO_QR_DATA_URI } from './demoQr';
-import { allocate, calculateSplit } from '../utils/splitCalculator';
-import { calculateItemSplit } from '../utils/itemSplit';
-import { detectCategory } from '../utils/categories';
-import { formatMoney, fxRate } from '../utils/currency';
-import { uid } from '../utils/id';
+import { allocate, calculateSplit } from '@/core/splitting/splitCalculator';
+import { calculateItemSplit } from '@/core/splitting/itemSplit';
+import { detectCategory } from '@/core/categories/categories';
+import { formatMoney, fxRate } from '@/core/money/currency';
+import { uid } from '@/core/ids/id';
 
 export const DEMO_ME = 'demo-me';
 

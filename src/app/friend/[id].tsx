@@ -1,1 +1,1 @@
-export { default } from '../../screens/FriendDetailScreen';
+export { default } from '@/screens/FriendDetailScreen';

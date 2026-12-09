@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, NotificationPrefs, PaymentProfile, Settlement, User } from '../types';
+import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';
 import { buildDemoWorkspace } from './demoData';
-import { uid } from '../utils/id';
-import { formatMoney } from '../utils/currency';
-import { anchorDayOf, nextOccurrence, occurrenceId, occurrenceOf } from '../utils/recurrence';
-import { initialStatus, respond } from '../utils/settlements';
-import { linkGuestLocally } from '../utils/guestLink';
-import { DEFAULT_PREFS } from '../utils/notifications';
+import { uid } from '@/core/ids/id';
+import { formatMoney } from '@/core/money/currency';
+import { anchorDayOf, nextOccurrence, occurrenceId, occurrenceOf } from '@/core/recurrence/recurrence';
+import { initialStatus, respond } from '@/core/settlements/settlements';
+import { linkGuestLocally } from '@/core/people/guestLink';
+import { DEFAULT_PREFS } from '@/core/notifications/notifications';
 
 export interface Session { userId: string; mode: 'demo' | 'cloud' }
 

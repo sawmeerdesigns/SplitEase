@@ -1,1 +1,1 @@
-export { default } from '../screens/InsightsScreen';
+export { default } from '@/screens/InsightsScreen';

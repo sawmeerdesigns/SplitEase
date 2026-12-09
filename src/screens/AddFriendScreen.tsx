@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { useStore } from '../store';
-import { findProfileByEmail } from '../services/sync';
-import { Text } from '../components/Text';
-import { AddPersonByName } from '../components/AddPersonByName';
-import { Banner, Button, Field, Segmented, goBack } from '../components/ui';
+import { useStore } from '@/store';
+import { findProfileByEmail } from '@/services/sync';
+import { Text } from '@/components/Text';
+import { AddPersonByName } from '@/components/AddPersonByName';
+import { Banner, Button, Field, Segmented, goBack } from '@/components/ui';
 
 export default function AddFriendScreen() {
   const { session, users, hiddenFriendIds, addFriend } = useStore();

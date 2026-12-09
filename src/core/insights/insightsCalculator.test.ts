@@ -1,10 +1,10 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currenciesIn, insightsFor, totalsByCurrency } from './insights.ts';
-import { friendBalances } from './balances.ts';
-import { fxRate } from './currency.ts';
-import { convertAmount } from './splitCalculator.ts';
+import { currenciesIn, insightsFor, totalsByCurrency } from './insightsCalculator.ts';
+import { friendBalances } from '../balances/balances.ts';
+import { fxRate } from '../money/currency.ts';
+import { convertAmount } from '../splitting/splitCalculator.ts';
 import type { Expense, Group, Settlement } from '../types/index.ts';
 
 const exp = (id: string, groupId: string | null, currency: Expense['currency'], payer: string, splits: [string, number][], date = '2026-11-15T12:00:00', extra: Partial<Expense> = {}): Expense => {

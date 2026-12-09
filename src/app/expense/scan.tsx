@@ -1,1 +1,1 @@
-export { default } from '../../screens/ScanReceiptScreen';
+export { default } from '@/screens/ScanReceiptScreen';

@@ -3,7 +3,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import type { Expense } from '../types/index.ts';
+import type { Expense } from '../core/types/index.ts';
 
 registerHooks({ resolve: (await import('./testing/hooks.mjs')).resolve });
 const { makeServer: make, ME } = await import('./testing/fakeServer.mjs');

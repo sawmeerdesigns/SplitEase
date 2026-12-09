@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useStore, useMe } from '../store';
-import { distinguishing, findNameMatches } from '../utils/people';
+import { useStore, useMe } from '@/store';
+import { distinguishing, findNameMatches } from '@/core/people/people';
 import { Text } from './Text';
 import { Avatar, Banner, Button, Field } from './ui';
-import type { User } from '../types';
+import type { User } from '@/core/types';
 
 /**
  * Add a participant by typing a name. If anyone already goes by that name, the user picks who they

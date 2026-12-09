@@ -1,7 +1,7 @@
 // Adapted from BoardUI (MIT), components/application/data-table/data-table.tsx and components/base/table/table.tsx. See ./LICENSE-BoardUI.
 import { useState, type ReactNode } from 'react';
 import { Cell, Column, Row, Table, TableBody, TableHeader, type SortDescriptor } from 'react-aria-components';
-import { Icon } from '../components/icons';
+import { Icon } from '@/components/icons';
 
 export interface Col<T> {
   id: string;

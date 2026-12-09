@@ -161,7 +161,7 @@ test('discount printed as negative, EUR decimal comma', () => {
 });
 
 test('the demo sample receipt parses cleanly and matches its itemised demo expense', async () => {
-  const { DEMO_RECEIPT_TEXT } = await import('../store/demoReceipt.ts');
+  const { DEMO_RECEIPT_TEXT } = await import('../../store/demoReceipt.ts');
   const r = parseReceipt(DEMO_RECEIPT_TEXT);
   assert.equal(r.merchant, 'THAKALI KITCHEN (DEMO)');
   assert.deepEqual(r.items.map((i) => [i.name, i.quantity, i.price]), [['Thakali Set', 3, 195000], ['Buff Momo', 2, 60000], ['Lemon Tea', 4, 32000]]);

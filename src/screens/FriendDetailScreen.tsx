@@ -1,20 +1,20 @@
 import { Fragment, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useStore, useMe } from '../store';
-import { friendBalances } from '../utils/balances';
-import { pairwiseDebts } from '../utils/debtSimplifier';
-import { formatMoney } from '../utils/currency';
-import { Text } from '../components/Text';
-import { CategoryTile } from '../components/icons';
-import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '../components/ui';
-import { SettlementCard } from '../components/SettlementCard';
-import { distinguishing } from '../utils/people';
-import { findProfileByEmail, linkGuestRemote } from '../services/sync';
+import { useStore, useMe } from '@/store';
+import { friendBalances } from '@/core/balances/balances';
+import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
+import { formatMoney } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { CategoryTile } from '@/components/icons';
+import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '@/components/ui';
+import { SettlementCard } from '@/components/SettlementCard';
+import { distinguishing } from '@/core/people/people';
+import { findProfileByEmail, linkGuestRemote } from '@/services/sync';
 import { sendReminder } from './FriendsScreen';
-import type { Expense, Settlement, User } from '../types';
-import { useDesktop } from '../utils/useDesktop';
-import { LedgerTable } from '../components/DesktopViews';
+import type { Expense, Settlement, User } from '@/core/types';
+import { useDesktop } from '@/shared/hooks/useDesktop';
+import { LedgerTable } from '@/components/DesktopViews';
 
 type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
 

@@ -1,6 +1,6 @@
 import type { ItemSplit, Share } from '../types/index.ts';
 import { allocate } from './splitCalculator.ts';
-import { minorToInput, parseMoney } from './currency.ts';
+import { minorToInput, parseMoney } from '../money/currency.ts';
 
 export interface PersonBreakdown { userId: string; items: number; tax: number; service: number; discount: number; manual: number; total: number }
 

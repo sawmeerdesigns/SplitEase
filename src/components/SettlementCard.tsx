@@ -1,11 +1,11 @@
 import { View } from 'react-native';
-import { useStore, useMe } from '../store';
-import { canRespond, statusOf } from '../utils/settlements';
-import { formatMoney } from '../utils/currency';
+import { useStore, useMe } from '@/store';
+import { canRespond, statusOf } from '@/core/settlements/settlements';
+import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
 import { Avatar, Button, confirm, notify } from './ui';
-import type { Settlement, SettlementStatus } from '../types';
+import type { Settlement, SettlementStatus } from '@/core/types';
 
 const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; bg: string; fg: string }> = {
   pending: { label: 'Pending', icon: 'time', color: '#0099ff', bg: 'bg-brand/10', fg: 'text-brand' },

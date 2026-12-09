@@ -1,1 +1,1 @@
-export { default } from '../screens/ResetPasswordScreen';
+export { default } from '@/screens/ResetPasswordScreen';

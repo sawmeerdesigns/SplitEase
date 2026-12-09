@@ -1,1 +1,1 @@
-export { default } from '../../screens/NewGroupScreen';
+export { default } from '@/screens/NewGroupScreen';

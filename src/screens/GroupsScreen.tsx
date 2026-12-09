@@ -1,14 +1,14 @@
 import { useRef } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
-import { useStore, useMe, useFirstLoad } from '../store';
-import { friendBalances, groupBalances, groupTransfers } from '../utils/balances';
-import type { Currency, Group } from '../types';
-import { formatMoney } from '../utils/currency';
-import { Text } from '../components/Text';
-import { GroupTile, Icon } from '../components/icons';
-import { FirstLoad, GroupsSkeleton } from '../components/Skeleton';
-import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '../components/ui';
+import { useStore, useMe, useFirstLoad } from '@/store';
+import { friendBalances, groupBalances, groupTransfers } from '@/core/balances/balances';
+import type { Currency, Group } from '@/core/types';
+import { formatMoney } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { GroupTile, Icon } from '@/components/icons';
+import { FirstLoad, GroupsSkeleton } from '@/components/Skeleton';
+import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '@/components/ui';
 
 export default function GroupsScreen() {
   const me = useMe();

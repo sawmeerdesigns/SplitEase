@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, Share, TextInput, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
-import { useStore, useMe, useFirstLoad } from '../store';
-import { friendBalances } from '../utils/balances';
-import { formatMoney } from '../utils/currency';
-import { Text } from '../components/Text';
-import { Icon } from '../components/icons';
-import { FirstLoad, RowsSkeleton } from '../components/Skeleton';
-import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '../components/ui';
-import type { Currency, User } from '../types';
+import { useStore, useMe, useFirstLoad } from '@/store';
+import { friendBalances } from '@/core/balances/balances';
+import { formatMoney } from '@/core/money/currency';
+import { Text } from '@/components/Text';
+import { Icon } from '@/components/icons';
+import { FirstLoad, RowsSkeleton } from '@/components/Skeleton';
+import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '@/components/ui';
+import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
   const message = `Hi ${u.name.split(' ')[0]}, a reminder from SplitEase: you owe me ${formatMoney(amount, currency)}. Settle up when you can.`;

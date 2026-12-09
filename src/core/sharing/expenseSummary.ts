@@ -1,7 +1,7 @@
 import type { Expense, Group, Settlement } from '../types/index.ts';
-import { groupBalances, groupData } from './balances.ts';
-import { pairwiseDebts } from './debtSimplifier.ts';
-import { formatMoney } from './currency.ts';
+import { groupBalances, groupData } from '../balances/balances.ts';
+import { pairwiseDebts } from '../debt-simplification/debtSimplifier.ts';
+import { formatMoney } from '../money/currency.ts';
 
 /**
  * Has the money from this expense been settled? Group: every participant's group balance is zero.

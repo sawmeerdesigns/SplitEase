@@ -1,1 +1,1 @@
-export { default } from '../../screens/AssistantScreen';
+export { default } from '@/screens/AssistantScreen';

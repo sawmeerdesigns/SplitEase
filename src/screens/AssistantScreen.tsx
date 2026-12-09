@@ -1,18 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMe, useStore } from '../store';
-import { logAssistantSession, parseDescription } from '../services/assistant';
-import { putPrefill } from '../services/prefill';
-import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '../utils/assistantDraft';
-import type { ParsedExpense } from '../utils/expenseParser';
-import { CATEGORIES } from '../utils/categories';
-import { formatMoney } from '../utils/currency';
-import { labelFor } from '../utils/people';
-import { uid } from '../utils/id';
-import { Text } from '../components/Text';
-import { Banner, Button, Card, Pill, SectionTitle, goBack } from '../components/ui';
-import { groupIcon } from '../components/icons';
+import { useMe, useStore } from '@/store';
+import { logAssistantSession, parseDescription } from '@/services/assistant';
+import { putPrefill } from '@/services/prefill';
+import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '@/features/assistant';
+import type { ParsedExpense } from '@/core/parsing/expenseParser';
+import { CATEGORIES } from '@/core/categories/categories';
+import { formatMoney } from '@/core/money/currency';
+import { labelFor } from '@/core/people/people';
+import { uid } from '@/core/ids/id';
+import { Text } from '@/components/Text';
+import { Banner, Button, Card, Pill, SectionTitle, goBack } from '@/components/ui';
+import { groupIcon } from '@/components/icons';
 
 const EXAMPLES = [
   'I had lunch with Rahul and Sita. The total bill was Rs. 1,200.',
