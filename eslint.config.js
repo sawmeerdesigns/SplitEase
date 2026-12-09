@@ -11,11 +11,11 @@ const fs = require('node:fs');
 const FEATURES = fs.readdirSync(`${__dirname}/src/features`).filter((f) => fs.statSync(`${__dirname}/src/features/${f}`).isDirectory());
 const SUPABASE = { group: ['@supabase/*'], message: 'Only infrastructure/supabase/ talks to Supabase (rule 11).' };
 const DYNAMIC_SUPABASE = { selector: 'ImportExpression[source.value=/^@supabase\\//]', message: 'Only infrastructure/supabase/repositories/ talks to Supabase (rule 11), dynamic import() included.' };
-// Rule 3 allowlist: core/ imports only core/ (relative or '@/core'); tests may also use node: built-ins.
-const CORE_ONLY = /* regex source */ '^(?!\\.{1,2}/|@/core(?:/|$))';
-const CORE_OR_NODE = '^(?!\\.{1,2}/|@/core(?:/|$)|node:)';
+// Rule 3 allowlist: core/ imports only core/, always relative; tests may also use node: built-ins.
+const CORE_ONLY = /* regex source */ '^(?!\\.{1,2}/)';
+const CORE_OR_NODE = '^(?!\\.{1,2}/|node:)';
 const coreRules = (allowed) => ({
-  'no-restricted-imports': ['error', { patterns: [{ regex: allowed, message: 'core/ imports only core/ (rule 3); tests may also use node: built-ins.' }] }],
+  'no-restricted-imports': ['error', { patterns: [{ regex: allowed, message: 'core/ imports only core/, with relative paths (rule 3); tests may also use node: built-ins.' }] }],
   'no-restricted-syntax': ['error',
     { selector: `ImportExpression[source.value=/${allowed.replace(/\//g, '\\/')}/]`, message: 'core/ imports only core/ (rule 3), dynamic import() included.' },
     { selector: "ImportExpression[source.type!='Literal']", message: 'core/ allows only string-literal dynamic import() (rule 3), so the target can be checked.' },

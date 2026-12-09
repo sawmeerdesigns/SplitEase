@@ -55,7 +55,7 @@
 - Boundaries are now checked with `import/no-restricted-paths` on the **resolved** path, so relative imports can't slip past a rule that only matched `@/` strings. The import resolver is set to TypeScript, because Expo's config resolved with Node only and skipped `@/` imports.
 - `no-restricted-imports` (package bans) only sees static imports, so dynamic `import('@supabase/…')` is banned with `no-restricted-syntax` outside `repositories/`. `import/no-restricted-paths` does check string-literal dynamic `import()`, so path boundaries cover both forms.
 - After the second review:
-  - `core/` is an **allowlist**: only `core/` (relative or `@/core`), plus `node:` built-ins in tests. That covers `@expo/*`, `nativewind`, `tesseract.js`, `package.json`, `.css` and anything outside `src/`.
+  - `core/` is an **allowlist**: only `core/`, by relative path (an `@/core` import errors too, keeping Rule 3's "always relative"), plus `node:` built-ins in tests. That covers `@expo/*`, `nativewind`, `tesseract.js`, `package.json`, `.css` and anything outside `src/`.
   - Non-literal dynamic `import()` is banned in `core/`.
   - Rule 12 applies to every importer in `src/`.
   - Only `repositories/` may import `client.ts` or `repositories/db.ts`.

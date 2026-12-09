@@ -42,7 +42,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Folder structure rules
 
-The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan). Import direction (Part 7): `core/` imports only `core/`; `infrastructure/` never imports `features/`, `app/` or UI (`shared/components/`, `desktop/`); `app/` layouts may also import `store/`, `shared/` and `infrastructure/` start-up functions (e.g. `scheduleSync`).
+The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan). Any change to `eslint.config.js` must keep `npm run lint:boundaries` passing; add a probe for every new rule. Import direction (Part 7): `core/` imports only `core/`; `infrastructure/` never imports `features/`, `app/` or UI (`shared/components/`, `desktop/`); `app/` layouts may also import `store/`, `shared/` and `infrastructure/` start-up functions (e.g. `scheduleSync`).
 
 > Rules 1, 4, 6 and 11 amended after the reviews (Rule 1 twice): see [0002](docs/decisions/0002-rule-amendments-after-review.md).
 

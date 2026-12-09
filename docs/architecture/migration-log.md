@@ -363,7 +363,7 @@ The plan (`folder-structure.md`, Parts 3, 5, 6, 10, 11, plus the matching lines 
 
 ## Follow-up list
 
-Items that need a logic change. **Not done during the move.** In the owner's priority order (after the review):
+Items that need a logic change. **Not done during the move.** In the owner's priority order (after the reviews; the draft bug moved up to item 4):
 
 1. **Drift check (security).** `supabase/tests/rls.test.mjs` compares columns, constraints, policies, functions (name, source hash, security definer), triggers, public indexes, grants and buckets. It does **not** compare the RLS-enabled and force-RLS flags per table, function argument/return signatures, enums, sequences or extensions. So a table missing `enable row level security` in `schema.sql` would still pass.
 2. **Offline durability (Rule 8).**
@@ -377,25 +377,25 @@ Items that need a logic change. **Not done during the move.** In the owner's pri
    - `Number()` on DB amounts in `sync.repo.ts`.
    - The CSV export's `(x/100).toFixed(2)` (`AccountScreen`) and the percent `toFixed(3)` (`AddExpenseScreen`).
    - `Charts.tsx` formatting, the demo data's float maths, and `formatMoney` living in `core/` (display belongs in `shared/formatters`).
-4. **IDs.** Replace `Math.random` IDs (`core/ids/id.ts`) with crypto-random UUIDs.
-5. **Rule 11 and layering exceptions** (all marked `eslint-disable-next-line … -- follow-up:`):
+4. **Draft bug (assistant).** `features/assistant/AssistantScreen.tsx:52`: the `useMemo` that builds the draft lists `users`, `groups` and `me` (the parts of `ctx`, which is a new object every render), but not `defaultCurrency`, which is also in `ctx`. So the draft may not recompute when the default currency changes. The line has `eslint-disable-line react-hooks/exhaustive-deps` (pre-existing on main). Check it and fix the dependency list.
+5. **IDs.** Replace `Math.random` IDs (`core/ids/id.ts`) with crypto-random UUIDs.
+6. **Rule 11 and layering exceptions** (all marked `eslint-disable-next-line … -- follow-up:`):
    - `infrastructure/assistant/assistant.ts`: 3 Supabase calls (`functions.invoke('parse-expense')`, 2× `from('ai_expense_sessions').insert`) plus its client import. Move them into `repositories/assistant.repo.ts`.
    - `features/auth/LoginScreen.tsx` imports the client only to check `supabase !== null`. Needs an `isConfigured()` in a repository.
    - `features/auth/ResetPasswordScreen.tsx` calls `supabase?.auth.signOut()` inline. Needs a function in `auth.repo.ts`.
    - `repositories/sync.repo.ts` and `repositories/expenses.repo.ts` import `notify` from `shared/components/ui`. Replace it with returned results or an event.
-6. **Platform adapters.** Each of these picks a different implementation on web and native, so it belongs behind an adapter in `infrastructure/` (amended Rule 6):
+7. **Platform adapters.** Each of these picks a different implementation on web and native, so it belongs behind an adapter in `infrastructure/` (amended Rule 6):
    - Move `ShareExpense`'s `captureRef` result-format check into the share-image adapter.
    - OCR `index.native.ts` + `ocr.types.ts` (Part 6 `*`).
    - `features/profile/AccountScreen.tsx` `exportFile`: web downloads a file (`document.createElement('a')`, `Blob`, `URL.createObjectURL`); native opens the share sheet (`Share.share`).
    - `shared/components/ui.tsx` `confirm` / `notify`: web uses `window.confirm` / `window.alert` (or the desktop dialogs); native uses `Alert.alert`.
-7. **React warnings on web** (from existing code, seen in the Phase 4 smoke test): a `<button>` inside a `<button>` (a pressable inside a list `Card`), and a stray text node inside a `<View>`.
-8. **Isolate demo data** from the store and the receipt scanner. `store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`. `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (marked `eslint-disable`), because plain Node can't load `src/demo/index.ts`.
-9. **CI.** Add a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
-10. **Routes and coverage.** The `(auth)` route group with its own `_layout` (plus the `app/index.tsx` redirect, if still wanted), the `account` → `profile` rename with a redirect, and a coverage threshold on `src/core/**`.
+8. **React warnings on web** (from existing code, seen in the Phase 4 smoke test): a `<button>` inside a `<button>` (a pressable inside a list `Card`), and a stray text node inside a `<View>`.
+9. **Isolate demo data** from the store and the receipt scanner. `store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`. `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (marked `eslint-disable`), because plain Node can't load `src/demo/index.ts`.
+10. **CI.** Add a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
+11. **Routes and coverage.** The `(auth)` route group with its own `_layout` (plus the `app/index.tsx` redirect, if still wanted), the `account` → `profile` rename with a redirect, and a coverage threshold on `src/core/**`.
 
 Also open (not ranked by the owner):
 
-- `features/assistant/AssistantScreen.tsx:52`: `eslint-disable-line react-hooks/exhaustive-deps` (pre-existing on main). `ctx` is a new object every render, so its parts (`users`, `groups`, `me`) are listed instead. But `defaultCurrency`, which is also in `ctx`, isn't listed, so the draft may not recompute when it changes. Check and fix with the dependency list.
 - Split `store/index.ts` into session / workspace / preferences stores.
 - The Part 6 files marked `*` that need code pulled out of existing files.
 - `expo-system-ui` for `ios.backgroundColor` / `userInterfaceStyle` (prebuild warning).
@@ -405,7 +405,7 @@ Also open (not ranked by the owner):
   - image-picker `base64` on web plus a data-URL conversion: `AddExpenseScreen`, `ScanReceiptScreen`, `ProfileEditor`, `PaymentQrEditor`. These are borderline: the same library on both, but the conversion is duplicated four times, and the planned `infrastructure/media/` adapter (Part 6 `*`) would hold it.
   - inside the share-image adapter (2)
 
-  The uses that pick different implementations are in item 6.
+  The uses that pick different implementations are in item 7.
 - Lint coverage of dynamic `import()` (corrected after the second review; the earlier note here was wrong):
   - `import/no-restricted-paths` **does** check dynamic `import()` with a string-literal specifier, so every path boundary covers both forms. The reviewer's probes confirmed this for features, infrastructure and the client.
   - `no-restricted-imports` (package bans) only sees static imports, so dynamic `import('@supabase/…')` is banned separately with `no-restricted-syntax`, everywhere outside `repositories/`.
