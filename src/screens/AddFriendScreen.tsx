@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '@/store';
-import { findProfileByEmail } from '@/services/sync';
+import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
 import { Text } from '@/components/Text';
 import { AddPersonByName } from '@/components/AddPersonByName';
 import { Banner, Button, Field, Segmented, goBack } from '@/components/ui';

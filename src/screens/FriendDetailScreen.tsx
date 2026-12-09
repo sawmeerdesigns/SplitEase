@@ -10,7 +10,7 @@ import { CategoryTile } from '@/components/icons';
 import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '@/components/ui';
 import { SettlementCard } from '@/components/SettlementCard';
 import { distinguishing } from '@/core/people/people';
-import { findProfileByEmail, linkGuestRemote } from '@/services/sync';
+import { findProfileByEmail, linkGuestRemote } from '@/infrastructure/supabase/repositories/friends.repo';
 import { sendReminder } from './FriendsScreen';
 import type { Expense, Settlement, User } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';

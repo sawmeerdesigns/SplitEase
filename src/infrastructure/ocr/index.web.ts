@@ -1,5 +1,5 @@
-import type { OcrResult } from './ocr';
-export type { OcrResult } from './ocr';
+import type { OcrResult } from './index';
+export type { OcrResult } from './index';
 
 /**
  * Web: tesseract.js (open source, runs in the browser, no key). On first use it downloads its engine

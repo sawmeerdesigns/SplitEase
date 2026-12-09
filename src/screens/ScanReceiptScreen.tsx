@@ -3,8 +3,8 @@ import { Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } fr
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '@/store';
-import { recognizeText } from '@/services/ocr';
-import { putPrefill } from '@/services/prefill';
+import { recognizeText } from '@/infrastructure/ocr';
+import { putPrefill } from '@/features/expenses';
 import { parseReceipt } from '@/core/parsing/receiptParser';
 import { editorToItemSplit, type ItemEditorState } from '@/core/splitting/itemSplit';
 import { CURRENCIES, formatMoney, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';

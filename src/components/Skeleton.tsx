@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { syncNow } from '@/services/sync';
+import { syncNow } from '@/infrastructure/supabase/repositories/sync.repo';
 import { Empty } from './ui';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, Easing } from 'react-native-reanimated';
 

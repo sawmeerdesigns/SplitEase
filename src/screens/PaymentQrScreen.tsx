@@ -3,8 +3,8 @@ import { Image, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 import { paymentQrView } from '@/core/payment-qr/paymentQr';
-import { qrImageUrl } from '@/services/sync';
-import { saveQrToDevice, shareQr } from '@/services/paymentQr';
+import { qrImageUrl } from '@/infrastructure/supabase/repositories/storage.repo';
+import { saveQrToDevice, shareQr } from '@/infrastructure/share-image/index';
 import { Text } from '@/components/Text';
 import { Banner, Button, Empty, notify } from '@/components/ui';
 

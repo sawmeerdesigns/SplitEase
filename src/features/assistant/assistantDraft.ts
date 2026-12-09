@@ -3,7 +3,7 @@ import { ME, type ParsedExpense } from '../../core/parsing/expenseParser.ts';
 import { findNameMatches, normalizeName } from '../../core/people/people.ts';
 import { allocate, calculateSplit, convertAmount, strangers } from '../../core/splitting/splitCalculator.ts';
 import { fxRate } from '../../core/money/currency.ts';
-import type { ExpensePrefill } from '../../services/prefill.ts';
+import type { ExpensePrefill } from '@/features/expenses';
 
 /**
  * Turns a parsed description into a draft expense: names resolved against real people, amounts

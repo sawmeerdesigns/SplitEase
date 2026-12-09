@@ -1,5 +1,5 @@
 import '../../global.css';
-import { scheduleSync } from '@/services/sync'; // also registers auto-sync on edits + foreground
+import { scheduleSync } from '@/infrastructure/sync/sync'; // also registers auto-sync on edits + foreground
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';

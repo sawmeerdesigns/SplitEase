@@ -6,7 +6,7 @@ import { expenseSettled, expenseSummaryText, localDate } from '@/core/sharing/ex
 import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
-import { saveImageToDevice, shareImage } from '@/services/paymentQr';
+import { saveImageToDevice, shareImage } from '@/infrastructure/share-image/index';
 import { Text } from './Text';
 import { Banner, Button, Disclosure } from './ui';
 import type { Expense } from '@/core/types';

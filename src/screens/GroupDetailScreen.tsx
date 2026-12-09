@@ -11,7 +11,7 @@ import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, Sect
 import { RankList } from '@/components/Charts';
 import type { Category, Expense, Group } from '@/core/types';
 import { AddPersonByName } from '@/components/AddPersonByName';
-import { removeMemberRemote } from '@/services/sync';
+import { removeMemberRemote } from '@/infrastructure/supabase/repositories/groups.repo';
 import { labelFor } from '@/core/people/people';
 import { SettlementCard } from '@/components/SettlementCard';
 import { useDesktop } from '@/shared/hooks/useDesktop';

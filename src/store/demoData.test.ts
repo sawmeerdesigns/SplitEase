@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
-registerHooks({ resolve: (await import('../services/testing/hooks.mjs')).resolve });
+registerHooks({ resolve: (await import('../test-utils/hooks.mjs')).resolve });
 const { buildDemoWorkspace } = await import('./demoData.ts');
 const { groupTransfers } = await import('../core/balances/balances.ts');
 

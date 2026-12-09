@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SRC = path.resolve(here, '../..') + '/';
+const SRC = path.resolve(here, '..') + '/';
 const STUB = pathToFileURL(path.join(here, 'stubs.mjs')).href;
 const PACKAGES = new Set(['react-native', 'expo-linking', '@react-native-async-storage/async-storage']);
 export function resolve(spec, ctx, next) {
@@ -12,7 +12,7 @@ export function resolve(spec, ctx, next) {
   // '@/x' is the tsconfig alias for src/x (see tsconfig.json "paths"); relative specifiers only inside src/.
   if (spec.startsWith('@/') || (spec.startsWith('.') && ctx.parentURL?.startsWith(pathToFileURL(SRC).href))) {
     const base = spec.startsWith('@/') ? path.join(SRC, spec.slice(2)) : path.resolve(path.dirname(fileURLToPath(ctx.parentURL)), spec);
-    if (base.endsWith('/services/supabase') || base.endsWith('/components/ui')) return { url: STUB, shortCircuit: true };
+    if (base.endsWith('/infrastructure/supabase/client') || base.endsWith('/components/ui')) return { url: STUB, shortCircuit: true };
     for (const c of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) if (/\.(ts|tsx|mjs)$/.test(c) && existsSync(c)) return { url: pathToFileURL(c).href, shortCircuit: true };
   }
   return next(spec, ctx);

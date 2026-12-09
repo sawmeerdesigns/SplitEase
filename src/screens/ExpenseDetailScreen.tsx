@@ -5,7 +5,7 @@ import { useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { currentReceipt } from '@/core/splitting/expenseForm';
-import { receiptUrl } from '@/services/sync';
+import { receiptUrl } from '@/infrastructure/supabase/repositories/storage.repo';
 import { Text } from '@/components/Text';
 import { CategoryTile } from '@/components/icons';
 import { ShareExpense } from '@/components/ShareExpense';

@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase } from '@/infrastructure/supabase/client';
 import { useStore } from '@/store';
 import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '@/core/parsing/expenseParser';
 import type { Currency } from '@/core/types';

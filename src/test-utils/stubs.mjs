@@ -1,4 +1,4 @@
-// Stand-ins for react-native, expo-linking, AsyncStorage, services/supabase and components/ui under node:test.
+// Stand-ins for react-native, expo-linking, AsyncStorage, infrastructure/supabase/client and components/ui under node:test.
 // The fake Supabase client sends every awaited call to globalThis.__handler(op) and logs it in globalThis.__log.
 export const AppState = { addEventListener() {} };
 export const createURL = () => 'splitease://';

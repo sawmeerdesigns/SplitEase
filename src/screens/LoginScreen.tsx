@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '@/store';
-import { supabase } from '@/services/supabase';
-import { requestPasswordReset, signIn } from '@/services/sync';
+import { supabase } from '@/infrastructure/supabase/client';
+import { requestPasswordReset, signIn } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/components/Text';
 import { Button, Field } from '@/components/ui';
 

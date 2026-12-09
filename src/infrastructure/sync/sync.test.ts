@@ -3,14 +3,16 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import type { Expense } from '../core/types/index.ts';
+import type { Expense } from '../../core/types/index.ts';
 
-registerHooks({ resolve: (await import('./testing/hooks.mjs')).resolve });
-const { makeServer: make, ME } = await import('./testing/fakeServer.mjs');
+registerHooks({ resolve: (await import('../../test-utils/hooks.mjs')).resolve });
+const { makeServer: make, ME } = await import('../../test-utils/fakeServer.mjs');
 const makeServer = (): any => make();
-const stubs: any = await import('./testing/stubs.mjs');
-const { useStore } = await import('../store/index.ts');
-const { receiptUrl, signIn, startRecovery, syncNow } = await import('./sync.ts');
+const stubs: any = await import('../../test-utils/stubs.mjs');
+const { useStore } = await import('../../store/index.ts');
+const { receiptUrl } = await import('../supabase/repositories/storage.repo.ts');
+const { signIn, startRecovery } = await import('../supabase/repositories/auth.repo.ts');
+const { syncNow } = await import('../supabase/repositories/sync.repo.ts');
 const g = globalThis as any;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 after(() => setTimeout(() => process.exit(), 20)); // the app's retry timers would keep the process alive

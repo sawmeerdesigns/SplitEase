@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '@/store';
 import { allocate, calculateSplit, convertAmount, payersRemaining, strangers } from '@/core/splitting/splitCalculator';
 import { calculateItemSplit, editorToItemSplit, itemSplitToEditor, type ItemEditorState } from '@/core/splitting/itemSplit';
-import { getPrefill } from '@/services/prefill';
+import { getPrefill } from '@/features/expenses';
 import { ItemSplitEditor, emptyItemRow } from '@/components/ItemSplitEditor';
 import { CATEGORIES, detectCategory } from '@/core/categories/categories';
 import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';

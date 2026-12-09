@@ -44,7 +44,7 @@ test('viewing / saving / sharing a QR never changes settlement state', () => {
   for (const id of ['p', 'r', 'g', 'me']) paymentQrView(state.profiles, state.users, id);
   assert.equal(JSON.stringify(state), before);
   // The save/share service only gets a uri + file name: it has no way to reach the store or settlements.
-  const service = fs.readFileSync(new URL('../../services/paymentQr.ts', import.meta.url), 'utf8');
+  const service = fs.readFileSync(new URL('../../infrastructure/share-image/index.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(service, /from '\.\.\/store'|useStore|settlement/i);
   assert.match(service, /export async function saveQrToDevice\(uri: string, fileName: string\)/);
   assert.match(service, /export async function shareQr\(uri: string, fileName: string\)/);
