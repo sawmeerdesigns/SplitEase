@@ -1,1 +1,1 @@
-export { default } from '@/screens/AddFriendScreen';
+export { AddFriendScreen as default } from '@/features/friends';
