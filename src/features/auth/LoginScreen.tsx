@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '@/store';
-// eslint-disable-next-line no-restricted-imports -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
 import { requestPasswordReset, signIn } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/shared/components/Text';

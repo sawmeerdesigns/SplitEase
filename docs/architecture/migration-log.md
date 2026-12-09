@@ -7,7 +7,7 @@ The record of the restructure described in [folder-structure.md](folder-structur
 | Branch | `restructure/folder-structure` |
 | Branched from | `sameer` @ `3f6092f` (identical to `main` @ `3f6092f`) |
 | Part 1 recorded | 2026-12-10 |
-| Status | Phases 1–6 done (branch `restructure/folder-structure`). Part 4 (owner smoke test on phones, EAS preview builds, pull request) not started. |
+| Status | Phases 1–6 done (branch `restructure/folder-structure`), review findings fixed, rules amended (ADR 0002). Part 4 (owner smoke test on phones, EAS preview builds, pull request) not started. |
 
 ---
 
@@ -173,9 +173,9 @@ Every desktop component is reached only through `desktop/Shell.tsx`. It is loade
 | `src/services/sync.ts` | `src/infrastructure/sync/sync.ts` | 496 lines, 17 exports, **34 of the app's 38 Supabase calls**. Phase 3 moves those whole functions into `repositories/*.repo.ts`. Imports `notify` from `components/ui` (infrastructure → shared UI, a direction Part 7 doesn't cover). |
 | `src/services/sync.test.ts` | `src/infrastructure/sync/sync.test.ts` | Uses the test hooks. |
 | `src/services/assistant.ts` | `src/infrastructure/assistant/assistant.ts` **?** | Makes 3 Supabase calls: `functions.invoke('parse-expense')` and 2× `from('ai_expense_sessions').insert`. Rule 11 sends them to a repository, but Part 6 lists no assistant repo. |
-| `src/services/ocr.ts` | `src/infrastructure/ocr/index.native.ts` | Plus new `index.ts` (re-exports `index.native`) and `ocr.types.ts` (the `OcrResult` type moves there). |
-| `src/services/ocr.web.ts` | `src/infrastructure/ocr/index.web.ts` | Currently `import type { OcrResult } from './ocr'`. |
-| `src/services/paymentQr.ts` | `src/infrastructure/share-image/index.native.ts` + `index.web.ts` **?** | This file is the generic **save / share image** code: expo-file-system, expo-media-library and expo-sharing on native; download / Web Share on web. Two exported functions branch on `Platform.OS`. It does not read or generate QR codes, so it doesn't match Part 6's `infrastructure/payment-qr/` description. `utils/paymentQr.test.ts` reads this file **by path** (`../services/paymentQr.ts`). |
+| `src/services/ocr.ts` | `src/infrastructure/ocr/index.ts` | **Final:** pure rename. It stays the native + TypeScript entry; `index.native.ts` / `ocr.types.ts` would need code pulled out of it, so they are Part 6 `*`. |
+| `src/services/ocr.web.ts` | `src/infrastructure/ocr/index.web.ts` | **Final:** pure rename. |
+| `src/services/paymentQr.ts` | `src/infrastructure/share-image/index.ts` | **Final:** one file (owner decision 5). It is the generic save / share image code (expo-file-system, expo-media-library, expo-sharing); its web path branches on `Platform.OS` inside the adapter. |
 | `src/services/prefill.ts` | `src/features/expenses/prefill.ts` **?** | Imported by AddExpense, ScanReceipt, Assistant **and** `utils/assistantDraft.ts` (type `ExpensePrefill`). If `assistantDraft` goes to `core/`, core would import a feature, against Rule 3. |
 | `src/services/testing/fakeServer.mjs` | `src/test-utils/fakeServer.mjs` | |
 | `src/services/testing/hooks.mjs` | `src/test-utils/hooks.mjs` | Resolves `src/` from its own location (`../..`), which becomes `..` after the move. Matches the `/services/supabase` and `/components/ui` suffixes. Only resolves **relative** imports, so `@/…` imports won't resolve under `node --test` (see "Plan vs this codebase"). |
@@ -363,25 +363,45 @@ The plan (`folder-structure.md`, Parts 3, 5, 6, 10, 11, plus the matching lines 
 
 ## Follow-up list
 
-Items that need a logic change. **Not done during the move.**
+Items that need a logic change. **Not done during the move.** In the owner's priority order (after the review):
 
-- `currency.ts` mixes maths and display (`formatMoney`). Moving display into `shared/formatters` is Rule 7 work.
+1. **Drift check (security).** `supabase/tests/rls.test.mjs` compares columns, constraints, policies, functions (name, source hash, security definer), triggers, public indexes, grants and buckets. It does **not** compare the RLS-enabled and force-RLS flags per table, function argument/return signatures, enums, sequences or extensions. So a table missing `enable row level security` in `schema.sql` would still pass.
+2. **Offline durability (Rule 8).**
+   - Six online-only remote actions are never queued: `removeMemberRemote`, `updateProfileRemote`, `savePaymentProfileRemote`, `deletePaymentProfileRemote`, `setAvatarRemote`, `linkGuestRemote`.
+   - The UI confirms a change before AsyncStorage has persisted it.
+   - Pending changes are a persisted dirty-ID set (`store/index.ts`), not an operation outbox.
+3. **Money (Rule 7).**
+   - Float exchange rates: `Number(rateText)` in `AddExpenseScreen`, `fxRate`'s `toPrecision(6)`, and `convertAmount` (float rate × `Math.round`).
+   - `receiptParser` fractional quantity × price can produce non-integer minor units; `itemSplit` uses decimal quantities.
+   - `expenses.repo.ts` `unit_price: Math.round(price / quantity)`.
+   - `Number()` on DB amounts in `sync.repo.ts`.
+   - The CSV export's `(x/100).toFixed(2)` (`AccountScreen`) and the percent `toFixed(3)` (`AddExpenseScreen`).
+   - `Charts.tsx` formatting, the demo data's float maths, and `formatMoney` living in `core/` (display belongs in `shared/formatters`).
+4. **IDs.** Replace `Math.random` IDs (`core/ids/id.ts`) with crypto-random UUIDs.
+5. **Rule 11 and layering exceptions** (all marked `eslint-disable-next-line … -- follow-up:`):
+   - `infrastructure/assistant/assistant.ts`: 3 Supabase calls (`functions.invoke('parse-expense')`, 2× `from('ai_expense_sessions').insert`) plus its client import. Move them into `repositories/assistant.repo.ts`.
+   - `features/auth/LoginScreen.tsx` imports the client only to check `supabase !== null`. Needs an `isConfigured()` in a repository.
+   - `features/auth/ResetPasswordScreen.tsx` calls `supabase?.auth.signOut()` inline. Needs a function in `auth.repo.ts`.
+   - `repositories/sync.repo.ts` and `repositories/expenses.repo.ts` import `notify` from `shared/components/ui`. Replace it with returned results or an event.
+6. **Platform.**
+   - Move `ShareExpense`'s `captureRef` result-format check into the share-image adapter.
+   - OCR `index.native.ts` + `ocr.types.ts` (Part 6 `*`).
+7. **React warnings on web** (from existing code, seen in the Phase 4 smoke test): a `<button>` inside a `<button>` (a pressable inside a list `Card`), and a stray text node inside a `<View>`.
+8. **Isolate demo data** from the store and the receipt scanner. `store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`. `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (marked `eslint-disable`), because plain Node can't load `src/demo/index.ts`.
+9. **CI.** Add a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
+10. **Routes and coverage.** The `(auth)` route group with its own `_layout` (plus the `app/index.tsx` redirect, if still wanted), the `account` → `profile` rename with a redirect, and a coverage threshold on `src/core/**`.
+
+Also open (not ranked by the owner):
+
+- `features/assistant/AssistantScreen.tsx:52`: `eslint-disable-line react-hooks/exhaustive-deps` (pre-existing on main). Its `useMemo` reads `ctx`, which the dependency list doesn't name.
 - Split `store/index.ts` into session / workspace / preferences stores.
-- `id.ts` uses `Math.random` for UUIDs (Rule 8 depends on client IDs).
-- Set up a GitHub Actions workflow (lint, typecheck, unit, DB, web build). There is no CI yet.
-- Isolate demo data from the store and the receipt scanner (`store/index.ts` and `features/expenses/ScanReceiptScreen.tsx` import `@/demo`).
-- `(auth)` route group with its own `_layout` (and the `app/index.tsx` redirect, if still wanted).
-- Create the Part 6 files marked `*` that need code pulled out of existing files.
+- The Part 6 files marked `*` that need code pulled out of existing files.
 - `expo-system-ui` for `ios.backgroundColor` / `userInterfaceStyle` (prebuild warning).
-- **Rule 11, `infrastructure/assistant/assistant.ts`:** 3 direct Supabase calls (`functions.invoke('parse-expense')`, 2× `from('ai_expense_sessions').insert`). It stays in `infrastructure/assistant/` per owner decision; moving the calls into a repository means splitting `parseDescription` / `logAssistantSession`. ESLint doesn't flag it (the Rule 11 lint rule covers `features/` only).
-- **Rule 11, `features/auth/LoginScreen.tsx`** (`eslint-disable`): imports the client only to check `supabase !== null`. Needs an `isConfigured()` in a repository.
-- **Rule 11, `features/auth/ResetPasswordScreen.tsx`** (`eslint-disable`): calls `supabase?.auth.signOut()` inline. Needs a function in `auth.repo.ts`.
-- **Rule 16 exception:** `core/parsing/receiptParser.test.ts` imports `src/demo/demoReceipt.ts` directly (plain Node can't resolve `src/demo/index.ts`'s `@/` imports). Also, `no-restricted-imports` doesn't check dynamic `import()`, so this test's import out of `core/` isn't caught by lint.
-- **Rule 6 / Platform.OS:** callers still branch on `Platform.OS` (unchanged, logic): `features/profile/AccountScreen`, `features/assistant/AssistantScreen`, `features/expenses/ScanReceiptScreen` (3), `features/expenses/AddExpenseScreen` (2), `features/auth/LoginScreen`, `features/expenses/ExpenseDetailScreen`, `features/settle/SettleUpScreen`, `features/profile/PaymentQrEditor`, `features/expenses/ShareExpense` (2), `features/profile/ProfileEditor`, `shared/components/ui` (2), `infrastructure/share-image/index.ts` (2). None of them branch for OCR or share-image selection; moving the rest behind adapters is a follow-up.
-- **Rule 4:** `shared/components/AppBar`, `TabBar` and `DesktopShell` are app-shell pieces used by `app/` layouts (AppBar also by `search`), not by 2+ features. Kept in `shared/` as Part 6 lists them.
-- **Rule 1:** `app/_layout.tsx` and `app/(tabs)/_layout.tsx` hold navigator setup (layouts, not screens). Every other route file is a one-line re-export.
-- **React DOM warnings on web** (seen in the Phase 4 smoke test, from existing code: the move only changed import lines there): a `<button>` nested in a `<button>` (a pressable inside a list `Card`) and a stray text node inside a `<View>`.
-- `infrastructure/ocr/index.native.ts` and `ocr.types.ts` (Part 6 `*`): OCR moved as a pure rename (`index.ts` native + TS entry, `index.web.ts`), the same adapter shape as Part 9.
+- Remaining `Platform.OS` uses are small UI tweaks, allowed by the amended Rule 6:
+  - `KeyboardAvoidingView`: `AssistantScreen`, `LoginScreen`, `ExpenseDetailScreen`, `SettleUpScreen`
+  - also `ScanReceiptScreen` (3), `AddExpenseScreen` (2), `ProfileEditor`, `AccountScreen`, `PaymentQrEditor`, `shared/components/ui` (2), and inside the share-image adapter (2)
+  - the one that isn't a UI tweak is in item 6.
+- `import/no-restricted-paths` doesn't check dynamic `import()` outside `core/`. In `core/`, `no-restricted-syntax` covers it.
 
 ## Phase results
 
@@ -397,8 +417,15 @@ Items that need a logic change. **Not done during the move.**
 | 4 fix-up | `305664e` | 0 / 2 warnings | pass | 139 | 271 | pass (all 22 routes render on web) |
 | 5 clean-up | `2f1c7d7` | 0 / 2 warnings | pass | 139 | 271 | pass (+ Android export) |
 | 6 rules on | `a49497d` | 0 errors / 0 warnings (rules = error) | pass | 139 | 271 | pass |
+| Review fixes + rule amendments ([0002](../decisions/0002-rule-amendments-after-review.md)) | see git log | 0 / 0 (path-based rules, as errors) | pass | 139 | 271 | pass |
 
-**Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: 2 (`features/auth/LoginScreen.tsx`, `features/auth/ResetPasswordScreen.tsx`; both on the follow-up list).
+**Final counts:** 139 unit tests, 271 DB checks (270 RLS + 1 drift), 0 lint errors / warnings with the Part 11 rules as errors. Remaining `eslint-disable` lines: **7**, all with a reason and on the follow-up list:
+  - `features/assistant/AssistantScreen.tsx` (react-hooks, pre-existing)
+  - `features/auth/LoginScreen.tsx`, `features/auth/ResetPasswordScreen.tsx`, `infrastructure/assistant/assistant.ts` (Rule 11)
+  - `infrastructure/supabase/repositories/sync.repo.ts`, `expenses.repo.ts` (infrastructure → UI)
+  - `core/parsing/receiptParser.test.ts` (Rule 3 / demo, two rules on one line)
+
+  (The count of 2 written at Phase 6 was wrong: it missed the pre-existing `AssistantScreen` line.)
 
 ### How the move was done
 

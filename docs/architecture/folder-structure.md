@@ -363,7 +363,7 @@ SplitEase/
 │   │   ├── media/                        * expo-image-picker, media-library, file-system
 │   │   └── persistence/                  * AsyncStorage setup for Zustand persist
 │   │
-│   ├── shared/                           # Used by 2+ features and specific to none
+│   ├── shared/                           # Used by 2+ features, or by app/ layouts (rule 4)
 │   │   ├── components/
 │   │   │   ├── ui.tsx                      Button, Card, Avatar, … (one file today; ui/ folder *)
 │   │   │   ├── Text.tsx
@@ -466,6 +466,7 @@ desktop/  ──→ features/ (index.ts only)
 
 - `core/` imports nothing outside `core/`.
 - `infrastructure/` may import `core/`, but never `features/` or `app/`.
+- `infrastructure/` never imports UI (`shared/components/`, `desktop/`) (amended after the review, [0002](../decisions/0002-rule-amendments-after-review.md)).
 - `features/` may import everything below it, plus other features **only through their `index.ts`**.
 - `app/` imports only from `features/` (one re-export per route).
 - `desktop/` may import a feature's `index.ts`; features never import `desktop/` (Rule 5, amended after Part 1).
@@ -503,17 +504,19 @@ A plain `native.ts` / `web.ts` will **not** be picked automatically. The platfor
 
 # PART 10: Rules (copy into AGENTS.md)
 
-1. Route files in `app/` only re-export a screen. No logic, no hooks, no data fetching.
+> Rules 1, 4, 6 and 11 amended after the review: see [0002](../decisions/0002-rule-amendments-after-review.md).
+
+1. Route files only re-export a screen. `_layout.tsx` files may contain navigation-level logic only: auth redirects, the desktop/mobile switch, providers.
 2. Every expense, split, balance and settlement calculation lives once, in `core/`. Platforms never duplicate it.
 3. `core/` is pure TypeScript. It never imports React, React Native, Expo, Supabase, Zustand or anything outside `core/`. Inside `core/`, imports are always relative.
-4. A component used by one feature lives in that feature. `shared/` is only for code used by two or more features.
+4. A component used by one feature lives in that feature. `shared/` holds code used by two or more features, or by `app/` layouts.
 5. All desktop-only UI lives in `src/desktop/`. `desktop/` may import a feature's public `index.ts` (hooks/data); features never import `desktop/`.
-6. When native and web need different implementations, they sit behind one adapter in `infrastructure/`, using `.native.ts` / `.web.ts` suffixes.
+6. When native and web need different libraries or implementations, they sit behind one adapter in `infrastructure/` (`.native.ts` / `.web.ts` suffixes). Small platform UI tweaks (e.g. `KeyboardAvoidingView` behaviour) may use `Platform.OS` in place.
 7. Money is always stored as whole numbers in the smallest unit (paisa/cents), using the `Money` type from `core/money` once it exists. No floats, no `toFixed` maths. Converting to a display string happens only in `shared/formatters`.
 8. Every change is written to the persisted outbox before the UI confirms it, and carries a client-generated UUID so retrying it is safe.
 9. Supabase RLS is the security boundary. Hiding a button in the app is never a permission check, and every new table ships with RLS policies and a test in `supabase/tests/rls.test.mjs`.
 10. Every function in `core/` has tests next to it, and CI enforces a coverage threshold on `src/core/**` (once CI exists: follow-ups 6 and 8).
-11. Only `infrastructure/supabase/repositories/` queries Supabase. Features use repositories through hooks.
+11. Only `infrastructure/supabase/repositories/` talks to Supabase. Features may call repositories directly or through hooks.
 12. Features import other features only through their `index.ts`. Inside a feature, use relative imports.
 13. Generated files are never edited by hand: `database.types.ts`, `schema.sql`, `android/`, `ios/`, `dist/`.
 14. Database changes are new files in `supabase/migrations/`. Never edit a migration after it has been applied anywhere.
@@ -524,57 +527,77 @@ A plain `native.ts` / `web.ts` will **not** be picked automatically. The platfor
 
 # PART 11: Enforcement
 
-### eslint.config.js (excerpt)
+### eslint.config.js
 
-Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards. (Amended after Part 1: `core/` uses relative imports, so its rule also catches relative paths that leave `core/`; Rule 5 is the new desktop rule.)
+All rules are `"error"`. Amended after the review ([0002](../decisions/0002-rule-amendments-after-review.md)): boundaries are checked on the **resolved** path with `import/no-restricted-paths`, so relative and `@/` imports are both caught; packages are banned with `no-restricted-imports`; dynamic `import()` in `core/` is caught with `no-restricted-syntax`. The resolver is set to TypeScript (tsconfig paths) because Expo's config resolves with Node only, which skips `@/` imports. This is the whole file:
 
 ```js
-// Rule 3: core/ stays pure, and imports only core/ (relative)
-{
-  files: ['src/core/**'],
-  rules: {
-    'no-restricted-imports': ['error', {
-      patterns: [
-        { group: ['react', 'react-*', 'react-native', 'react-native-*', 'expo', 'expo-*', '@supabase/*', 'zustand', '@react-native-async-storage/*'],
-          message: 'core/ must stay pure TypeScript (rule 3).' },
-        { group: ['@/*'], message: 'Inside core/ use relative imports; core/ imports nothing outside core/ (rule 3).' },
-        { regex: '^(\\.\\./){2,}', message: 'core/ imports nothing outside core/ (rule 3).' },
+// https://docs.expo.dev/guides/using-eslint/
+/* global __dirname */
+const { defineConfig } = require('eslint/config');
+const expoConfig = require('eslint-config-expo/flat');
+const fs = require('node:fs');
+
+// Import rules from docs/architecture/folder-structure.md (Part 11). Errors since Phase 6.
+// Boundaries are checked on the RESOLVED path (import/no-restricted-paths), so relative and '@/' imports are both caught.
+const FEATURES = fs.readdirSync(`${__dirname}/src/features`).filter((f) => fs.statSync(`${__dirname}/src/features/${f}`).isDirectory());
+const featureIndexes = (skip) => FEATURES.filter((f) => f !== skip).map((f) => `./${f}/index.ts`);
+const SUPABASE_PACKAGES = { group: ['@supabase/*'], message: 'Only infrastructure/supabase/ talks to Supabase (rule 11).' };
+
+module.exports = defineConfig([
+  expoConfig,
+  {
+    ignores: ['dist/*'],
+  },
+  {
+    files: ['src/**'],
+    // Resolve '@/' through tsconfig paths (expo's config resolves with node only, which skips '@/' imports).
+    settings: { 'import/resolver': { typescript: true, node: true } },
+    rules: {
+      'import/no-restricted-paths': ['error', {
+        zones: [
+          // Rule 3: core/ imports nothing outside core/
+          { target: './src/core', from: './src', except: ['./core'], message: 'core/ imports nothing outside core/ (rule 3).' },
+          // Part 7: infrastructure never reaches up, and never imports UI
+          { target: './src/infrastructure', from: ['./src/features', './src/app'], message: 'infrastructure/ must not import features or routes (Part 7).' },
+          { target: './src/infrastructure', from: ['./src/shared/components', './src/desktop'], message: 'infrastructure/ never imports UI (Part 7).' },
+          // Rule 12: other features only through their index.ts
+          ...FEATURES.map((f) => ({ target: `./src/features/${f}`, from: './src/features', except: [`./${f}`, ...featureIndexes(f)], message: 'Import other features through their index.ts (rule 12).' })),
+          // Rule 5: features never import desktop/; desktop/ uses a feature's index.ts only
+          { target: './src/features', from: './src/desktop', message: 'Features never import desktop/ (rule 5).' },
+          { target: './src/desktop', from: './src/features', except: featureIndexes(), message: 'desktop/ imports a feature only through its index.ts (rule 5).' },
+          // Rule 11: only infrastructure/supabase/ uses the client
+          { target: ['./src/!(infrastructure)/**/*', './src/infrastructure/!(supabase)/**/*'], from: './src/infrastructure/supabase/client.ts', message: 'Only infrastructure/supabase/repositories/ talks to Supabase (rule 11).' },
+        ],
+      }],
+      // Rule 11: Supabase packages
+      'no-restricted-imports': ['error', { patterns: [SUPABASE_PACKAGES] }],
+    },
+  },
+  {
+    files: ['src/infrastructure/supabase/**'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  // Rule 3: core/ stays pure TypeScript (packages), and uses relative imports
+  {
+    files: ['src/core/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          { group: ['react', 'react-*', 'react-native', 'react-native-*', 'expo', 'expo-*', 'zustand', '@react-native-async-storage/*'],
+            message: 'core/ must stay pure TypeScript (rule 3).' },
+          SUPABASE_PACKAGES,
+          { group: ['@/*'], message: 'Inside core/ use relative imports; core/ imports nothing outside core/ (rule 3).' },
+        ],
+      }],
+      // no-restricted-imports and no-restricted-paths don't check dynamic import(): packages, '@/' and paths leaving core/
+      'no-restricted-syntax': ['error',
+        { selector: 'ImportExpression[source.value=/^[^.]/]', message: 'core/ imports nothing outside core/ (rule 3), dynamic import() included.' },
+        { selector: 'ImportExpression[source.value=/^(\\.\\.\\/){2,}/]', message: 'core/ imports nothing outside core/ (rule 3), dynamic import() included.' },
       ],
-    }],
+    },
   },
-},
-// Import direction: infrastructure never reaches up
-{
-  files: ['src/infrastructure/**'],
-  rules: {
-    'no-restricted-imports': ['error', {
-      patterns: [{ group: ['@/features', '@/features/*', '@/app', '@/app/*'], message: 'infrastructure/ must not import features or routes.' }],
-    }],
-  },
-},
-// Rules 5, 11 and 12: features use public APIs and repositories only, and never import desktop/
-{
-  files: ['src/features/**'],
-  rules: {
-    'no-restricted-imports': ['error', {
-      patterns: [
-        { group: ['@/features/*/*'], message: 'Import other features through their index.ts (rule 12).' },
-        { regex: '^\\.\\./[^.]', message: 'Import other features through @/features/<x> (rule 12).' },
-        { group: ['@supabase/*', '@/infrastructure/supabase/client'], message: 'Query Supabase through repositories (rule 11).' },
-        { group: ['@/desktop', '@/desktop/*'], message: 'Features never import desktop/ (rule 5).' },
-      ],
-    }],
-  },
-},
-// Rule 5: desktop/ may use a feature's public index.ts only
-{
-  files: ['src/desktop/**'],
-  rules: {
-    'no-restricted-imports': ['error', {
-      patterns: [{ group: ['@/features/*/*'], message: 'desktop/ imports a feature only through its index.ts (rule 5).' }],
-    }],
-  },
-},
+]);
 ```
 
 ### package.json scripts

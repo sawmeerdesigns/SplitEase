@@ -1,8 +1,8 @@
-import type { Category, Currency, Expense, Group, Share, SplitInput, SplitMode, User } from '../../core/types/index.ts';
-import { ME, type ParsedExpense } from '../../core/parsing/expenseParser.ts';
-import { findNameMatches, normalizeName } from '../../core/people/people.ts';
-import { allocate, calculateSplit, convertAmount, strangers } from '../../core/splitting/splitCalculator.ts';
-import { fxRate } from '../../core/money/currency.ts';
+import type { Category, Currency, Expense, Group, Share, SplitInput, SplitMode, User } from '@/core/types';
+import { ME, type ParsedExpense } from '@/core/parsing/expenseParser';
+import { findNameMatches, normalizeName } from '@/core/people/people';
+import { allocate, calculateSplit, convertAmount, strangers } from '@/core/splitting/splitCalculator';
+import { fxRate } from '@/core/money/currency';
 import type { ExpensePrefill } from '@/features/expenses';
 
 /**

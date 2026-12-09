@@ -159,9 +159,10 @@ src/
                    notifications, search, assistant, profile, auth (each with an index.ts public API)
   core/            pure TypeScript business logic + tests: splitting, money, balances, debt-simplification,
                    settlements, parsing, sync merge, insights, people, notifications, payment-qr, auth, types
-  infrastructure/  supabase (client + repositories: the only code that queries Supabase), sync scheduler,
+  infrastructure/  supabase (client + repositories: the only code meant to talk to Supabase; exceptions
+                   are on the follow-up list in docs/architecture/migration-log.md), sync scheduler,
                    ocr (.web), share-image, assistant
-  shared/          components used by 2+ features (ui, Text, icons, charts, AppBar, TabBar…) and hooks
+  shared/          code used by 2+ features or by app/ layouts (ui, Text, icons, charts, AppBar, TabBar…), hooks
   desktop/         Desktop web only (>= 1024px): sidebar shell, confirm dialog, toasts, ⌘K palette, notification popover, sortable tables, stat cards, settings rail, photo dropzone (react-aria-components)
   store/           Zustand + AsyncStorage persist
   demo/            demo workspace data (import it only through src/demo/index.ts)

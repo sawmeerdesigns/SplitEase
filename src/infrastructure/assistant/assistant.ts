@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: this file makes 3 Supabase calls (functions.invoke parse-expense, 2x ai_expense_sessions insert); move them into repositories/assistant.repo.ts
 import { supabase } from '@/infrastructure/supabase/client';
 import { useStore } from '@/store';
 import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '@/core/parsing/expenseParser';

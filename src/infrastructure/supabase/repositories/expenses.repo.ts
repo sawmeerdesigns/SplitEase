@@ -1,4 +1,5 @@
 import { isRejection } from '@/core/sync/syncMerge';
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: repository shows a UI notice (notify); return the result or emit an event instead
 import { notify } from '@/shared/components/ui';
 import { useStore } from '@/store';
 import type { Expense, ItemSplit } from '@/core/types';

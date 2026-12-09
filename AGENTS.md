@@ -42,19 +42,21 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Folder structure rules
 
-The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan).
+The full plan, folder tree and reasons: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md). ESLint enforces the import rules (`eslint.config.js`, Part 11 of the plan). Import direction (Part 7): `core/` imports only `core/`; `infrastructure/` never imports `features/`, `app/` or UI (`shared/components/`, `desktop/`).
 
-1. Route files in `app/` only re-export a screen. No logic, no hooks, no data fetching.
+> Rules 1, 4, 6 and 11 amended after the review: see [0002](docs/decisions/0002-rule-amendments-after-review.md).
+
+1. Route files only re-export a screen. `_layout.tsx` files may contain navigation-level logic only: auth redirects, the desktop/mobile switch, providers.
 2. Every expense, split, balance and settlement calculation lives once, in `core/`. Platforms never duplicate it.
 3. `core/` is pure TypeScript. It never imports React, React Native, Expo, Supabase, Zustand or anything outside `core/`. Inside `core/`, imports are always relative.
-4. A component used by one feature lives in that feature. `shared/` is only for code used by two or more features.
+4. A component used by one feature lives in that feature. `shared/` holds code used by two or more features, or by `app/` layouts.
 5. All desktop-only UI lives in `src/desktop/`. `desktop/` may import a feature's public `index.ts` (hooks/data); features never import `desktop/`.
-6. When native and web need different implementations, they sit behind one adapter in `infrastructure/`, using `.native.ts` / `.web.ts` suffixes.
+6. When native and web need different libraries or implementations, they sit behind one adapter in `infrastructure/` (`.native.ts` / `.web.ts` suffixes). Small platform UI tweaks (e.g. `KeyboardAvoidingView` behaviour) may use `Platform.OS` in place.
 7. Money is always stored as whole numbers in the smallest unit (paisa/cents), using the `Money` type from `core/money` once it exists. No floats, no `toFixed` maths. Converting to a display string happens only in `shared/formatters`.
 8. Every change is written to the persisted outbox before the UI confirms it, and carries a client-generated UUID so retrying it is safe.
 9. Supabase RLS is the security boundary. Hiding a button in the app is never a permission check, and every new table ships with RLS policies and a test in `supabase/tests/rls.test.mjs`.
 10. Every function in `core/` has tests next to it, and CI enforces a coverage threshold on `src/core/**` (once CI exists: follow-ups 6 and 8).
-11. Only `infrastructure/supabase/repositories/` queries Supabase. Features use repositories through hooks.
+11. Only `infrastructure/supabase/repositories/` talks to Supabase. Features may call repositories directly or through hooks.
 12. Features import other features only through their `index.ts`. Inside a feature, use relative imports.
 13. Generated files are never edited by hand: `database.types.ts`, `schema.sql`, `android/`, `ios/`, `dist/`.
 14. Database changes are new files in `supabase/migrations/`. Never edit a migration after it has been applied anywhere.

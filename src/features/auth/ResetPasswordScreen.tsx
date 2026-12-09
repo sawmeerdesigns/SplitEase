@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useStore } from '@/store';
-// eslint-disable-next-line no-restricted-imports -- follow-up: line ~41 calls supabase?.auth.signOut() inline; moving it into auth.repo needs a new function, a logic change
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: line ~41 calls supabase?.auth.signOut() inline; moving it into auth.repo needs a new function, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
 import { setNewPassword, startRecovery } from '@/infrastructure/supabase/repositories/auth.repo';
 import { parseRecoveryUrl } from '@/core/auth/recovery';

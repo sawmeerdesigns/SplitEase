@@ -1,9 +1,14 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, resolveName, type ConfirmDeps, type DraftContext } from './assistantDraft.ts';
+import { registerHooks } from 'node:module';
+import type { ConfirmDeps, DraftContext } from './assistantDraft.ts';
 import { parseExpenseText } from '../../core/parsing/expenseParser.ts';
 import type { Expense, Group, User } from '../../core/types/index.ts';
+
+// assistantDraft.ts imports core via '@/': register the test loader (resolves '@/'), then load it.
+registerHooks({ resolve: (await import('../../test-utils/hooks.mjs')).resolve });
+const { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, resolveName } = await import('./assistantDraft.ts');
 
 const u = (id: string, name: string, guest = false): User => ({ id, name, email: guest ? '' : `${id}@x`, color: '#000', ...(guest ? { guest: { createdBy: 'me', note: '' } } : {}) });
 const users = [u('me', 'Aarav Shrestha'), u('rahul', 'Rahul Mehta'), u('sita', 'Sita Karki'), u('sita2', 'Sita Thapa'), u('bikash', 'Bikash Thapa'), u('hari', 'Hari', true)];

@@ -18,7 +18,7 @@ const ok = ({ data, error }) => {
   if (error) throw new Error(`${error.code ?? ''} ${error.message}`);
   return data;
 };
-/** Same rule as isRejection() in src/utils/syncMerge.ts: the server said no (roll back), vs couldn't answer (retry). */
+/** Same rule as isRejection() in src/core/sync/syncMerge.ts: the server said no (roll back), vs couldn't answer (retry). */
 const rejected = (error) => !!error && /^(22|23|42|P0|PGRST)/.test(error.code ?? '');
 
 async function account(name) {

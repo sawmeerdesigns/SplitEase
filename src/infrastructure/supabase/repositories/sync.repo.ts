@@ -1,5 +1,6 @@
 import { expenseNeeds, followParents, isRejection, membersToPush, mergeExpenses, mergeRows, settlementNeeds } from '@/core/sync/syncMerge';
 import { pushStatus } from '@/core/settlements/settlements';
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: repository shows UI notices (notify); return results or emit an event instead
 import { notify } from '@/shared/components/ui';
 import { COLORS, useStore, type Data } from '@/store';
 import { parsePrefs } from '@/core/notifications/notifications';
@@ -266,7 +267,7 @@ async function pull() {
     userId: p.user_id, providerName: p.provider_name, accountDisplayName: p.account_display_name ?? '', qrUri: p.qr_path ? `storage:${p.qr_path}` : null,
   }));
 
-  // Server wins, except rows still dirty locally (edited during this sync) — see utils/syncMerge.ts.
+  // Server wins, except rows still dirty locally (edited during this sync) — see core/sync/syncMerge.ts.
   const st = useStore.getState();
   const dirty = new Set(st.dirty);
   const merge = <T extends Row>(srv: T[], mine: T[]) => mergeRows(srv, mine, dirty);

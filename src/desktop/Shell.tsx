@@ -13,7 +13,7 @@ import { isWideRoute } from './layout';
 /**
  * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack: a 1100px column for routes
  * with a desktop layout (./layout), 720px for screens that keep their mobile layout. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
- * Loaded lazily from components/DesktopShell.web.tsx.
+ * Loaded lazily from shared/components/DesktopShell.web.tsx.
  */
 export default function Shell({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
@@ -78,7 +78,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-// Desktop screen views, loaded through components/DesktopViews.web.tsx from this same chunk.
+// Desktop screen views, loaded through shared/components/DesktopViews.web.tsx from this same chunk.
 export { ActivityTable } from './ActivityTable';
 export { LedgerTable } from './LedgerTable';
 export { StatCards } from './StatCards';
