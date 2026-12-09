@@ -1,1 +1,1 @@
-export { default } from '@/screens/NotificationsScreen';
+export { NotificationsScreen as default } from '@/features/notifications';

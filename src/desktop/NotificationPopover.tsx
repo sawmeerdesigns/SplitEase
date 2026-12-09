@@ -7,7 +7,7 @@ import { useFirstLoad, useStore } from '@/store';
 import { notificationHref, visibleNotifications } from '@/core/notifications/notifications';
 import { Icon } from '@/shared/components/icons';
 import { relDate } from '@/shared/components/ui';
-import { ICON } from '@/screens/NotificationsScreen';
+import { ICON } from '@/features/notifications';
 import { FOCUS, go } from './Sidebar';
 
 /**
