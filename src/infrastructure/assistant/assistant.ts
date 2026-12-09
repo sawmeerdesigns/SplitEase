@@ -2,6 +2,7 @@ import { supabase } from '@/infrastructure/supabase/client';
 import { useStore } from '@/store';
 import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '@/core/parsing/expenseParser';
 import type { Currency } from '@/core/types';
+import { AI_SESSION_LOG, LLM_ASSIST } from '@/config/env';
 
 /**
  * Default: the offline, deterministic parser (free, no key, no network).
@@ -13,7 +14,7 @@ export async function parseDescription(text: string, opts: { defaultCurrency: Cu
   Promise<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string }> {
   const local = parseExpenseText(text, opts);
   const cloud = useStore.getState().session?.mode === 'cloud';
-  if (!supabase || !cloud || process.env.EXPO_PUBLIC_LLM_ASSIST !== '1') return { parsed: local, source: 'local' };
+  if (!supabase || !cloud || LLM_ASSIST !== '1') return { parsed: local, source: 'local' };
   try {
     const now = opts.now ?? new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -29,7 +30,7 @@ export async function parseDescription(text: string, opts: { defaultCurrency: Cu
 
 /** Optional log of your own assistant sessions (EXPO_PUBLIC_AI_SESSION_LOG=1, cloud only). Best effort, never blocks. */
 export async function logAssistantSession(text: string, source: 'local' | 'llm', parsed: ParsedExpense, outcome: 'confirmed' | 'edited' | 'cancelled', expenseId?: string) {
-  if (!supabase || useStore.getState().session?.mode !== 'cloud' || process.env.EXPO_PUBLIC_AI_SESSION_LOG !== '1' || !text.trim()) return;
+  if (!supabase || useStore.getState().session?.mode !== 'cloud' || AI_SESSION_LOG !== '1' || !text.trim()) return;
   const row = { input_text: text.trim().slice(0, 1000), source, parsed, outcome };
   // The expense may not have synced yet (its row is needed for the link): fall back to logging without it.
   const first = await supabase.from('ai_expense_sessions').insert({ ...row, expense_id: expenseId ?? null });

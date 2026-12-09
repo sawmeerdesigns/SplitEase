@@ -19,7 +19,7 @@ const boot = async (files) => {
   for (const f of files) await pg.exec(read(f)).catch((e) => { console.log(`XXXX ${f}: ${e.message}`); process.exit(1); });
   return pg;
 };
-const db = await boot(['./schema.sql']);
+const db = await boot(['../schema.sql']);
 
 // schema.sql must stay equivalent to the migrations (column order and NOT VALID aside).
 const CATALOG = `
@@ -33,7 +33,7 @@ union all select 'grant '||table_name||' '||privilege_type from information_sche
 union all select 'colgrant '||table_name||'.'||column_name||' '||privilege_type from information_schema.column_privileges where grantee='authenticated' and table_schema='public'
 union all select 'bucket '||id||' '||public from storage.buckets`;
 {
-  const migrations = fs.readdirSync(new URL('./migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => `./migrations/${f}`);
+  const migrations = fs.readdirSync(new URL('../migrations/', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => `../migrations/${f}`);
   const fromMigrations = new Set((await (await boot(migrations)).query(CATALOG)).rows.map((r) => r.x));
   const fromSchema = new Set((await db.query(CATALOG)).rows.map((r) => r.x));
   const diff = [...[...fromSchema].filter((x) => !fromMigrations.has(x)).map((x) => `schema.sql only: ${x}`), ...[...fromMigrations].filter((x) => !fromSchema.has(x)).map((x) => `migrations only: ${x}`)];

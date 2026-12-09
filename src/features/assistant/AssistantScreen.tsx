@@ -13,6 +13,7 @@ import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Card, Pill, SectionTitle, goBack } from '@/shared/components/ui';
 import { groupIcon } from '@/shared/components/icons';
+import { LLM_ASSIST } from '@/config/env';
 
 const EXAMPLES = [
   'I had lunch with Rahul and Sita. The total bill was Rs. 1,200.',
@@ -103,7 +104,7 @@ export default function AssistantScreen() {
       <Stack.Screen options={{ title: 'Describe an expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         <Text className="mt-2 text-sm leading-5 text-muted">
-          Write it the way you’d say it. It’s read on this device{process.env.EXPO_PUBLIC_LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your free online helper, if set up)' : ''}, and you check everything before it’s added.
+          Write it the way you’d say it. It’s read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your free online helper, if set up)' : ''}, and you check everything before it’s added.
         </Text>
         <TextInput
           value={text}

@@ -12,7 +12,7 @@ To try it without setting anything up, tap **✨ Explore Demo Workspace** on the
 npm install
 npm test                 # unit tests: splits, item split, receipt + expense parsers, assistant drafts, debt simplifier, balances, currency, settlements, guests, payment QR,
                          # insights, expense share summary, notifications, password-reset links (node:test)
-npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 270 checks;
+npm run test:db          # schema + RLS + storage-policy suite in in-memory Postgres (PGlite), 271 checks (270 + the drift check);
                          # also fails if supabase/schema.sql drifts from supabase/migrations
 npm run typecheck
 npx expo start           # dev server (press i = iOS sim, a = Android, w = web)
@@ -97,11 +97,11 @@ In cloud mode a *friend* is looked up by the email of their SplitEase account. S
 **Scan a receipt** (Add expense → *Scan a receipt*): camera or gallery → preview (retake) → scan → review every line (names, quantities, prices, tax, service, discount, total, with a warning when they don't add up) → *Next: who had what* opens Add expense in item mode with everything filled in → assign people → check the per-person draft → **Confirm & add expense**. Nothing is saved before that tap. The photo is attached to the expense and synced to the private `receipts` bucket.
 - Text recognition runs on the device: Google ML Kit (Android) / Apple Vision (iOS) through [`expo-text-extractor`](https://github.com/pchalupa/expo-text-extractor). It's a native module, so it works in a development or release build (`npx expo run:android|ios`, the APK/Xcode builds above, or `eas build`), **not in Expo Go**: there the app says so and you enter the items by hand. On Android, ML Kit's model is provided by Google Play services.
 - On the web it uses [tesseract.js](https://tesseract.projectnaptha.com/) in the browser. The first scan downloads the open-source engine and English data from the jsDelivr CDN (free, no key), so that one needs a connection.
-- `src/utils/receiptParser.ts` turns OCR lines into merchant, date, items, subtotal, tax (CGST + SGST added), service charge/tip, discount, total and currency (Rs/NPR/रु, ₹/INR/GST, $, €, £). It fixes common OCR slips (`25O.OO`, `l80`, `T0TAL`), re-pairs receipts read as two columns, ignores cash/change/card lines, PAN/VAT numbers and addresses, and doesn't guess an AD date from a Bikram Sambat one. Everything it finds is a suggestion you review.
+- `src/core/parsing/receiptParser.ts` turns OCR lines into merchant, date, items, subtotal, tax (CGST + SGST added), service charge/tip, discount, total and currency (Rs/NPR/रु, ₹/INR/GST, $, €, £). It fixes common OCR slips (`25O.OO`, `l80`, `T0TAL`), re-pairs receipts read as two columns, ignores cash/change/card lines, PAN/VAT numbers and addresses, and doesn't guess an AD date from a Bikram Sambat one. Everything it finds is a suggestion you review.
 - Demo workspace: *Try a sample receipt (demo data)* runs the parser on built-in sample text, and the Pokhara Trip has a demo itemised Thakali dinner.
 
 **Describe an expense** (Add expense → *Describe it*): type e.g. "We ordered pizza for Rs. 2,500. I had two slices, Rahul had three, and Sita had one."
-- `src/utils/expenseParser.ts` is a deterministic offline parser: title, amount (minor units), currency, category, date (today, yesterday, last Friday, 3 days ago, 5 Dec…), payer, people, split method (equal, portions, exact amounts), group hints ("the roommates", "Pokhara Trip group") and what's missing ("two friends" without names, no payer, no amount).
+- `src/core/parsing/expenseParser.ts` is a deterministic offline parser: title, amount (minor units), currency, category, date (today, yesterday, last Friday, 3 days ago, 5 Dec…), payer, people, split method (equal, portions, exact amounts), group hints ("the roommates", "Pokhara Trip group") and what's missing ("two friends" without names, no payer, no amount).
 - Names are matched to your friends / the group's members: one match is used; several matches ask you to pick; no match offers to add a **guest** (never an account), created only when you confirm. All amounts are recomputed by the split calculator; the parser's numbers are only suggestions.
 - The draft shows payer, people, method and each person's amount, and highlights anything missing. Then: **Confirm & Add Expense**, **Edit Split** (opens Add expense pre-filled; available once every name is someone already in your list, since new guests are only created by Confirm) or **Cancel**. Nothing is saved and no balance changes before Confirm.
 
@@ -123,9 +123,9 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 **Dashboard** (Groups tab): owed to you, you owe and net, **one row per currency** (never added across currencies), how many groups have open balances, quick actions (add expense, new group, settle up, assistant, scan receipt) and your 4 most recent expenses and payments.
 
-**Insights** (`src/utils/insights.ts`): pick a currency; every figure uses only amounts recorded in it. Total spending (your share, what you paid), outstanding (owed to you / you owe), your share per month (last 6) and per category, total spent per group, each person's share, and the settlement history (with status). With more than one currency there is a **Combine into <display currency>** switch, which converts at the static reference rates and says so. The spending charts that used to be on Account live here now.
+**Insights** (`src/core/insights/insightsCalculator.ts`): pick a currency; every figure uses only amounts recorded in it. Total spending (your share, what you paid), outstanding (owed to you / you owe), your share per month (last 6) and per category, total spent per group, each person's share, and the settlement history (with status). With more than one currency there is a **Combine into <display currency>** switch, which converts at the static reference rates and says so. The spending charts that used to be on Account live here now.
 
-**Share an expense** (expense screen → *Share summary*): **Text** opens the native share sheet with title, group, total + currency, date, paid by, participants, each share, who owes whom for this expense and whether it is settled (`src/utils/expenseSummary.ts`, unit-tested). **Image** captures a SplitEase-branded card with [`react-native-view-shot`](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/) (on the web via `html2canvas-pro`) and shares it; **Save** puts it in your photos (web: downloads it). Both contain only what the expense screen already shows to you: no emails, notes, comments or receipt photo.
+**Share an expense** (expense screen → *Share summary*): **Text** opens the native share sheet with title, group, total + currency, date, paid by, participants, each share, who owes whom for this expense and whether it is settled (`src/core/sharing/expenseSummary.ts`, unit-tested). **Image** captures a SplitEase-branded card with [`react-native-view-shot`](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/) (on the web via `html2canvas-pro`) and shares it; **Save** puts it in your photos (web: downloads it). Both contain only what the expense screen already shows to you: no emails, notes, comments or receipt photo.
 
 **Notifications and activity**:
 - `notifications` rows are created only by the database, never by the app: when a payment is reported to you / your payment is confirmed or rejected (`notify_settlement`), when someone adds, edits or deletes an expense you are part of (`notify_expense_activity`, fired by that change's activity row, so a retried push never notifies twice, and repeated rows for one expense leave at most one unread notification of a kind per 10 minutes; the message is built from the stored expense, not from client text) and when someone adds you to or removes you from a group (`notify_membership`). You are never notified about your own actions. You can read, mark read and delete only your own.
@@ -139,7 +139,7 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 **Account**: edit your name, add / change / remove a profile picture (cloud: private `avatars` bucket, `<your uid>/avatar.jpg`; only you can write it, people who share something with you can read it; shown through short-lived signed URLs), display currency (saved on your profile in cloud mode: the profile is the source of truth, so **after upgrading, an existing cloud account's display currency resets to the profile's value, NPR by default, on the first sync**; set it again once), notification preferences, change password (cloud), your payment QR, export, sync and log out. In the demo workspace name, photo and preferences stay on the device.
 
-**Password reset**: *Forgot password?* on the sign-in screen sends a reset email (`resetPasswordForEmail`). The link opens `/reset-password` (`splitease://reset-password` in the app, `<your web URL>/reset-password` on the web), which checks the link (`src/utils/recovery.ts` accepts only a well-formed recovery token or PKCE code) and lets you choose a new password. **Add both URLs to Supabase → Authentication → URL Configuration → Redirect URLs**, and make sure your project can send email (Supabase's built-in mailer is rate-limited; set up SMTP for real use). Local Docker Supabase catches the mail in Inbucket/Mailpit.
+**Password reset**: *Forgot password?* on the sign-in screen sends a reset email (`resetPasswordForEmail`). The link opens `/reset-password` (`splitease://reset-password` in the app, `<your web URL>/reset-password` on the web), which checks the link (`src/core/auth/recovery.ts` accepts only a well-formed recovery token or PKCE code) and lets you choose a new password. **Add both URLs to Supabase → Authentication → URL Configuration → Redirect URLs**, and make sure your project can send email (Supabase's built-in mailer is rate-limited; set up SMTP for real use). Local Docker Supabase catches the mail in Inbucket/Mailpit.
 
 ### What needs external credentials
 
@@ -154,21 +154,27 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 ```
 src/
-  app/          Expo Router routes (thin re-exports of screens)
-  screens/      Groups (dashboard), Friends, FriendDetail, Activity, Insights, Notifications, Account, GroupDetail, AddExpense, ExpenseDetail, SettleUp, NewGroup, AddFriend, Login, ResetPassword
-  components/   ui.tsx (Avatar, Card, Pill, Banner…), Charts.tsx (donut, bars via react-native-svg)
-  store/        Zustand + AsyncStorage persist, demo workspace
-  services/     supabase client, auth + sync, paymentQr (save/share an image), ocr (.web), assistant, prefill
-  utils/        splitCalculator, itemSplit, receiptParser, expenseParser, assistantDraft, debtSimplifier, balances, currency, settlements, people (name matching), guestLink, paymentQr,
-                insights, expenseSummary, notifications, recovery (+ tests)
-  desktop/      Desktop web only (>= 1024px): sidebar shell, confirm dialog, toasts, ⌘K palette, notification popover, sortable tables, stat cards, settings rail, photo dropzone (react-aria-components)
-  types/
-supabase/schema.sql, supabase/migrations/, supabase/functions/parse-expense (optional free LLM)
+  app/             Expo Router routes (thin re-exports of feature screens)
+  features/        one folder per product area: home, groups, friends, expenses, settle, activity, insights,
+                   notifications, search, assistant, profile, auth (each with an index.ts public API)
+  core/            pure TypeScript business logic + tests: splitting, money, balances, debt-simplification,
+                   settlements, parsing, sync merge, insights, people, notifications, payment-qr, auth, types
+  infrastructure/  supabase (client + repositories: the only code that queries Supabase), sync scheduler,
+                   ocr (.web), share-image, assistant
+  shared/          components used by 2+ features (ui, Text, icons, charts, AppBar, TabBar…) and hooks
+  desktop/         Desktop web only (>= 1024px): sidebar shell, confirm dialog, toasts, ⌘K palette, notification popover, sortable tables, stat cards, settings rail, photo dropzone (react-aria-components)
+  store/           Zustand + AsyncStorage persist
+  demo/            demo workspace data (import it only through src/demo/index.ts)
+  config/          env.ts: the EXPO_PUBLIC_* variables
+  test-utils/      node:test loader, stubs, fake Supabase server
+supabase/schema.sql, supabase/migrations/, supabase/tests/ (rls + live), supabase/functions/parse-expense (optional free LLM)
 ```
+
+The full plan and rules: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md).
 
 ### Desktop web
 
-Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette, a notifications popover, sortable tables for Activity, group and friend history and payment history, balance stat cards on Groups, a settings rail on Account, drag-and-drop photo upload and a native date picker in Add expense. Screens reach these through `src/components/DesktopViews(.web).tsx`; the native twin renders nothing. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with SplitEase's own Tailwind tokens.
+Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette, a notifications popover, sortable tables for Activity, group and friend history and payment history, balance stat cards on Groups, a settings rail on Account, drag-and-drop photo upload and a native date picker in Add expense. Screens reach these through `src/shared/components/DesktopViews(.web).tsx`; the native twin renders nothing. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with SplitEase's own Tailwind tokens.
 
 ## Money rules
 

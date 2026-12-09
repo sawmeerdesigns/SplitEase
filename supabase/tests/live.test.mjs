@@ -1,5 +1,5 @@
 // Live two-account round trip against a running Supabase (local `supabase start` or hosted).
-// Mirrors the calls src/services/sync.ts makes. Run: npm run test:live  (reads .env)
+// Mirrors the calls src/infrastructure/supabase/repositories/ makes. Run: npm run test:live  (reads .env)
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';

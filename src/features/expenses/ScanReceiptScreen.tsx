@@ -10,7 +10,7 @@ import { editorToItemSplit, type ItemEditorState } from '@/core/splitting/itemSp
 import { CURRENCIES, formatMoney, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { scanScope } from '@/core/splitting/expenseForm';
-import { DEMO_RECEIPT_TEXT } from '@/store/demoReceipt';
+import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
