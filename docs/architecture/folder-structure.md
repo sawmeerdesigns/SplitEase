@@ -108,7 +108,7 @@ These apply to every phase.
    - Allowed: moving files, renaming files, updating import paths, and moving whole functions between files without changing their bodies (Phase 3 only).
    - Not allowed: changing logic, splitting one function into several, merging functions, changing behaviour, adding features or "improving" code along the way.
 2. **One commit per phase.** In Phase 4, commit after each feature. Commit messages say what moved, for example `refactor(structure): move money logic into core/`.
-3. **Run every check after every commit:** lint, `tsc --noEmit`, unit tests, DB tests and the web build. **The test counts must equal the baseline (139 and 270).** A lower count means a test file was lost or stopped matching the glob.
+3. **Run every check after every commit:** lint, `tsc --noEmit`, unit tests, DB tests and the web build. **The test counts must equal the baseline (139 and 271; see Part 3).** A lower count means a test file was lost or stopped matching the glob.
 4. **Never delete or weaken a test** to make a phase pass.
 5. **Never delete a file you're unsure about.** Add it to the owner list in `migration-log.md`.
 6. **If a check fails and the fix isn't obvious, stop.** Describe what failed and which commit caused it.
@@ -118,38 +118,43 @@ These apply to every phase.
 
 # PART 3: The phases
 
+> Amended after Part 1 (see the owner decisions in `migration-log.md`). Expected counts throughout: **139 unit tests and 271 DB checks** (270 RLS checks + the existing schema-drift check in `rls.test.mjs`).
+
 ### Phase 1: Tooling
 
-- [ ] Add `"baseUrl": "."` and `"paths": { "@/*": ["src/*"] }` to `tsconfig.json`.
-- [ ] Update `tailwind.config.js` content globs to `./src/**/*.{ts,tsx}`.
+- [ ] Keep the existing `"paths": { "@/*": ["./src/*"] }` in `tsconfig.json` as it is. **Don't add `baseUrl`**: it's deprecated in TypeScript 6 and makes `tsc` fail (TS5101).
+- [ ] `tailwind.config.js` content globs already cover `./src/**/*.{ts,tsx}`. Leave them, including the native-only exclusions, as they are.
+- [ ] Extend the `node:test` loader (`src/services/testing/hooks.mjs`, later `src/test-utils/hooks.mjs`) so it also resolves `@/` imports, for tests outside `core/`. This is a tooling change, so it's allowed.
 - [ ] Add the ESLint rules from Part 11, **set to `"warn"`, not `"error"`.**
 - [ ] Add the missing npm scripts from Part 11 (`db:types`, `db:dump`) **without** renaming existing scripts.
 
-**Exit:** all checks pass with baseline counts. The app starts on web, and `@/` imports resolve.
+**Exit:** all checks pass with baseline counts. The app starts on web.
 
 ### Phase 2: `core/`
 
-- [ ] Move the pure logic from `src/utils/` into `src/core/<area>/`, following the file map. Each test file moves next to its source file.
+- [ ] Move the pure logic from `src/utils/` into `src/core/<area>/`, following the file map in `migration-log.md`. Each test file moves next to its source file.
 - [ ] Rename where the tree in Part 6 says to (for example `insights.ts` → `insightsCalculator.ts`).
+- [ ] Domain types (`src/types/`) move to `src/core/types/`, because `core/` can't import anything outside `core/`.
+- [ ] A helper that imports anything outside `core/` (fails Rule 3) moves to the one feature that uses it, or to `shared/` if several do. List it in `migration-log.md`.
 - [ ] **Do not** split `splitCalculator` into strategy files, and don't create `money.ts` / `allocate.ts`. Those are follow-ups.
-- [ ] Any `utils/` file that isn't pure logic (formatting for display, React hooks) goes to `shared/formatters/` or `shared/hooks/` instead.
-- [ ] Update all imports to `@/core/...`.
+- [ ] Any `utils/` file that isn't pure logic (React hooks) goes to `shared/hooks/` instead.
+- [ ] Imports: **inside `src/core/` always relative** (core only imports core, so it stays portable). Everywhere else, import core as `@/core/...`.
 
-**Exit:** all checks pass with baseline counts. `src/utils/` is empty and deleted.
+**Exit:** all checks pass with baseline counts. `src/utils/` and `src/types/` are empty and deleted. `@/` imports resolve on web and native (export a native bundle to check).
 
 ### Phase 3: `infrastructure/`
 
 - [ ] Move `services/supabase` → `infrastructure/supabase/client.ts`.
-- [ ] Move every Supabase query (`supabase.from(...)`, `.storage`, `.auth`, `.functions.invoke`) from screens and services into `infrastructure/supabase/repositories/<area>.repo.ts`. Move whole functions without changing their bodies, and keep their signatures.
-- [ ] Move `services/sync` → `infrastructure/sync/`. Keep it as one file (for example `sync.ts`) if that's how it exists today. Splitting it into outbox, worker and scheduler files is a follow-up.
-- [ ] Move `services/ocr` + `ocr.web` into an adapter folder (see Part 9):
-      `infrastructure/ocr/index.ts`, `index.native.ts`, `index.web.ts`, `ocr.types.ts`.
-- [ ] Do the same for the share-image code (`react-native-view-shot` on native, `html2canvas-pro` on web) → `infrastructure/share-image/`. If it's currently one file with a `Platform.OS` check, split the two branches into `.native.ts` / `.web.ts` without changing either branch.
-- [ ] Move `services/assistant` → `infrastructure/assistant/`, and `services/paymentQr` → `infrastructure/payment-qr/`.
-- [ ] Move `services/prefill` → `features/expenses/prefill.ts` (in Phase 4, or now if nothing blocks it).
+- [ ] Move every Supabase query (`supabase.from(...)`, `.rpc`, `.storage`, `.auth`) from screens and services into `infrastructure/supabase/repositories/<area>.repo.ts`. Move whole functions without changing their bodies, and keep their signatures. Functions that share module state stay in the same file.
+  - A query that sits inline in a screen (not in a function of its own) can't be moved without a logic change. Leave it, mark it with `// eslint-disable-next-line no-restricted-imports -- follow-up: <reason>` in Phase 6, and put it on the follow-up list.
+- [ ] Move `services/sync` → `infrastructure/sync/sync.ts`. It keeps what's left once the queries have moved (the scheduler and its triggers). Splitting it into outbox, worker and scheduler files is a follow-up.
+- [ ] Move `services/ocr` + `ocr.web` into an adapter folder (see Part 9): `infrastructure/ocr/index.ts`, `index.native.ts`, `index.web.ts`, `ocr.types.ts`.
+- [ ] Move `services/paymentQr.ts` (the save / share-image code) → `infrastructure/share-image/index.ts` as **one file**. No `.native` / `.web` split: `html2canvas-pro` already lives inside `react-native-view-shot`'s web path.
+- [ ] Move `services/assistant` → `infrastructure/assistant/`.
+- [ ] Move `services/prefill` → `features/expenses/prefill.ts` (it doesn't call Supabase).
 - [ ] Move `services/testing/` → `src/test-utils/`.
 
-**Exit:** all checks pass with baseline counts. `src/services/` is empty and deleted. Test receipt scanning and image sharing on **web** in the browser (the platform adapters are where this phase is most likely to break). The owner checks them on a phone.
+**Exit:** all checks pass with baseline counts. `src/services/` is empty and deleted. Test receipt scanning and image sharing on **web** in the browser. The owner checks them on a phone.
 
 ### Phase 4: `features/`, one feature at a time
 
@@ -157,12 +162,14 @@ Go in this order, smallest and least connected first, and **commit after each on
 
 1. `search` → 2. `notifications` → 3. `activity` → 4. `insights` → 5. `auth` → 6. `profile` (keep the route named `account` for now) → 7. `friends` → 8. `groups` → 9. `settle` → 10. `assistant` → 11. `home` → 12. `expenses`
 
+Before the first feature, move the components used by two or more features into `shared/components/` (one commit).
+
 For each feature:
 
-- [ ] Move its screens from `src/screens/` into `src/features/<feature>/`, keeping the folder **flat**.
+- [ ] Move its screens from `src/screens/` into `src/features/<feature>/`, keeping the folder **flat**. For `auth`, `LoginScreen` and `ResetPasswordScreen` move; the route files `app/login.tsx` and `app/reset-password.tsx` stay where they are.
 - [ ] Move components that only this feature uses (from the file map) into the same folder.
-- [ ] Desktop-only components that belong to this feature go in `features/<feature>/desktop/`.
-- [ ] Create `index.ts`, exporting only what routes or other features need.
+- [ ] Desktop-only UI **stays in `src/desktop/`** (Rule 5). Don't move desktop files into features.
+- [ ] Create `index.ts`, exporting only what routes, `desktop/` or other features need.
 - [ ] Update the route file in `src/app/` to re-export from `@/features/<feature>`.
 - [ ] Inside the feature use relative imports. From outside, import only `@/features/<feature>`.
 
@@ -171,15 +178,13 @@ For each feature:
 
 ### Phase 5: Clean-up
 
-- [ ] Move demo workspace data out of `store/` → `src/demo/`.
-- [ ] Move `supabase/rls.test.mjs` and `live.test.mjs` → `supabase/tests/`, and update the test commands.
-- [ ] Add `supabase/tests/schema-drift.test.mjs`. It applies every migration to a fresh PGlite database and compares the result (tables, columns, types, constraints, indexes, RLS policies, read from `information_schema` and `pg_catalog`) with a second PGlite database built from `schema.sql`. Any difference fails the test.
-  - **If the test fails on the very first run,** the existing `schema.sql` and the migrations have already drifted apart. **Stop and show the owner the differences.** Don't pick a side yourself.
+- [ ] Move demo workspace data out of `store/` → `src/demo/`, with **one documented entry point**, `src/demo/index.ts`. Everything else imports demo data only through it. (Isolating demo data from the store and the receipt scanner is a follow-up.)
+- [ ] Move `supabase/rls.test.mjs` and `live.test.mjs` → `supabase/tests/`, update the paths inside them and the test commands. The schema-drift check stays where it is, inside `rls.test.mjs`. **Don't add a separate drift test.**
 - [ ] Add `src/config/env.ts`, which reads the existing `EXPO_PUBLIC_*` variables. Only move the reads that already exist, with no new behaviour.
-- [ ] `.gitignore`: add `dist/`. Add `android/` and `ios/` **only if** step 1.6 found no differences. Then run `git rm -r --cached android ios` so the folders stay on disk.
+- [ ] `.gitignore`: `dist/`, `android/` and `ios/` are already ignored and untracked, and 1.6 found no hand edits. Nothing to do.
 - [ ] Update paths in `README.md`, `SETUP.md` and `AGENTS.md`.
 
-**Exit:** all checks pass. The DB test count is the baseline **plus** the new drift test(s).
+**Exit:** all checks pass. The DB count stays **271**.
 
 ### Phase 6: Turn the rules on
 
@@ -188,7 +193,7 @@ For each feature:
 - [ ] Switch the Part 11 rules from `"warn"` to `"error"`.
 - [ ] Copy Part 10 (Rules) into `AGENTS.md`, together with a link to this document.
 
-**Exit:** lint passes with the rules as errors, and all tests pass.
+**Exit:** lint passes with the rules as errors, and all tests pass (139 and 271).
 
 ---
 
@@ -216,18 +221,22 @@ For each feature:
 Make each of these its own small pull request, in this order. Each one must keep every test passing, and it **adds** tests for whatever it changes.
 
 1. **Check the code against the rules, and report only.** Compare the current code with Rules 7 (money), 8 (offline durability) and 9 (RLS). List every gap with its file and line, and change nothing. The owner decides what to fix first.
-2. **`Money` type (Rule 7).** Add `core/money/money.ts` (a branded integer type) and `allocate.ts` (splits a total so no paisa/cents are lost). Adopt them in `core/` first, then outward.
+2. **`Money` type (Rule 7).** Add `core/money/money.ts` (a branded integer type) and `allocate.ts` (splits a total so no paisa/cents are lost; today `allocate()` lives in `splitCalculator.ts`). Adopt them in `core/` first, then outward.
 3. **Splitting strategies.** Split `splitCalculator.ts` into `equalSplit`, `exactSplit`, `percentageSplit`, `sharesSplit` and `itemSplit`, with `splitCalculator` choosing between them. Existing tests must pass unchanged before any new ones are added.
 4. **Outbox and sync files (Rule 8).** If the report from follow-up 1 shows gaps, split `infrastructure/sync/` into `outbox`, `syncWorker`, `syncScheduler` and `syncStatus`. Every change gets a client-generated UUID and is persisted before the UI confirms it. Add a test where the app restarts mid-sync.
 5. **Rename `account` to `profile`.** Rename the route, screen and tab label. Keep `app/account.tsx` as a redirect to `/profile` so web bookmarks and shared links keep working.
-6. **Coverage threshold (Rule 10).** Measure current coverage of `src/core/**`, set the CI threshold to that number, and raise it over time.
+6. **Coverage threshold (Rule 10).** Measure current coverage of `src/core/**`, set the CI threshold to that number (needs follow-up 8), and raise it over time.
 7. **Remove the remaining `eslint-disable` lines** from Phase 6.
+8. **CI.** Set up a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
+9. **Isolate demo data** from the store and the receipt scanner.
+10. **`(auth)` route group.** Move `app/login.tsx` and `app/reset-password.tsx` into `app/(auth)/` with its own `_layout.tsx`, and add the `app/index.tsx` redirect if still wanted (new behaviour, so not part of the move).
+11. **Files marked `*` in Part 6 that need code pulled out of existing files** (`BalanceSummary`, `useExpense`, `expenses.types`, `useSession`, the split stores, the `ui/` split, `formatters/`, `constants/`, the `media/` and `persistence/` adapters, `DesktopLayout`, the architecture and business-rule docs). Never create them by extracting code during the move.
 
 ---
 
 # PART 6: Target folder structure
 
-Files marked **`*`** are created during follow-ups (Part 5), not during the move.
+Files marked **`*`** don't exist yet. They are created during follow-ups (Part 5), never by pulling code out of existing files during the move. (Amended after Part 1 to match this repo.)
 
 ```
 SplitEase/
@@ -236,16 +245,16 @@ SplitEase/
 │   │
 │   ├── app/                              # Expo Router: routes only, every file is a thin re-export
 │   │   ├── _layout.tsx                     Root stack + screen titles
-│   │   ├── index.tsx                       Redirects to (tabs) or (auth)
-│   │   ├── (auth)/
-│   │   │   ├── _layout.tsx
-│   │   │   ├── login.tsx
-│   │   │   └── reset-password.tsx
+│   │   ├── index.tsx                     * Redirects to (tabs) or (auth): follow-up 10
+│   │   ├── (auth)/                       * Route group with its own _layout: follow-up 10
+│   │   ├── login.tsx                       → features/auth
+│   │   ├── reset-password.tsx              → features/auth
 │   │   ├── (tabs)/
 │   │   │   ├── _layout.tsx                 Uses shared/components/TabBar
 │   │   │   ├── index.tsx                   → features/home
 │   │   │   ├── groups.tsx
 │   │   │   ├── friends.tsx
+│   │   │   ├── account.tsx                 → features/profile
 │   │   │   └── profile.tsx               * Renamed from account.tsx in follow-up 5 (account.tsx stays as a redirect)
 │   │   ├── expense/
 │   │   │   ├── [id].tsx
@@ -267,9 +276,9 @@ SplitEase/
 │   │   └── search.tsx
 │   │
 │   ├── features/                         # One folder per product area. Start flat; add subfolders only past ~5 files of one kind
-│   │   ├── auth/                           LoginScreen, ResetPasswordScreen, useSession
-│   │   ├── home/                           HomeScreen, BalanceSummary
-│   │   ├── profile/                        ProfileScreen (AccountScreen until follow-up 5), preferences UI
+│   │   ├── auth/                           LoginScreen, ResetPasswordScreen, useSession *
+│   │   ├── home/                           HomeScreen, BalanceSummary *
+│   │   ├── profile/                        AccountScreen (ProfileScreen after follow-up 5), ProfileEditor, PaymentQrEditor
 │   │   ├── expenses/
 │   │   │   ├── index.ts                    Public API: the only file other code may import
 │   │   │   ├── AddExpenseScreen.tsx
@@ -277,20 +286,21 @@ SplitEase/
 │   │   │   ├── ScanReceiptScreen.tsx
 │   │   │   ├── ItemSplitEditor.tsx
 │   │   │   ├── ShareExpense.tsx
-│   │   │   ├── useExpense.ts
 │   │   │   ├── prefill.ts
-│   │   │   ├── expenses.types.ts
-│   │   │   └── desktop/                    Desktop-only expense UI (e.g. ExpenseTable)
-│   │   ├── assistant/                      AssistantScreen (typed expense → parse-expense)
+│   │   │   ├── useExpense.ts             *
+│   │   │   └── expenses.types.ts         *
+│   │   ├── assistant/                      AssistantScreen, assistantDraft (+ test: imports a feature type, so not core)
 │   │   ├── groups/                         GroupsScreen, GroupDetailScreen, NewGroupScreen
-│   │   ├── friends/                        FriendsScreen, FriendDetailScreen, NewFriendScreen
+│   │   ├── friends/                        FriendsScreen, FriendDetailScreen, AddFriendScreen
 │   │   ├── settle/                         SettleUpScreen, PaymentsScreen, PaymentQrScreen
 │   │   ├── activity/
-│   │   ├── insights/                       InsightsScreen + its charts
+│   │   ├── insights/                       InsightsScreen
 │   │   ├── notifications/
 │   │   └── search/
 │   │
-│   ├── core/                             # Pure TypeScript business logic. No React, no Expo, no Supabase, no I/O
+│   ├── core/                             # Pure TypeScript business logic. No React, no Expo, no Supabase, no I/O. Relative imports only
+│   │   ├── types/
+│   │   │   └── index.ts                    Domain types (moved from src/types/)
 │   │   ├── money/
 │   │   │   ├── currency.ts
 │   │   │   ├── currency.test.ts
@@ -300,136 +310,143 @@ SplitEase/
 │   │   ├── splitting/
 │   │   │   ├── splitCalculator.ts          Entry point (after follow-up 3: picks a strategy below)
 │   │   │   ├── itemSplit.ts
+│   │   │   ├── expenseForm.ts
 │   │   │   ├── equalSplit.ts             *
 │   │   │   ├── exactSplit.ts             *
 │   │   │   ├── percentageSplit.ts        *
 │   │   │   ├── sharesSplit.ts            *
 │   │   │   └── *.test.ts                   Tests next to each file
-│   │   ├── balances/
-│   │   │   ├── balances.ts
-│   │   │   └── balances.test.ts
-│   │   ├── debt-simplification/
-│   │   │   ├── debtSimplifier.ts
-│   │   │   └── debtSimplifier.test.ts
-│   │   ├── settlements/
-│   │   │   ├── settlements.ts
-│   │   │   └── settlements.test.ts
-│   │   ├── parsing/
-│   │   │   ├── expenseParser.ts
-│   │   │   ├── expenseParser.test.ts
-│   │   │   ├── receiptParser.ts
-│   │   │   └── receiptParser.test.ts
-│   │   ├── sync/
-│   │   │   ├── syncMerge.ts                Pure merge + conflict rules (no network)
-│   │   │   └── syncMerge.test.ts
-│   │   └── insights/
-│   │       ├── insightsCalculator.ts
-│   │       └── insightsCalculator.test.ts
+│   │   ├── balances/                       balances.ts (+ test)
+│   │   ├── debt-simplification/            debtSimplifier.ts (+ test)
+│   │   ├── settlements/                    settlements.ts (+ test)
+│   │   ├── parsing/                        expenseParser.ts, receiptParser.ts (+ tests)
+│   │   ├── sync/                           syncMerge.ts (+ test): pure merge + conflict rules (no network)
+│   │   ├── insights/                       insightsCalculator.ts (+ test)
+│   │   ├── categories/                     categories.ts
+│   │   ├── ids/                            id.ts (client-generated UUIDs)
+│   │   ├── people/                         people.ts, guestLink.ts (+ tests)
+│   │   ├── notifications/                  notifications.ts (+ test)
+│   │   ├── payment-qr/                     paymentQr.ts (+ test): QR view model, data-URI parsing
+│   │   ├── auth/                           recovery.ts (+ test): recovery-link parsing
+│   │   ├── recurrence/                     recurrence.ts (+ test)
+│   │   └── sharing/                        expenseSummary.ts (+ test)
 │   │
 │   ├── infrastructure/                   # Everything that talks to the outside world or the device
 │   │   ├── supabase/
 │   │   │   ├── client.ts
-│   │   │   ├── database.types.ts           Generated: npm run db:types. Never edit by hand
+│   │   │   ├── database.types.ts         * Generated: npm run db:types (needs Docker). Never edit by hand
 │   │   │   └── repositories/               The ONLY place that queries Supabase
+│   │   │       ├── db.ts                   Shared db() / check() helpers
+│   │   │       ├── auth.repo.ts
+│   │   │       ├── sync.repo.ts            Push / pull of the local-first copy (+ profile settings, which share its state)
 │   │   │       ├── expenses.repo.ts
 │   │   │       ├── groups.repo.ts
 │   │   │       ├── friends.repo.ts
 │   │   │       ├── settlements.repo.ts
-│   │   │       ├── auth.repo.ts
 │   │   │       └── storage.repo.ts         Receipts, payment QR codes, profile pictures
 │   │   ├── sync/
-│   │   │   ├── sync.ts                     Current sync code, moved as-is
+│   │   │   ├── sync.ts                     Current scheduler + triggers, moved as-is
+│   │   │   ├── sync.test.ts
 │   │   │   ├── outbox.ts                 * Persisted queue of pending changes
-│   │   │   ├── syncWorker.ts             * Sends the outbox, pulls remote changes, calls core/sync
-│   │   │   ├── syncScheduler.ts          * Triggers: app start, reconnect, foreground, interval
+│   │   │   ├── syncWorker.ts             *
+│   │   │   ├── syncScheduler.ts          *
 │   │   │   └── syncStatus.ts             *
 │   │   ├── ocr/                            Platform adapter (Part 9)
 │   │   │   ├── ocr.types.ts
 │   │   │   ├── index.ts                    TypeScript entry; re-exports index.native
 │   │   │   ├── index.native.ts             expo-text-extractor (ML Kit / Apple Vision)
 │   │   │   └── index.web.ts                tesseract.js
-│   │   ├── share-image/                    Platform adapter
-│   │   │   ├── index.ts
-│   │   │   ├── index.native.ts             react-native-view-shot + expo-sharing
-│   │   │   └── index.web.ts                html2canvas-pro
-│   │   ├── media/                          expo-image-picker, media-library, file-system
-│   │   ├── payment-qr/                     Reading and generating payment QR codes
-│   │   ├── assistant/                      Calls the parse-expense edge function
-│   │   └── persistence/                    AsyncStorage setup for Zustand persist
+│   │   ├── share-image/
+│   │   │   └── index.ts                    Save / share an image (one file; view-shot's web path uses html2canvas-pro)
+│   │   ├── assistant/
+│   │   │   └── assistant.ts                Offline parser + optional parse-expense edge function
+│   │   ├── media/                        * expo-image-picker, media-library, file-system
+│   │   └── persistence/                  * AsyncStorage setup for Zustand persist
 │   │
 │   ├── shared/                           # Used by 2+ features and specific to none
 │   │   ├── components/
-│   │   │   ├── ui/                         Button, Card, Avatar, Input, Modal, Badge
+│   │   │   ├── ui.tsx                      Button, Card, Avatar, … (one file today; ui/ folder *)
+│   │   │   ├── Text.tsx
+│   │   │   ├── icons.tsx
 │   │   │   ├── AppBar.tsx
 │   │   │   ├── TabBar.tsx
 │   │   │   ├── Skeleton.tsx
-│   │   │   ├── charts/                     Generic react-native-svg chart primitives
-│   │   │   └── icons/
-│   │   ├── hooks/
-│   │   ├── formatters/                     formatMoney, formatDate (display only, no maths)
-│   │   └── constants/
+│   │   │   ├── SettlementCard.tsx
+│   │   │   ├── AddPersonByName.tsx
+│   │   │   ├── DesktopShell.tsx            Native no-op + .web lazy loader of the desktop shell
+│   │   │   ├── DesktopViews.tsx            Native no-op + .web bridge to the desktop views
+│   │   │   └── charts/                     Charts.tsx (react-native-svg)
+│   │   ├── hooks/                          useDesktop (.ts + .web.ts)
+│   │   ├── formatters/                   * formatMoney, formatDate (display only, no maths)
+│   │   └── constants/                    *
 │   │
-│   ├── desktop/                          # Desktop web shell (≥1024px), shared across features
-│   │   ├── DesktopLayout.tsx
+│   ├── desktop/                          # ALL desktop-only web UI (≥1024px), one lazy web-only chunk (Rule 5)
+│   │   ├── Shell.tsx                       Chunk entry; re-exports the views below (DesktopLayout.tsx *)
 │   │   ├── Sidebar.tsx
 │   │   ├── CommandPalette.tsx              ⌘K
-│   │   ├── DataTable.tsx                   Generic table; feature tables live in features/<x>/desktop/
+│   │   ├── ConfirmDialog.tsx
+│   │   ├── Toaster.tsx, toasts.ts
+│   │   ├── NotificationPopover.tsx
+│   │   ├── DataTable.tsx                   Generic table
 │   │   ├── StatCards.tsx
-│   │   └── Toaster.tsx
+│   │   ├── ActivityTable.tsx               Feature views stay here too (Rule 5)
+│   │   ├── LedgerTable.tsx
+│   │   ├── AccountSettings.tsx
+│   │   ├── Dropzone.tsx
+│   │   ├── layout.ts
+│   │   ├── *.test.ts                       Incl. tokens.test.ts, which guards this folder
+│   │   └── LICENSE-BoardUI
 │   │
-│   ├── store/                            # Global Zustand stores, persisted with AsyncStorage
-│   │   ├── sessionStore.ts
-│   │   ├── workspaceStore.ts               Groups, friends, expenses (local-first copy)
-│   │   └── preferencesStore.ts
+│   ├── store/                            # Global Zustand store, persisted with AsyncStorage
+│   │   ├── index.ts
+│   │   ├── sessionStore.ts               *
+│   │   ├── workspaceStore.ts             *
+│   │   └── preferencesStore.ts           *
 │   │
-│   ├── demo/                             # Demo workspace data. Never imported by production code paths
-│   │   └── demoWorkspace.ts
+│   ├── demo/                             # Demo workspace data. Only imported through index.ts
+│   │   ├── index.ts                        The one documented entry point
+│   │   ├── demoData.ts (+ test), demoQr.ts, demoReceipt.ts
+│   │   └── demoWorkspace.ts              * (if the files are ever merged)
 │   │
-│   ├── test-utils/                       # Fake Supabase server, stubs, factories. Tests only
+│   ├── test-utils/                       # Fake Supabase server, stubs, node:test loader. Tests only
 │   │
 │   └── config/
-│       ├── env.ts                          Reads and validates EXPO_PUBLIC_* variables
+│       ├── env.ts                          Reads the EXPO_PUBLIC_* variables
 │       └── features.ts                   * Feature flags (e.g. AI assistant on/off)
 │
 ├── supabase/
 │   ├── migrations/                       # Source of truth for the database
-│   ├── schema.sql                        # Generated from migrations. Never edit by hand
-│   ├── seed.sql
-│   ├── config.toml
+│   ├── schema.sql                        # Equivalent to the migrations (checked by rls.test.mjs). Never edit by hand
+│   ├── config.jsonc
 │   ├── functions/
 │   │   └── parse-expense/
 │   │       └── index.ts
 │   └── tests/
-│       ├── rls.test.mjs                    PGlite: row-level security checks
-│       ├── schema-drift.test.mjs           Fails if migrations ≠ schema.sql
-│       └── live.test.mjs                   Against a running Supabase (not in default CI)
+│       ├── rls.test.mjs                    PGlite: RLS checks + the schema-drift check (migrations ≠ schema.sql fails)
+│       └── live.test.mjs                   Against a running Supabase
 │
 ├── docs/
 │   ├── architecture/
-│   │   ├── overview.md
 │   │   ├── folder-structure.md             This file
 │   │   ├── migration-log.md                Created in Part 1; the record of the restructure
-│   │   └── data-flow.md
-│   ├── business-rules/
-│   │   ├── money-rules.md
-│   │   ├── splitting-rules.md
-│   │   ├── balance-rules.md
-│   │   └── settlement-rules.md
+│   │   ├── overview.md                   *
+│   │   └── data-flow.md                  *
+│   ├── business-rules/                   * money-rules.md, splitting-rules.md, balance-rules.md, settlement-rules.md
 │   └── decisions/                        # One file per decision: 0001-feature-folder-structure.md, 0002-…
 │
-├── assets/                               # App icons, splash, fonts
+├── assets/                               # App icons, splash
 ├── public/                               # Web favicon, manifest, PWA icons
-├── .github/workflows/                    # CI: lint, typecheck, unit tests, DB tests
+├── .github/workflows/                    * CI: follow-up 8
 │
 ├── app.json
 ├── eas.json
 ├── package.json
 ├── package-lock.json
-├── tsconfig.json                         # "paths": { "@/*": ["src/*"] }
+├── tsconfig.json                         # "paths": { "@/*": ["./src/*"] } (no baseUrl)
 ├── eslint.config.js                      # Enforces the import rules (Part 11)
-├── tailwind.config.js                    # content: ["./src/**/*.{ts,tsx}"]
+├── tailwind.config.js                    # content: ["./src/**/*.{ts,tsx}"] (+ native-only exclusions)
 ├── .env.example
-├── .gitignore                            # dist/, .env, and android/ + ios/ once Part 1.6 confirms it's safe
+├── .gitignore                            # dist/, .env, /android, /ios
 ├── AGENTS.md
 ├── README.md
 └── SETUP.md
@@ -443,13 +460,15 @@ SplitEase/
 app/  →  features/  →  core/
               │          ↑
               ├────→ infrastructure/   (may import core/)
-              ├────→ shared/, desktop/, store/
+              ├────→ shared/, store/
+desktop/  ──→ features/ (index.ts only)
 ```
 
 - `core/` imports nothing outside `core/`.
 - `infrastructure/` may import `core/`, but never `features/` or `app/`.
 - `features/` may import everything below it, plus other features **only through their `index.ts`**.
 - `app/` imports only from `features/` (one re-export per route).
+- `desktop/` may import a feature's `index.ts`; features never import `desktop/` (Rule 5, amended after Part 1).
 
 ---
 
@@ -486,19 +505,20 @@ A plain `native.ts` / `web.ts` will **not** be picked automatically. The platfor
 
 1. Route files in `app/` only re-export a screen. No logic, no hooks, no data fetching.
 2. Every expense, split, balance and settlement calculation lives once, in `core/`. Platforms never duplicate it.
-3. `core/` is pure TypeScript. It never imports React, React Native, Expo, Supabase, Zustand or anything outside `core/`.
+3. `core/` is pure TypeScript. It never imports React, React Native, Expo, Supabase, Zustand or anything outside `core/`. Inside `core/`, imports are always relative.
 4. A component used by one feature lives in that feature. `shared/` is only for code used by two or more features.
-5. The desktop layout shell lives in `desktop/`. A desktop-only component that belongs to one feature lives in `features/<feature>/desktop/`.
+5. All desktop-only UI lives in `src/desktop/`. `desktop/` may import a feature's public `index.ts` (hooks/data); features never import `desktop/`.
 6. When native and web need different implementations, they sit behind one adapter in `infrastructure/`, using `.native.ts` / `.web.ts` suffixes.
 7. Money is always stored as whole numbers in the smallest unit (paisa/cents), using the `Money` type from `core/money` once it exists. No floats, no `toFixed` maths. Converting to a display string happens only in `shared/formatters`.
 8. Every change is written to the persisted outbox before the UI confirms it, and carries a client-generated UUID so retrying it is safe.
 9. Supabase RLS is the security boundary. Hiding a button in the app is never a permission check, and every new table ships with RLS policies and a test in `supabase/tests/rls.test.mjs`.
-10. Every function in `core/` has tests next to it, and CI enforces a coverage threshold on `src/core/**`.
+10. Every function in `core/` has tests next to it, and CI enforces a coverage threshold on `src/core/**` (once CI exists: follow-ups 6 and 8).
 11. Only `infrastructure/supabase/repositories/` queries Supabase. Features use repositories through hooks.
 12. Features import other features only through their `index.ts`. Inside a feature, use relative imports.
 13. Generated files are never edited by hand: `database.types.ts`, `schema.sql`, `android/`, `ios/`, `dist/`.
 14. Database changes are new files in `supabase/migrations/`. Never edit a migration after it has been applied anywhere.
 15. Never delete or weaken a test, or turn off a lint rule, to make a change pass.
+16. Demo data is only imported through one documented entry point, `src/demo/index.ts`.
 
 ---
 
@@ -506,10 +526,10 @@ A plain `native.ts` / `web.ts` will **not** be picked automatically. The platfor
 
 ### eslint.config.js (excerpt)
 
-Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards.
+Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards. (Amended after Part 1: `core/` uses relative imports, so its rule also catches relative paths that leave `core/`; Rule 5 is the new desktop rule.)
 
 ```js
-// Rule 3: core/ stays pure
+// Rule 3: core/ stays pure, and imports only core/ (relative)
 {
   files: ['src/core/**'],
   rules: {
@@ -517,8 +537,8 @@ Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards.
       patterns: [
         { group: ['react', 'react-*', 'react-native', 'react-native-*', 'expo', 'expo-*', '@supabase/*', 'zustand', '@react-native-async-storage/*'],
           message: 'core/ must stay pure TypeScript (rule 3).' },
-        { group: ['@/features/*', '@/infrastructure/*', '@/shared/*', '@/store/*', '@/desktop/*', '@/app/*'],
-          message: 'core/ imports nothing outside core/ (rule 3).' },
+        { group: ['@/*'], message: 'Inside core/ use relative imports; core/ imports nothing outside core/ (rule 3).' },
+        { regex: '^(\\.\\./){2,}', message: 'core/ imports nothing outside core/ (rule 3).' },
       ],
     }],
   },
@@ -528,19 +548,30 @@ Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards.
   files: ['src/infrastructure/**'],
   rules: {
     'no-restricted-imports': ['error', {
-      patterns: [{ group: ['@/features/*', '@/app/*'], message: 'infrastructure/ must not import features or routes.' }],
+      patterns: [{ group: ['@/features', '@/features/*', '@/app', '@/app/*'], message: 'infrastructure/ must not import features or routes.' }],
     }],
   },
 },
-// Rules 11 and 12: features use public APIs and repositories only
+// Rules 5, 11 and 12: features use public APIs and repositories only, and never import desktop/
 {
   files: ['src/features/**'],
   rules: {
     'no-restricted-imports': ['error', {
       patterns: [
         { group: ['@/features/*/*'], message: 'Import other features through their index.ts (rule 12).' },
+        { regex: '^\\.\\./[^.]', message: 'Import other features through @/features/<x> (rule 12).' },
         { group: ['@supabase/*', '@/infrastructure/supabase/client'], message: 'Query Supabase through repositories (rule 11).' },
+        { group: ['@/desktop', '@/desktop/*'], message: 'Features never import desktop/ (rule 5).' },
       ],
+    }],
+  },
+},
+// Rule 5: desktop/ may use a feature's public index.ts only
+{
+  files: ['src/desktop/**'],
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: [{ group: ['@/features/*/*'], message: 'desktop/ imports a feature only through its index.ts (rule 5).' }],
     }],
   },
 },
@@ -548,22 +579,22 @@ Use `"warn"` during Phases 1–5, then `"error"` from Phase 6 onwards.
 
 ### package.json scripts
 
-Keep the project's existing `lint`, `test` and `build:web` scripts. Update only their file globs if paths changed. Add:
+Keep the project's existing `lint`, `test` and `build:web` scripts. Update only their file globs if paths changed. Add or update:
 
 ```json
 {
   "typecheck": "tsc --noEmit",
-  "test:db": "<existing DB test runner> supabase/tests/rls.test.mjs supabase/tests/schema-drift.test.mjs",
+  "test:db": "node supabase/tests/rls.test.mjs",
   "db:types": "supabase gen types typescript --local > src/infrastructure/supabase/database.types.ts",
   "db:dump": "supabase db dump --local --schema public -f supabase/schema.sql"
 }
 ```
 
-`db:types` and `db:dump` need the Supabase CLI and Docker (checked in 1.7). Without them, the drift test still protects `schema.sql`.
+`db:types` and `db:dump` need the Supabase CLI and Docker (checked in 1.7). Without them, the drift check in `rls.test.mjs` still protects `schema.sql`.
 
 ### CI
 
-On every pull request: lint, typecheck, unit tests, DB tests (RLS + schema drift), web build.
+There is no CI yet. Setting up a GitHub Actions workflow (lint, typecheck, unit, DB, web build) is follow-up 8. Until then, run every check locally.
 
 ---
 

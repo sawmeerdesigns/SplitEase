@@ -7,7 +7,7 @@ The record of the restructure described in [folder-structure.md](folder-structur
 | Branch | `restructure/folder-structure` |
 | Branched from | `sameer` @ `3f6092f` (identical to `main` @ `3f6092f`) |
 | Part 1 recorded | 2026-12-10 |
-| Status | **Part 1 done. Stopped before Part 2, waiting for the owner.** |
+| Status | Part 1 done. Owner decisions recorded below; plan amended to match. Phases 1–6 in progress. |
 
 ---
 
@@ -33,7 +33,7 @@ Run on `388778e` with the project's own scripts. Node v26.5.0, npm 12.1.0, Expo 
 
 **Nothing is failing.** The only difference from the plan's expected numbers: the DB suite prints 271 PASS lines, because `rls.test.mjs` already contains a schema-drift check (see "Plan vs this codebase", item 1). The 270 RLS figure matches.
 
-**How to count in later phases:** unit = the `ℹ pass` line of `npm test`. DB = `grep -c '^PASS'` on the `npm run test:db` output (271 today = 270 RLS + 1 drift).
+**How to count in later phases:** unit = the `ℹ pass` line of `npm test`. DB = `grep -c '^PASS'` on the `npm run test:db` output. **Baseline: 271** (270 RLS + 1 drift), per owner decision 1.
 
 ---
 
@@ -299,7 +299,7 @@ Prebuild warnings, for information: `ios.backgroundColor` and `userInterfaceStyl
 12. **Supabase queries in screens**: only one, `ResetPasswordScreen.tsx:40` (`supabase.auth.signOut()`). The other 37 calls are in `services/sync.ts` (34) and `services/assistant.ts` (3).
 13. **Remaining `Platform.OS` uses** (Rule 6 context): `AccountScreen:25`, `AddExpenseScreen:141,232`, `ScanReceiptScreen:44,104,110`, `AssistantScreen:102`, `LoginScreen:58`, `ExpenseDetailScreen:45`, `SettleUpScreen:73`, `PaymentQrEditor:41`, `ShareExpense:44,47`, `ProfileEditor:33`, `ui.tsx:234,244`, `services/paymentQr.ts:36,55`. Most are `KeyboardAvoidingView` behaviour or web image-picker handling, not adapter candidates.
 
-## Owner decisions needed
+## Owner decisions needed (answered: see "Owner decisions" below)
 
 1. Homes for the 40 `?` files: accept the proposals above or choose others.
 2. Desktop: keep feature desktop views in `desktop/` (and adjust Rule 5), or change the lazy-chunk design and `tokens.test.ts`. The second option would be a logic change plus a test change.
@@ -310,6 +310,57 @@ Prebuild warnings, for information: `ios.backgroundColor` and `userInterfaceStyl
 7. Renames named by Part 6: `AddFriendScreen` → `NewFriendScreen`, `Shell` → `DesktopLayout`, `demoData` → `demoWorkspace`?
 8. Part 6 files that would need extraction (item 9 above): defer them to follow-ups?
 
+## Owner decisions (after Part 1)
+
+The plan (`folder-structure.md`, Parts 3, 5, 6, 10, 11, plus the matching lines in Parts 2 and 7) was amended to match these.
+
+**Mismatches**
+1. **Drift test:** keep the existing check in `rls.test.mjs`; no new `schema-drift.test.mjs`. **Baseline DB count is 271** (270 RLS + 1 drift).
+2. **`baseUrl`:** not added. The existing `@/*` alias stays as it is.
+3. **`@/` in tests:** inside `src/core/` imports are always relative. In Phase 1 the `node:test` loader is extended to resolve `@/` for tests outside core (a tooling change). Counts must stay 139 and 271.
+4. **Desktop:** the current architecture stays. All desktop UI, feature views included, stays in `src/desktop/` as one lazy web-only chunk. New **Rule 5**: "All desktop-only UI lives in src/desktop/. desktop/ may import a feature's public index.ts (hooks/data); features never import desktop/." ESLint updated to match.
+5. **`services/paymentQr.ts`** → `infrastructure/share-image/` as **one file** (no `.native`/`.web` split). `infrastructure/payment-qr/` is removed from the plan.
+6. **No CI, `config.jsonc`, no `seed.sql`:** the tree now matches the repo. All CI steps are skipped. Follow-up: set up a GitHub Actions workflow (lint, typecheck, unit, DB, web build).
+7. **Part 6 files that don't exist** are all marked `*` (follow-up). They are never created by pulling code out of existing files during the move.
+8. **Demo data** moves to `src/demo/` anyway. The rule becomes "demo data is only imported through one documented entry point" (`src/demo/index.ts`). Follow-up: isolate demo data from the store and the receipt scanner.
+9. **Docker:** not needed for Phases 2–6. The owner starts Docker Desktop before `db:types` is needed.
+
+**Files marked ?**
+- The **12 helpers** (incl. `types/`): the proposed `core/` home, for each that passes Rule 3. Any that fail go to the one feature that uses them (or `shared/`), listed here. Domain types → `src/core/types/`.
+- **Desktop files** stay in `src/desktop/` (decision 4); regroup inside it only if it's a pure move.
+- **login / reset-password:** the screens move to `features/auth/`; the route files stay where they are. The `(auth)` group is a follow-up.
+- **`AddFriendScreen`** keeps its name (plan updated).
+- **`store/index.ts`** stays where it is.
+- **`services/assistant.ts`** → `infrastructure/assistant/`.
+- **`services/prefill.ts`** → `features/expenses/prefill.ts`. Checked: it does **not** call Supabase (it imports only types and `uid`).
+
+**Review agent:** after Phase 6, launched as planned against the amended plan, with these changes: DB count 271; the drift test is the existing one in `rls.test.mjs`; every CI/workflow check skipped; Rule 5 is the new desktop rule.
+
+### Resolved homes for the `?` files
+
+| Current path | New path | How it was decided |
+|---|---|---|
+| `src/types/index.ts` | `src/core/types/index.ts` | Decision: domain types in core |
+| `src/utils/categories.ts` | `src/core/categories/categories.ts` | Passes Rule 3 (imports only types) |
+| `src/utils/id.ts` | `src/core/ids/id.ts` | Passes Rule 3 (no imports) |
+| `src/utils/people.ts` (+ test) | `src/core/people/people.ts` | Passes Rule 3 |
+| `src/utils/guestLink.ts` (+ test) | `src/core/people/guestLink.ts` | Passes Rule 3 |
+| `src/utils/recurrence.ts` (+ test) | `src/core/recurrence/recurrence.ts` | Passes Rule 3 |
+| `src/utils/recovery.ts` (+ test) | `src/core/auth/recovery.ts` | Passes Rule 3 |
+| `src/utils/notifications.ts` (+ test) | `src/core/notifications/notifications.ts` | Passes Rule 3 |
+| `src/utils/paymentQr.ts` (+ test) | `src/core/payment-qr/paymentQr.ts` | Passes Rule 3 |
+| `src/utils/expenseForm.ts` (+ test) | `src/core/splitting/expenseForm.ts` | Passes Rule 3 |
+| `src/utils/expenseSummary.ts` (+ test) | `src/core/sharing/expenseSummary.ts` | Passes Rule 3 |
+| `src/utils/assistantDraft.ts` (+ test) | **`src/features/assistant/assistantDraft.ts`** | **Fails Rule 3**: it imports the `ExpensePrefill` type from `prefill`, which moves to `features/expenses`. Only the assistant uses it. |
+| `src/components/DesktopShell(.web).tsx`, `DesktopViews(.web).tsx` | `src/shared/components/` | Not in `src/desktop/`: features import `DesktopViews`, and Rule 5 forbids features importing `desktop/`. `tokens.test.ts` also requires every file in `src/desktop/` to carry the BoardUI header. They are bridges (native no-op / lazy loader), not desktop UI. |
+| `src/desktop/*` (all `?` rows) | same | Decision 4 |
+| `src/screens/LoginScreen.tsx`, `ResetPasswordScreen.tsx` | `src/features/auth/` | Routes `app/login.tsx`, `app/reset-password.tsx` stay |
+| `src/screens/AddFriendScreen.tsx` | `src/features/friends/AddFriendScreen.tsx` | Name kept |
+| `src/store/index.ts` | same | Decision |
+| `src/services/assistant.ts` | `src/infrastructure/assistant/assistant.ts` | Decision |
+| `src/services/paymentQr.ts` | `src/infrastructure/share-image/index.ts` | Decision 5 |
+| `src/services/prefill.ts` | `src/features/expenses/prefill.ts` | Decision (no Supabase calls) |
+
 ## Follow-up list
 
 Items found in Part 1 that need a logic change. **Not done during the move.**
@@ -319,7 +370,10 @@ Items found in Part 1 that need a logic change. **Not done during the move.**
 - Take demo data off production paths (`store/index.ts`, `ScanReceiptScreen`).
 - `id.ts` uses `Math.random` for UUIDs (Rule 8 depends on client IDs).
 - Repositories for `assistant.ts`'s 3 Supabase calls (no repo in Part 6).
-- Add CI (`.github/workflows`). It doesn't exist yet.
+- Set up a GitHub Actions workflow (lint, typecheck, unit, DB, web build). There is no CI yet.
+- Isolate demo data from the store and the receipt scanner.
+- `(auth)` route group with its own `_layout` (and the `app/index.tsx` redirect, if still wanted).
+- Create the Part 6 files marked `*` that need code pulled out of existing files.
 - `expo-system-ui` for `ios.backgroundColor` / `userInterfaceStyle` (prebuild warning).
 
 ## Phase results
