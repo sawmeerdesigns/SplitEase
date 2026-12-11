@@ -32,6 +32,7 @@ Quick reference (run from the project folder, `~/Desktop/splitwise/SplitEase`):
   | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | `sb_publishable_…` (older projects: the "anon public" key) |
   | `EXPO_PUBLIC_LLM_ASSIST` | no | `1` = the assistant may also ask the `parse-expense` Edge Function |
   | `EXPO_PUBLIC_AI_SESSION_LOG` | no | `1` = log your own assistant sessions to `ai_expense_sessions` |
+| `EXPO_PUBLIC_WEB_URL` | phones: yes, for share links | The Vercel address, e.g. `https://splitease.vercel.app`. The Share → **Link** button opens `<this>/s/<code>`; the web app uses its own address |
 
 - App identifiers: iOS bundle id **`com.sawmeeracharya.splitease`** (the old `com.splitease.app` belongs to another Apple team, so a free Personal Team can't sign it). Android package **`com.splitease.app`**. URL scheme **`splitease://`**.
 - `ios/` and `android/` are **generated** by `expo prebuild` from `app.json` and `plugins/` and are git-ignored. Never edit them by hand; a rebuild can overwrite them. Android release signing comes from `plugins/withReleaseSigning.js`.
