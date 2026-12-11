@@ -37,8 +37,10 @@ export default function SettleUpScreen() {
   }
 
   const initial = candidates.find((c) => c.from === params.from && c.to === params.to) ?? candidates.find((c) => c.from === me || c.to === me) ?? candidates[0];
-  const [selected, setSelected] = useState(initial?.key);
-  const sel = candidates.find((c) => c.key === selected);
+  // Several payments can be settled at once (each in full); a single one can be partial.
+  const [picked, setPicked] = useState<string[]>(initial ? [initial.key] : []);
+  const chosen = candidates.filter((c) => picked.includes(c.key));
+  const sel = chosen.length === 1 ? chosen[0] : undefined;
   const [amountText, setAmountText] = useState(initial ? minorToInput(initial.amount) : '');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
   const [note, setNote] = useState('');
@@ -51,14 +53,25 @@ export default function SettleUpScreen() {
   if (!candidates.length) return <Empty icon="checkmark-circle" title="Nothing to settle" body="When someone owes money here, the payments to make will show up on this screen" action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
 
   const choose = (c: Candidate) => {
-    setSelected(c.key);
-    setAmountText(minorToInput(c.amount));
+    const next = picked.includes(c.key) ? picked.filter((k) => k !== c.key) : [...picked, c.key];
+    setPicked(next);
+    const only = candidates.find((x) => next.length === 1 && x.key === next[0]);
+    if (only) setAmountText(minorToInput(only.amount));
   };
   const isGuest = (id: string) => !!user(id)?.guest;
   // Already reported but not yet confirmed: shown so nobody pays twice.
   const pendingFor = (c: Candidate) =>
     settlements.filter((x) => statusOf(x) === 'pending' && x.fromId === c.from && x.toId === c.to && x.groupId === c.groupId && x.currency === c.currency).reduce((a, x) => a + x.amount, 0);
   const willBe = sel ? initialStatus(me, sel.to, isGuest(sel.to)) : 'pending';
+  const saveMany = () => {
+    if (chosen.length < 2 || busy.current) return;
+    busy.current = true;
+    for (const c of chosen) addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount: c.amount, currency: c.currency, method, note });
+    const asked = chosen.filter((c) => initialStatus(me, c.to, isGuest(c.to)) === 'pending').length;
+    if (asked) notify('Marked as paid', `${asked} of ${chosen.length} payments need the recipient to confirm. Balances update once they do.`);
+    goBack(group ? `/group/${group.id}` : '/');
+  };
+  const manyTotal = chosen.reduce((a, c) => a + c.amount, 0);
   const save = () => {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
@@ -72,15 +85,16 @@ export default function SettleUpScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
       <ScrollView contentContainerClassName="p-4 pb-16" keyboardShouldPersistTaps="handled">
-        <SectionTitle>Choose a payment</SectionTitle>
+        <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>
         {candidates.map((c) => (
           <Pressable
             key={c.key}
             onPress={() => choose(c)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: selected === c.key }}
-            className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${selected === c.key ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: picked.includes(c.key) }}
+            className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${picked.includes(c.key) ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
           >
+            <View className="mr-2"><Icon name={picked.includes(c.key) ? 'checkmark-circle' : 'ellipse'} filled={picked.includes(c.key)} size={24} color={picked.includes(c.key) ? '#0099ff' : '#444444'} /></View>
             <Avatar user={user(c.from)} size={32} />
             <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
             <Avatar user={user(c.to)} size={32} />
@@ -92,6 +106,22 @@ export default function SettleUpScreen() {
             <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
           </Pressable>
         ))}
+
+        {chosen.length > 1 && (
+          <>
+            <View className="my-6 items-center">
+              <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
+              <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{formatMoney(manyTotal, chosen[0].currency)}</Text>
+            </View>
+            <SectionTitle>Payment method</SectionTitle>
+            <View className="mb-4 flex-row flex-wrap">
+              {METHODS.map(({ m, icon }) => <Pill key={m} icon={icon} label={m} active={method === m} onPress={() => setMethod(m)} />)}
+            </View>
+            <Field label="Note or reference (optional)" value={note} onChangeText={setNote} placeholder="e.g. eSewa ref 88213" maxLength={500} />
+            <Text className="mb-4 text-xs text-muted">Payments to people on SplitEase count once they confirm; the rest count straight away.</Text>
+            <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
+          </>
+        )}
 
         {sel && (
           <>
