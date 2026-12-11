@@ -399,9 +399,23 @@ await as(C,'SHARE C cannot list summaries', `select token from shared_summaries`
 await as(B,'SHARE B (group member) cannot list A\'s links either', `select token from shared_summaries`, (o) => o === '[]');
 await as(B,'SHARE B cannot revoke A\'s link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o === '[]');
 await as(A,'SHARE A revokes own link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o.includes(TOK));
+// Group photos: <group id>/... in the private group-photos bucket, for that group's members only
+const gp = `${G9}/photo.jpg`;
+await as(A,'GP member A uploads the group photo', `insert into storage.objects(bucket_id,name) values ('group-photos','${gp}')`, true);
+await as(A,'GP member A replaces it', `update storage.objects set owner=owner where bucket_id='group-photos' and name='${gp}' returning id`, (o) => o !== '[]');
+await as(B,'GP member B reads it', `select name from storage.objects where bucket_id='group-photos'`, (o) => o.includes(gp));
+await as(C,'GP outsider C cannot read it', `select name from storage.objects where bucket_id='group-photos'`, (o) => o === '[]');
+await as(C,'GP outsider C cannot upload into the group folder', `insert into storage.objects(bucket_id,name) values ('group-photos','${G9}/evil.jpg')`, false);
+await as(C,'GP outsider C cannot overwrite it', `update storage.objects set owner=owner where bucket_id='group-photos' returning id`, (o) => o === '[]');
+await as(C,'GP outsider C cannot delete it', `delete from storage.objects where bucket_id='group-photos' returning id`, (o) => o === '[]');
+await as(A,'GP a non-group folder is refused', `insert into storage.objects(bucket_id,name) values ('group-photos','x/photo.jpg')`, false);
+await as(A,'GP photo_path in this group\'s folder is accepted', `update groups set photo_path='${gp}' where id='${G9}' returning photo_path`, (o) => o.includes(gp));
+await as(A,'GP photo_path in another group\'s folder is refused', `update groups set photo_path='${G9E}/photo.jpg' where id='${G9}' returning photo_path`, false);
+await as(C,'GP outsider C cannot change photo_path', `update groups set photo_path=null where id='${G9}' returning photo_path`, (o) => o === '[]');
+await as(B,'GP member B removes the photo', `delete from storage.objects where bucket_id='group-photos' and name='${gp}' returning id`, (o) => o !== '[]');
 {
   const r = (await db.query(`select id, file_size_limit, allowed_mime_types from storage.buckets order by id`)).rows;
-  const ok = r.length === 3 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
+  const ok = r.length === 4 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
   if (!ok) bad++;
   console.log(ok ? 'PASS' : 'XXXX', 'QA buckets are images only, 5 MiB ->', JSON.stringify(r));
 }
