@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { groupBalances, groupData, groupTransfers } from '@/core/balances/balances';
@@ -7,7 +7,7 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, GroupTile, Icon } from '@/shared/components/icons';
-import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '@/shared/components/ui';
+import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
 import { RankList } from '@/shared/components/charts/Charts';
 import type { Category, Expense, Group } from '@/core/types';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
@@ -16,6 +16,13 @@ import { labelFor } from '@/core/people/people';
 import { SettlementCard } from '@/shared/components/SettlementCard';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { LedgerTable } from '@/shared/components/DesktopViews';
+import { pickPhoto } from './pickPhoto';
+
+/** Saved here first; the next sync uploads it for the whole group (cloud), or it stays on this device (demo). */
+const changePhoto = (groupId: string) =>
+  pickPhoto()
+    .then((uri) => uri && useStore.getState().updateGroup(groupId, { photo: uri }))
+    .catch((e) => notify('Could not open your photos', e?.message ?? ''));
 
 type Tab = 'expenses' | 'balances' | 'charts' | 'members';
 
@@ -57,7 +64,9 @@ export default function GroupDetailScreen() {
         {/* Header: who's in it, your position (the one big figure), and the one primary action */}
         <View className="mx-4 mt-2 rounded-2xl border border-line bg-surface p-5">
           <View className="flex-row items-center">
-            <GroupTile group={g} size={44} />
+            <Pressable onPress={() => changePhoto(g.id)} accessibilityRole="button" accessibilityLabel={g.photo ? 'Change group photo' : 'Add group photo'}>
+              <GroupTile group={g} size={44} />
+            </Pressable>
             <View className="ml-3 flex-1">
               <Text className="text-[17px] font-semibold text-ink" numberOfLines={1}>{g.name}</Text>
               <Text className="mt-0.5 text-[13px] text-muted">{g.memberIds.length} members · {g.currency}</Text>
@@ -203,7 +212,7 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
 /** Who's in the group; add people; the creator removes members once their balance here is zero. */
 function Members({ group: g, balances }: { group: Group; balances: Record<string, number> }) {
   const me = useMe();
-  const { users, expenses, session, hiddenFriendIds, addMembers, removeMember } = useStore();
+  const { users, expenses, session, hiddenFriendIds, addMembers, removeMember, updateGroup } = useStore();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const canRemove = (g.createdBy ?? me) === me; // older local groups have no creator recorded: the server still checks
@@ -226,6 +235,10 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
     } finally {
       setBusy('');
     }
+  };
+
+  const removePhoto = async () => {
+    if (await confirm('Remove the group photo?', 'The group shows its icon instead, for everyone.')) updateGroup(g.id, { photo: null });
   };
 
   return (
@@ -258,6 +271,18 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
         </View>
       )}
       <AddPersonByName cta="Add to group" exclude={g.memberIds} onPick={(id) => addMembers(g.id, [id])} />
+
+      <SectionTitle>Group photo</SectionTitle>
+      <Card className="flex-row items-center">
+        <GroupTile group={g} size={48} />
+        <View className="ml-3 flex-1 flex-row flex-wrap gap-2">
+          <Button small variant="secondary" icon="image" title={g.photo ? 'Change photo' : 'Add photo'} onPress={() => changePhoto(g.id)} />
+          {!!g.photo && <Button small variant="ghost" title="Remove" onPress={removePhoto} />}
+        </View>
+      </Card>
+      <Text className="mt-2 text-xs text-muted">
+        {session?.mode === 'cloud' ? 'Everyone in the group sees it. A new photo uploads the next time you’re online.' : 'Demo: the photo stays on this device.'}
+      </Text>
     </View>
   );
 }

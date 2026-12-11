@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Image, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
@@ -15,10 +16,16 @@ export const GROUP_ICONS = ['home', 'airplane', 'compass', 'umbrella', 'restaura
 const LEGACY: Record<string, string> = { '🏠': 'home', '✈️': 'airplane', '🏔️': 'compass', '🏖️': 'umbrella', '🍱': 'restaurant', '🎉': 'gift', '💼': 'briefcase', '🚗': 'car', '⚽': 'football', '👥': 'people' };
 export const groupIcon = (v: string) => (GROUP_ICONS.includes(v) ? v : LEGACY[v] ?? 'people');
 
-/** Square tile with the group's icon, neutral like CategoryTile (brand blue is the only accent; green/red mean money). */
-export function GroupTile({ group, size = 48 }: { group: Pick<Group, 'emoji'>; size?: number }) {
+/** Square tile with the group's photo, else its icon, neutral like CategoryTile (brand blue is the only accent; green/red mean money). */
+export function GroupTile({ group, size = 48 }: { group: Pick<Group, 'emoji' | 'photo'>; size?: number }) {
+  // The uri that failed (expired signed URL, offline, deleted file): the icon until a pull brings a new one.
+  const [failed, setFailed] = useState<string>();
+  const style = { width: size, height: size, borderRadius: size * 0.28 };
+  if (group.photo && group.photo !== failed) {
+    return <Image source={{ uri: group.photo }} onError={() => setFailed(group.photo!)} style={style} className="bg-surface-2" />;
+  }
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.28 }} className="items-center justify-center bg-surface-2">
+    <View style={style} className="items-center justify-center bg-surface-2">
       <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#d4d4d4" />
     </View>
   );

@@ -3,11 +3,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { Text } from '@/shared/components/Text';
-import { GROUP_ICONS, Icon } from '@/shared/components/icons';
+import { GROUP_ICONS, GroupTile, Icon } from '@/shared/components/icons';
 import { Banner, Button, Field, Pill, SectionTitle } from '@/shared/components/ui';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { labelFor } from '@/core/people/people';
 import type { Currency } from '@/core/types';
+import { pickPhoto } from './pickPhoto';
 
 
 export default function NewGroupScreen() {
@@ -15,6 +16,7 @@ export default function NewGroupScreen() {
   const { users, addGroup } = useStore();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('people');
+  const [photo, setPhoto] = useState<string>();
   const currency: Currency = 'NPR'; // NPR only for now
   const [members, setMembers] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -22,13 +24,28 @@ export default function NewGroupScreen() {
   const create = () => {
     if (!name.trim()) return setError('Give the group a name');
     if (!members.length) return setError('Add at least one member');
-    const g = addGroup({ name: name.trim(), emoji: icon, currency, memberIds: [me, ...members] });
+    const g = addGroup({ name: name.trim(), emoji: icon, photo, currency, memberIds: [me, ...members] });
     router.replace(`/group/${g.id}`);
+  };
+  const choosePhoto = async () => {
+    try {
+      const uri = await pickPhoto();
+      if (uri) setPhoto(uri);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not open your photos');
+    }
   };
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-16" keyboardShouldPersistTaps="handled">
       <Field label="Group name" value={name} onChangeText={setName} placeholder="e.g. Kathmandu Flatmates" maxLength={80} autoFocus />
+      <SectionTitle>Photo</SectionTitle>
+      <View className="flex-row items-center gap-3">
+        <GroupTile group={{ emoji: icon, photo }} size={48} />
+        <Button small variant="secondary" icon="image" title={photo ? 'Change photo' : 'Add photo'} onPress={choosePhoto} />
+        {!!photo && <Button small variant="ghost" title="Remove" onPress={() => setPhoto(undefined)} />}
+      </View>
+      <Text className="mt-2 text-xs text-muted">Optional. Without a photo, the group shows its icon.</Text>
       <SectionTitle>Icon</SectionTitle>
       <View className="flex-row flex-wrap gap-2">
         {GROUP_ICONS.map((i) => (
