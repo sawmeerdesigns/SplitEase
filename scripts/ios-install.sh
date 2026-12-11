@@ -17,9 +17,9 @@ if [[ -z "$device" ]]; then
   xcrun devicectl list devices --json-output "$json" >/dev/null
   # Physical iPhones whose connection isn't "unavailable" (unplugged/locked away). Prints "udid<TAB>name".
   list="$(node -e '
-    for (const d of require(process.argv[1]).result.devices) {
+    for (const d of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).result.devices) {
       const p = d.properties ?? {}, hw = p.hardware ?? d.hardwareProperties ?? {}, c = p.connection ?? d.connectionProperties ?? {};
-      if (hw.reality === "physical" && hw.platform === "iOS" && c.state !== "unavailable") console.log(`${hw.udid}\t${p.state?.name ?? d.deviceProperties?.name}`);
+      if (hw.reality === "physical" && hw.platform === "iOS" && (c.tunnelState ?? c.state) !== "unavailable") console.log(`${hw.udid}\t${p.state?.name ?? d.deviceProperties?.name}`);
     }' "$json")"
   count="$(grep -c . <<<"$list" || true)"
   if [[ "$count" == 0 ]]; then
