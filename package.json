@@ -52,7 +52,7 @@
     "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs'",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export -p web",
-    "build:apk": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease",
+    "build:apk": "bash scripts/android-build.sh",
     "ios:prebuild": "expo prebuild -p ios",
     "lint": "expo lint && npm run lint:boundaries",
     "lint:boundaries": "node scripts/check-boundaries.mjs",
@@ -61,7 +61,11 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/infrastructure/supabase/database.types.ts",
-    "db:dump": "supabase db dump --local --schema public -f supabase/schema.sql"
+    "db:dump": "supabase db dump --local --schema public -f supabase/schema.sql",
+    "build:production": "bash scripts/build-production.sh",
+    "build:vercel": "node scripts/production-env.mjs --from-env expo export -p web",
+    "android:install": "bash scripts/android-install.sh",
+    "ios:install": "bash scripts/ios-install.sh"
   },
   "private": true
 }
