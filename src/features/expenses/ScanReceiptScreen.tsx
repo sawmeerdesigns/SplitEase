@@ -7,14 +7,14 @@ import { recognizeText } from '@/infrastructure/ocr';
 import { putPrefill } from '.';
 import { parseReceipt } from '@/core/parsing/receiptParser';
 import { editorToItemSplit, type ItemEditorState } from '@/core/splitting/itemSplit';
-import { CURRENCIES, formatMoney, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
+import { formatMoney, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { scanScope } from '@/core/splitting/expenseForm';
 import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Field, Pill, SectionTitle, notify, Input } from '@/shared/components/ui';
+import { Banner, Button, Field, SectionTitle, notify, Input } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -138,9 +138,6 @@ export default function ScanReceiptScreen() {
             <SectionTitle>Merchant and date</SectionTitle>
             <Field value={items.merchant} onChangeText={(merchant) => setItems({ ...items, merchant })} placeholder="Merchant" maxLength={120} accessibilityLabel="Merchant" />
             <Field value={day} onChangeText={setDay} placeholder="Date YYYY-MM-DD (optional)" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Receipt date" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={currency === c.code} onPress={() => setCurrency(c.code)} />)}
-            </ScrollView>
 
             <SectionTitle>Items (line totals)</SectionTitle>
             <ItemSplitEditor state={items} onChange={setItems} currency={currency} />

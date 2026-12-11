@@ -89,7 +89,6 @@ export default function GroupDetailScreen() {
               <View key={m} className="w-36 items-center rounded-2xl border border-line bg-surface px-3 py-4">
                 <Avatar user={user(m)} size={40} />
                 <Text className="mt-2 text-sm font-medium text-ink" numberOfLines={1}>{first(m)}</Text>
-                {user(m)?.guest && <Text className="text-[11px] text-muted">guest</Text>}
                 <Text className="mt-1 text-xs text-muted">{v === 0 ? 'settled' : v > 0 ? 'gets back' : 'owes'}</Text>
                 {v !== 0 && <Text className={`text-[13px] font-semibold ${v > 0 ? 'text-owed' : 'text-owe'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{money(Math.abs(v))}</Text>}
               </View>
@@ -238,7 +237,7 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
             <View key={id} className={`min-h-14 flex-row items-center py-2 ${i ? 'border-t border-line' : ''}`}>
               <Avatar user={user(id)} size={32} />
               <View className="ml-3 flex-1">
-                <Text className="text-[15px] text-ink" numberOfLines={1}>{id === me ? 'You' : user(id)?.name ?? 'Someone'}{user(id)?.guest ? '  · guest' : ''}{id === g.createdBy ? '  · creator' : ''}</Text>
+                <Text className="text-[15px] text-ink" numberOfLines={1}>{id === me ? 'You' : user(id)?.name ?? 'Someone'}{id === g.createdBy ? '  · creator' : ''}</Text>
                 <Text className={`text-xs ${v > 0 ? 'text-owed' : v < 0 ? 'text-owe' : 'text-muted'}`}>{v === 0 ? 'Settled up' : `${v > 0 ? 'gets back' : 'owes'} ${formatMoney(Math.abs(v), g.currency)}`}</Text>
               </View>
               {canRemove && id !== me && (

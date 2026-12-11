@@ -33,20 +33,19 @@ export function buildDemoWorkspace() {
 
   const trip = group('Pokhara Trip', 'compass', '#0EA5E9', [me, priya, rohan, sita], 'NPR', 40);
   const flat = group('Flat 4B', 'home', '#8B5CF6', [me, bikash, sita], 'NPR', 120, false);
-  const goa = group('Goa Weekend', 'umbrella', '#F59E0B', [me, rohan, priya], 'INR', 25);
+  const goa = group('Goa Weekend', 'umbrella', '#F59E0B', [me, rohan, priya], 'NPR', 25);
   goa.createdBy = rohan; // Rohan started it and added you (see the member_added notification)
   const lunch = group('Office Lunch Club', 'restaurant', '#10B981', [me, bikash, priya], 'NPR', 60);
-  const trek = group('Mustang Trek (with guests)', 'compass', '#F43F5E', [me, sita, hari, priyaGuest], 'NPR', 18);
+  const trek = group('Mustang Trek', 'compass', '#F43F5E', [me, sita, hari, priyaGuest], 'NPR', 18);
 
   const expenses: Expense[] = [];
   const add = (o: {
     g: Group | null; desc: string; amt: number; cur?: Currency; orig?: Currency; payers: [string, number][];
     mode?: SplitMode; inputs?: [string, number][]; days: number; cat?: Category; recurring?: Recurrence; notes?: string;
   }) => {
-    const currency = o.cur ?? o.g?.currency ?? 'NPR';
-    const origCur = o.orig ?? currency;
-    const rate = fxRate(origCur, currency);
-    const amount = Math.round(o.amt * 100 * rate);
+    // NPR only for now: amounts written in another currency are converted at the reference rate.
+    const currency: Currency = 'NPR';
+    const amount = Math.round(o.amt * 100 * fxRate(o.orig ?? o.cur ?? 'NPR', currency));
     const mode = o.mode ?? 'equal';
     const members = o.g?.memberIds ?? o.inputs!.map(([id]) => id);
     const inputs: SplitInput[] = members.map((id) => {
@@ -60,16 +59,16 @@ export function buildDemoWorkspace() {
     const payers = o.payers.map(([userId], i) => ({ userId, amount: paid[i] }));
     expenses.push({
       id: uid(), groupId: o.g?.id ?? null, description: o.desc, category: o.cat ?? detectCategory(o.desc) ?? 'general',
-      amount, currency, originalAmount: Math.round(o.amt * 100), originalCurrency: origCur, exchangeRate: rate,
+      amount, currency, originalAmount: amount, originalCurrency: currency, exchangeRate: 1,
       payers, splits, splitMode: mode, splitInputs: inputs, date: ago(o.days), notes: o.notes ?? '', receiptUri: null,
       recurring: o.recurring ?? 'none', lastRecurredAt: o.recurring && o.recurring !== 'none' ? ago(o.days) : undefined,
       comments: [], createdBy: users.find((u) => u.id === o.payers[0][0])?.guest ? me : o.payers[0][0], // guests can't add expenses
     });
   };
 
-  // Pokhara Trip — multi-currency, multi-payer, every split mode
+  // Pokhara Trip — multi-payer, every split mode
   add({ g: trip, desc: 'Hotel Barahi 2 nights', amt: 24000, payers: [[me, 1]], days: 35 });
-  add({ g: trip, desc: 'Paragliding Sarangkot', amt: 340, orig: 'USD', payers: [[priya, 1]], days: 34, notes: '$85 per person, paid by card' });
+  add({ g: trip, desc: 'Paragliding Sarangkot', amt: 340, orig: 'USD', payers: [[priya, 1]], days: 34, notes: 'Rs. 11,603 per person, paid by card' });
   add({ g: trip, desc: 'Dinner at Moondance', amt: 8600, payers: [[rohan, 6000], [sita, 2600]], mode: 'adjust', inputs: [[rohan, 1200]], days: 34, notes: '+1200 for Rohan’s extra drinks' });
   add({ g: trip, desc: 'Taxi from airport', amt: 1600, payers: [[sita, 1]], mode: 'shares', inputs: [[me, 1], [priya, 1], [rohan, 2], [sita, 0]], days: 36 });
   add({ g: trip, desc: 'Boating on Phewa lake', amt: 2400, payers: [[me, 1]], mode: 'percent', inputs: [[me, 25], [priya, 25], [rohan, 25], [sita, 25]], days: 33 });
@@ -102,9 +101,9 @@ export function buildDemoWorkspace() {
   add({ g: flat, desc: 'Electricity NEA', amt: 3150, payers: [[sita, 1]], days: 12 });
   add({ g: flat, desc: 'Groceries Bhatbhateni', amt: 6420, payers: [[me, 1]], days: 4 });
 
-  // Goa — INR group, one expense in EUR
-  add({ g: goa, desc: 'Beach shack lunch', amt: 3600, payers: [[rohan, 1]], days: 22 });
-  add({ g: goa, desc: 'Scooter rental', amt: 2400, payers: [[priya, 1]], days: 21 });
+  // Goa — amounts first written in INR and EUR, converted to NPR
+  add({ g: goa, desc: 'Beach shack lunch', amt: 3600, orig: 'INR', payers: [[rohan, 1]], days: 22 });
+  add({ g: goa, desc: 'Scooter rental', amt: 2400, orig: 'INR', payers: [[priya, 1]], days: 21 });
   add({ g: goa, desc: 'Party tickets', amt: 90, orig: 'EUR', payers: [[me, 1]], days: 21 });
 
   // Office lunch — fully settled

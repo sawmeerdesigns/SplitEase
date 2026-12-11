@@ -45,7 +45,7 @@ export default function SettleUpScreen() {
   const busy = useRef(false); // a double tap must not record twice or land on the next screen
 
   const user = (id: string) => users.find((u) => u.id === id);
-  const nm = (id: string) => (id === me ? 'You' : `${user(id)?.name.split(' ')[0] ?? '?'}${user(id)?.guest ? ' (guest)' : ''}`);
+  const nm = (id: string) => (id === me ? 'You' : user(id)?.name.split(' ')[0] ?? '?');
   const amount = parseMoney(amountText);
 
   if (!candidates.length) return <Empty icon="checkmark-circle" title="Nothing to settle" body="When someone owes money here, the payments to make will show up on this screen" action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
@@ -119,7 +119,7 @@ export default function SettleUpScreen() {
             <Text className="mb-4 text-xs text-muted">
               {willBe === 'pending'
                 ? `${nm(sel.to)} confirms this before it counts towards balances.`
-                : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} is a guest and can’t confirm, so this counts straight away.`}
+                : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on SplitEase, so this counts straight away.`}
             </Text>
             <Button title={cta} onPress={save} disabled={amount <= 0} />
           </>

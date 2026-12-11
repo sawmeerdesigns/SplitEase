@@ -8,7 +8,7 @@ import { calculateItemSplit, editorToItemSplit, itemSplitToEditor, type ItemEdit
 import { getPrefill } from '.';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
 import { CATEGORIES, detectCategory } from '@/core/categories/categories';
-import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
+import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon, groupIcon } from '@/shared/components/icons';
@@ -131,10 +131,6 @@ export default function AddExpenseScreen() {
     const next = currencyOnScope(pf?.currency, currency, groups.find((g) => g.id === id)?.currency ?? defaultCurrency);
     setCurrency(next.currency);
     setRateText(next.rate);
-  };
-  const onCurrency = (c: Currency) => {
-    setCurrency(c);
-    setRateText(String(fxRate(c, baseCurrency)));
   };
   const pickReceipt = async () => {
     // Web hands back a blob: URL that dies on reload, so keep the image itself as a data URL there.
@@ -359,10 +355,7 @@ export default function AddExpenseScreen() {
             ))}
           </ScrollView>
 
-          <SectionTitle>Currency</SectionTitle>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={currency === c.code} onPress={() => onCurrency(c.code)} />)}
-          </ScrollView>
+          {/* NPR only for now: no currency picker. A converted prefill (receipt in another currency) still shows its rate. */}
           {currency !== baseCurrency && (
             <View className="mt-2 flex-row items-center rounded-xl bg-surface-2 px-3 py-2">
               <Text className="text-sm text-muted">1 {currency} =</Text>

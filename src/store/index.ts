@@ -270,7 +270,8 @@ export const useStore = create<State>()(
       name: 'splitease-v1',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ hydrated, syncState, ...rest }) => rest,
-      onRehydrateStorage: () => () => useStore.setState({ hydrated: true }),
+      // NPR only for now: a display currency saved by an older build is reset.
+      onRehydrateStorage: () => () => useStore.setState({ hydrated: true, defaultCurrency: 'NPR' }),
     },
   ),
 );

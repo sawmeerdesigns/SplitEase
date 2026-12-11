@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore, useMe } from '@/store';
-import { CURRENCIES } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { GROUP_ICONS, Icon } from '@/shared/components/icons';
 import { Banner, Button, Field, Pill, SectionTitle } from '@/shared/components/ui';
@@ -13,10 +12,10 @@ import type { Currency } from '@/core/types';
 
 export default function NewGroupScreen() {
   const me = useMe();
-  const { users, defaultCurrency, addGroup } = useStore();
+  const { users, addGroup } = useStore();
   const [name, setName] = useState('');
   const [icon, setIcon] = useState('people');
-  const [currency, setCurrency] = useState<Currency>(defaultCurrency);
+  const currency: Currency = 'NPR'; // NPR only for now
   const [members, setMembers] = useState<string[]>([]);
   const [error, setError] = useState('');
 
@@ -45,8 +44,6 @@ export default function NewGroupScreen() {
           </Pressable>
         ))}
       </View>
-      <SectionTitle>Base currency</SectionTitle>
-      <View className="flex-row flex-wrap">{CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={currency === c.code} onPress={() => setCurrency(c.code)} />)}</View>
       <SectionTitle right={<Button small variant="ghost" icon="person-add" title="New friend" onPress={() => router.push('/friend/new')} />}>Members</SectionTitle>
       <View className="flex-row flex-wrap gap-y-2">
         <Pill label="You" active onPress={() => {}} />

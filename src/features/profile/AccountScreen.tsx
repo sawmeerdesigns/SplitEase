@@ -4,11 +4,10 @@ import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
 import { localDate } from '@/core/sharing/expenseSummary';
-import { CURRENCIES } from '@/core/money/currency';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
 import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
 import { Text } from '@/shared/components/Text';
-import { Button, Card, Pill, SectionTitle, Toggle, confirm, notify } from '@/shared/components/ui';
+import { Button, Card, SectionTitle, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from './PaymentQrEditor';
 import { ChangePassword, ProfileCard } from './ProfileEditor';
 import type { Currency, NotificationPrefs } from '@/core/types';
@@ -41,7 +40,6 @@ export default function AccountScreen() {
   const s = useStore();
   const [syncing, setSyncing] = useState(false);
   const desktop = useDesktop();
-  const cur = s.defaultCurrency;
 
   const name = (id: string) => s.users.find((u) => u.id === id)?.name ?? id;
   const exportCsv = () => {
@@ -106,12 +104,6 @@ export default function AccountScreen() {
 
       <SectionTitle>Your payment QR</SectionTitle>
       <PaymentQrEditor />
-
-      <SectionTitle>Display currency</SectionTitle>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {CURRENCIES.map((c) => <Pill key={c.code} label={`${c.symbol} ${c.code}`} active={cur === c.code} onPress={() => saveSetting({ defaultCurrency: c.code })} />)}
-      </ScrollView>
-      <Text className="mt-2 text-xs leading-4 text-muted">Used for friend totals, new groups and combined insights. Expenses keep their own currency.</Text>
 
       <SectionTitle>Notifications</SectionTitle>
       <Card className="py-1">

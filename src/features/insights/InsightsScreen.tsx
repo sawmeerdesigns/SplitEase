@@ -44,7 +44,7 @@ export default function InsightsScreen() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
-      {!convert && (
+      {!convert && currencies.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {currencies.map((c) => <Pill key={c} label={`${symbolOf(c)} ${c}`} active={cur === c} onPress={() => setPicked(c)} />)}
         </ScrollView>
