@@ -9,6 +9,7 @@
 // backend, so a missing .env.production would silently ship 127.0.0.1. Here .env.production is the only source:
 // inherited EXPO_PUBLIC_* are dropped, the file's are passed in, and EXPO_NO_DOTENV=1 stops Expo reading any .env file
 // (that also reaches the Gradle/Xcode bundling step, which inherits this environment). The key is never printed.
+import { Buffer } from 'node:buffer';
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';

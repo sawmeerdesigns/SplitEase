@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { productionEnvProblems } from './production-env.mjs';
 
 const KEY = 'sb_publishable_abc123';
