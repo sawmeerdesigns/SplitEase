@@ -116,7 +116,7 @@ type Kind = 'subtotal' | 'total' | 'tax' | 'service' | 'discount' | 'ignore' | '
 function classify(line: string): { kind: Kind; priority: number } {
   // keywords are matched on a copy where OCR digits-in-words are letters again (T0TAL)
   const s = line.toLowerCase().replace(/0/g, 'o').replace(/1(?=[a-z])/g, 'l');
-  if (/\b(qty|quantity)\b.*\b(rate|price|amount|amt)\b|^(particulars|description|item)s?\b.*\b(amount|amt|price)\b/.test(s)) return { kind: 'header', priority: 0 };
+  if (/^items?\s*:?$/.test(s.trim()) || /\b(qty|quantity)\b.*\b(rate|price|amount|amt)\b|^(particulars|description|item)s?\b.*\b(amount|amt|price)\b/.test(s)) return { kind: 'header', priority: 0 };
   if (/\bincl(\.|uded|uding|usive)?\b/.test(s)) return { kind: 'ignore', priority: 0 }; // VAT already inside prices
   if (/taxable|\btax\s*invoice|(vat|pan|tax|gst)\s*(no|reg|number|#|id)\b|gstin|\bpan\b/.test(s)) return { kind: 'ignore', priority: 0 };
   if (/sub\s*-?\s*tota?l|total\s*before|gross\s*(amount|total)/.test(s)) return { kind: 'subtotal', priority: 0 };
@@ -134,6 +134,17 @@ function classify(line: string): { kind: Kind; priority: number } {
   return { kind: null, priority: 0 };
 }
 
+/**
+ * OCR money noise on thermal receipts: "R$.200,00" / "RS,30,00" (Rs read as R$, decimal point read as a comma),
+ * "HookahRs.600.00" (price glued to the name), ": Rs. 1340.00" (the value half of "TOTAL : ...").
+ */
+function normalizeMoney(line: string): string {
+  return line
+    .replace(/(?<=^|[\s:;(])R[s$5][.,]?\s*(?=\d)/gi, 'Rs. ') // R$. / RS, / Rs -> "Rs. "
+    .replace(/(?<=[a-z])R[s$][.,]\s*(?=\d)/gi, ' Rs. ') // glued: "HookahRs.600.00"
+    .replace(/(?<=\d),(\d{2})(?![\d.,])/g, '.$1'); // "30,00" -> "30.00" (Indian "1,20,000" keeps its 3-digit groups)
+}
+
 const BOILERPLATE = /tax\s*invoice|invoice|receipt|estimate|bill\b|welcome|abbreviated|original|copy|customer|duplicate/i;
 const letters = (s: string) => (s.match(/[a-z]/gi) ?? []).length;
 
@@ -141,7 +152,7 @@ function parseItem(line: string): ReceiptLine | null {
   let l = line.replace(/^\s*\d{1,2}[.)]\s+/, ''); // "1. Momo" / "2) Tea": a row index, not a quantity
   let qty: number | null = null;
   const lead = l.match(/^(\d{1,3})\s*[x×*]\s*/i) ?? l.match(/^(\d{1,2})\s+(?=[a-z])/i); // "2 x Momo", "2x Momo", "2 Momo"
-  if (lead) { qty = +lead[1]; l = l.slice(lead[0].length); }
+  if (lead) { qty = +lead[1]; l = l.slice(lead[0].length).replace(/^\d{1,3}[.)]\s+(?=\p{L})/u, ''); } // "1 x 04. Hookah": a menu code
   const toks = tokens(l);
   const last = toks.at(-1);
   if (!last || !endsWithAmount(l, last)) return null;
@@ -172,12 +183,21 @@ function parseItem(line: string): ReceiptLine | null {
 
 export function parseReceipt(input: string | string[], opts: { fallbackCurrency?: Currency | null } = {}): ParsedReceipt {
   const raw = (Array.isArray(input) ? input.flatMap((x) => String(x).split(/\r?\n/)) : String(input).split(/\r?\n/)).slice(0, MAX_LINES);
-  let lines = raw.map(cleanOcrLine).filter(Boolean);
+  let lines = raw.map(cleanOcrLine).map(normalizeMoney).filter(Boolean);
   const warnings: string[] = [];
   const currency = detectCurrency(lines.join('\n'), opts.fallbackCurrency ?? null);
 
   // ML Kit often returns a receipt as columns: all the labels, then all the prices. Re-pair them.
   const amountOnly = (l: string) => { const t = tokens(l); return t.length === 1 && letters(l.replace(CUR_MARK, '')) === 0 && endsWithAmount(l, t[0]); };
+  // Apple Vision returns each row as label line, then its price line ("1 x Black Tea" / "Rs.30.00", "TOTAL" / ": Rs.1340.00").
+  // Join such pairs. Only when they alternate: a run of labels followed by a run of prices is the column layout below.
+  const label = (l: string) => letters(l) >= 2 && !tokens(l).some((t) => endsWithAmount(l, t)) && !['ignore', 'header'].includes(classify(l).kind ?? '') && !/^[:;]/.test(l);
+  lines = lines.reduce<string[]>((out, l, i) => {
+    const value = l.replace(/^[:;]\s*/, '');
+    if (amountOnly(value) && i > 0 && label(lines[i - 1]) && !(i > 1 && label(lines[i - 2])) && !amountOnly(lines[i + 1] ?? '')) out[out.length - 1] = `${lines[i - 1]} ${value}`;
+    else out.push(l);
+    return out;
+  }, []);
   const inline = lines.filter((l) => letters(l) >= 2 && endsWithAmount(l, tokens(l).at(-1)) && classify(l).kind === null).length;
   if (!inline) {
     const firstAmount = lines.findIndex(amountOnly);
@@ -216,6 +236,7 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
     const t = tokens(l).at(-1);
     const amt = t && endsWithAmount(l, t) ? t.value : null;
     if (kind === 'header' || kind === 'ignore' || (hasDate(l) && kind === null)) continue;
+    if (/^[:;]/.test(l)) continue; // "ORDER ID" ... ": ORD-10395": the value column of key/value pairs, never an item
     if (kind === null) {
       if (afterTotals) continue;
       const it = parseItem(l);

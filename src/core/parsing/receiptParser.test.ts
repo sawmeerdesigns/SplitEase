@@ -199,3 +199,60 @@ test('QA review: a hyphen glued to an item name is a separator, not a minus', ()
   const r = parseReceipt(['Momo 150', 'Chicken Roll-150', 'Coke - 60', 'Total 360']);
   assert.deepEqual(r.items.map((i) => i.price), [15000, 15000, 6000]);
 });
+
+test('Apple Vision thermal receipt: price lines under item lines, R$/RS and comma decimals, key/value columns', () => {
+  // Real iOS OCR output (phone number line removed): each row comes back as a label line then a price line.
+  const r = parseReceipt([
+    "CHIYA PASAL",
+    "ESTIMATE INVOICE",
+    "ORDER ID",
+    "TAKEN BY",
+    "STATUS",
+    "TABLE",
+    "ORDERED AT",
+    "PRINTED AT",
+    "; ORD~10395",
+    ": Apple tab",
+    ": PENDING",
+    ": T1",
+    ": 2026-12-10, 01:38:11 pm",
+    ": 2026-12-10, 07:45:40 pm",
+    "ITEMS",
+    "1 x Black Tea",
+    "RS,30,00",
+    "1 x Chicken Keema Noodles",
+    "R$.200,00",
+    "5 x Masala Tea",
+    "Rs.400.00",
+    "1 x 04. Lady Killer Cloud HookahRs.600.00",
+    "1 x Coke",
+    "R$. 70.00",
+    "1 x Milk Tea",
+    "Rs.40.00",
+    "SUBTOTAL",
+    ": RS. 1340,00",
+    "TAX (13%) : Rs.0.00",
+    "DISCOUNT",
+    ": Rs.0.00",
+    "Add. Charge: Rs.0.00",
+    "TOTAL",
+    ": Rs. 1340.00",
+    "THANK YOU FOR YOUR VISIT!",
+  ], { fallbackCurrency: 'NPR' });
+  assert.deepEqual(r.items.map((i) => [i.name, i.quantity, i.price]), [
+    ['Black Tea', 1, 3000], ['Chicken Keema Noodles', 1, 20000], ['Masala Tea', 5, 40000],
+    ['Lady Killer Cloud Hookah', 1, 60000], ['Coke', 1, 7000], ['Milk Tea', 1, 4000],
+  ]);
+  assert.equal(r.merchant, 'CHIYA PASAL');
+  assert.equal(r.date, '2026-12-10');
+  assert.equal(r.currency, 'NPR');
+  assert.equal(r.subtotal, 134000);
+  assert.equal(r.total, 134000);
+  assert.deepEqual(r.warnings, []);
+});
+
+test('labels then prices in a column still pair by position, not with their neighbour', () => {
+  const r = parseReceipt(['Cafe Mitra', 'Momo', 'Tea', 'Coke', '150', '40', '60', 'Total', '250']);
+  assert.deepEqual(r.items.map((i) => [i.name, i.price]), [['Momo', 15000], ['Tea', 4000], ['Coke', 6000]]);
+  assert.equal(r.total, 25000);
+});
