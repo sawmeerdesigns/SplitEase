@@ -9,6 +9,7 @@ import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { labelFor } from '@/core/people/people';
 import type { Currency } from '@/core/types';
 import { pickPhoto } from './pickPhoto';
+import { toast } from '@/shared/components/Toast';
 
 
 export default function NewGroupScreen() {
@@ -25,6 +26,7 @@ export default function NewGroupScreen() {
     if (!name.trim()) return setError('Give the group a name');
     if (!members.length) return setError('Add at least one member');
     const g = addGroup({ name: name.trim(), emoji: icon, photo, currency, memberIds: [me, ...members] });
+    toast('Group created');
     router.replace(`/group/${g.id}`);
   };
   const choosePhoto = async () => {

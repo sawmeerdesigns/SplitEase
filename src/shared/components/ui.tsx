@@ -263,7 +263,7 @@ export function DateStamp({ d }: { d: Date }) {
 export const goBack = (fallback: Href = '/') => (router.canGoBack() ? router.back() : router.replace(fallback));
 
 /** Desktop web registers styled versions here while its shell is mounted (src/desktop/Shell); otherwise unset. */
-export const desktopDialogs: { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (title: string, message: string) => void } = {};
+export const desktopDialogs: { confirm?: (title: string, message: string) => Promise<boolean>; notify?: (title: string, message: string, error?: boolean) => void } = {};
 
 /** Cross-platform confirm (RN-web's Alert is a no-op). */
 export function confirm(title: string, message: string): Promise<boolean> {

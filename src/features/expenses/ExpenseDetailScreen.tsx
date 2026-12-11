@@ -10,6 +10,7 @@ import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
 import { ShareExpense } from './ShareExpense';
 import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input } from '@/shared/components/ui';
+import { toast } from '@/shared/components/Toast';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
 
@@ -38,6 +39,7 @@ export default function ExpenseDetailScreen() {
   const remove = async () => {
     if (!(await confirm('Delete this expense?', `"${e.description}" comes off everyone's balances. Activity keeps a record of it.`))) return;
     deleteExpense(e.id);
+    toast('Expense deleted');
     goBack(group ? `/group/${group.id}` : '/');
   };
 

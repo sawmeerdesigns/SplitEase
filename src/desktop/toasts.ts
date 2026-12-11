@@ -22,8 +22,8 @@ const ERROR = /couldn|failed|needed|undone|not attached|signed out/i;
 const LIMIT = 3;
 
 /** The desktop face of ui.tsx notify(): a toast. Errors stay until closed; the rest leave after 5s. */
-export function toast(title: string, message = '') {
-  list = [...list, { id: nextId++, title, message, error: ERROR.test(title) }];
+export function toast(title: string, message = '', error?: boolean) {
+  list = [...list, { id: nextId++, title, message, error: error ?? ERROR.test(title) }];
   // Over the limit: the oldest non-error goes first; sticky errors leave only when closed (or all are errors).
   while (list.length > LIMIT) {
     const i = list.findIndex((t) => !t.error);

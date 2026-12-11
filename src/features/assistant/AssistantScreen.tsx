@@ -15,6 +15,7 @@ import { Banner, Button, Card, Pill, SectionTitle, goBack, Input } from '@/share
 import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
+import { toast } from '@/shared/components/Toast';
 
 const VOICE_WORDS = ['momo', 'chowmein', 'dal bhat', 'thakali', 'khaja', 'chiya', 'Pathao', 'inDrive', 'rupees', 'hajar', 'saya', 'lakh', 'maile tire', 'sanga'];
 const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Exact amounts', percent: 'Percentages', adjust: 'Adjustments', items: 'By item' };
@@ -74,11 +75,13 @@ export default function AssistantScreen() {
       }); // validates before its first write and throws on a bad draft, so a failed tap can be retried
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save this expense.');
+      toast('Couldn’t add the expense', 'error');
       return;
     }
     setSaveError(null);
     leaving.current = true;
     logAssistantSession(result.text, result.source, result.parsed, 'confirmed', e.id).catch(() => {});
+    toast('Expense added');
     router.replace(`/expense/${e.id}`);
   };
 

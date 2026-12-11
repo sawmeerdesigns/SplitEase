@@ -4,8 +4,9 @@ import { canRespond, statusOf } from '@/core/settlements/settlements';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
-import { Avatar, Button, confirm, notify } from './ui';
+import { Avatar, Button, confirm } from './ui';
 import type { Settlement, SettlementStatus } from '@/core/types';
+import { toast } from '@/shared/components/Toast';
 
 const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; bg: string; fg: string }> = {
   pending: { label: 'Pending', icon: 'time', color: '#447acb', bg: 'bg-brand/10', fg: 'text-brand' },
@@ -32,8 +33,9 @@ export async function answerSettlement(s: Settlement, payer: string, accept: boo
   if (!ok) return;
   try {
     respondSettlement(s.id, accept);
+    toast(accept ? 'Payment confirmed' : 'Payment rejected');
   } catch (e: any) {
-    notify('Couldn’t update the payment', e?.message ?? String(e));
+    toast('Couldn’t update the payment', 'error', e?.message ?? String(e));
   }
 }
 

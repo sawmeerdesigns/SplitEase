@@ -7,7 +7,7 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, GroupTile, Icon } from '@/shared/components/icons';
-import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
+import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '@/shared/components/ui';
 import { RankList } from '@/shared/components/charts/Charts';
 import type { Category, Expense, Group } from '@/core/types';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
@@ -17,12 +17,13 @@ import { SettlementCard } from '@/shared/components/SettlementCard';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { LedgerTable } from '@/shared/components/DesktopViews';
 import { pickPhoto } from './pickPhoto';
+import { toast } from '@/shared/components/Toast';
 
 /** Saved here first; the next sync uploads it for the whole group (cloud), or it stays on this device (demo). */
 const changePhoto = (groupId: string) =>
   pickPhoto()
-    .then((uri) => uri && useStore.getState().updateGroup(groupId, { photo: uri }))
-    .catch((e) => notify('Could not open your photos', e?.message ?? ''));
+    .then((uri) => { if (uri) { useStore.getState().updateGroup(groupId, { photo: uri }); toast('Group photo updated'); } })
+    .catch((e) => toast('Couldn’t open your photos', 'error', e?.message ?? ''));
 
 type Tab = 'expenses' | 'balances' | 'charts' | 'members';
 
@@ -230,7 +231,9 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
     try {
       if (session?.mode === 'cloud') await removeMemberRemote(g.id, id, !!u?.guest);
       removeMember(g.id, id);
+      toast(`${u?.name ?? 'Member'} removed`);
     } catch (e: any) {
+      toast('Couldn’t remove them', 'error');
       setError(e?.message ?? 'Could not remove them');
     } finally {
       setBusy('');
@@ -238,7 +241,7 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
   };
 
   const removePhoto = async () => {
-    if (await confirm('Remove the group photo?', 'The group shows its icon instead, for everyone.')) updateGroup(g.id, { photo: null });
+    if (await confirm('Remove the group photo?', 'The group shows its icon instead, for everyone.')) { updateGroup(g.id, { photo: null }); toast('Group photo removed'); }
   };
 
   return (

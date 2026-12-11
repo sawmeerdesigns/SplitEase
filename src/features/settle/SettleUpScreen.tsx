@@ -6,9 +6,10 @@ import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack, notify } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
+import { toast } from '@/shared/components/Toast';
 
 interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
 
@@ -65,7 +66,7 @@ export default function SettleUpScreen() {
     busy.current = true;
     for (const c of chosen) addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount: c.amount, currency: c.currency, method: 'Cash', note: '' });
     const asked = chosen.filter((c) => initialStatus(me, c.to, isGuest(c.to)) === 'pending').length;
-    if (asked) notify('Marked as paid', `${asked} of ${chosen.length} payments need the recipient to confirm. Balances update once they do.`);
+    toast(`${chosen.length} payments recorded`, 'success', asked ? `${asked} need the recipient to confirm before balances update` : '');
     goBack(group ? `/group/${group.id}` : '/');
   };
   const manyTotal = chosen.reduce((a, c) => a + c.amount, 0);
@@ -73,7 +74,7 @@ export default function SettleUpScreen() {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
     addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method: 'Cash', note: '' });
-    if (willBe === 'pending') notify('Marked as paid', `${nm(sel.to)} will be asked to confirm. Balances update once they do.`);
+    toast(willBe === 'pending' ? 'Marked as paid' : 'Payment recorded', 'success', willBe === 'pending' ? `${nm(sel.to)} will be asked to confirm` : '');
     goBack(group ? `/group/${group.id}` : '/');
   };
   const cta = !sel ? '' : sel.to === me ? `Record ${formatMoney(amount, sel.currency)} received`

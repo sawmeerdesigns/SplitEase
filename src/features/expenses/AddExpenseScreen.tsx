@@ -19,6 +19,7 @@ import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
 import { FriendPicker, GroupPicker } from '@/shared/components/RecentPicker';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { DateInput, Dropzone } from '@/shared/components/DesktopViews';
+import { toast } from '@/shared/components/Toast';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
@@ -189,6 +190,7 @@ export default function AddExpenseScreen() {
     };
     busy.current = true;
     saveExpense(e, { fromReceipt: pf?.source === 'receipt' });
+    toast(editing ? 'Expense updated' : 'Expense added');
     goBack();
   };
 

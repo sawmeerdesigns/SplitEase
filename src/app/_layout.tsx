@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useStore } from '@/store';
 import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
+import { ToastHost } from '@/shared/components/Toast';
 
 // Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
 const theme = {
@@ -60,6 +61,7 @@ export default function RootLayout() {
           {/* Opened from the emailed reset link, signed in or not */}
           <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
         </Stack>
+        <ToastHost />
       </DesktopShell>
     </ThemeProvider>
   );

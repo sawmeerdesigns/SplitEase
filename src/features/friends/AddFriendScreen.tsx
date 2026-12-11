@@ -6,6 +6,7 @@ import { findProfileByEmail } from '@/infrastructure/supabase/repositories/frien
 import { Text } from '@/shared/components/Text';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { Banner, Button, Field, Footer, Segmented, goBack } from '@/shared/components/ui';
+import { toast } from '@/shared/components/Toast';
 
 export default function AddFriendScreen() {
   const { session, users, hiddenFriendIds, addFriend } = useStore();
@@ -25,6 +26,7 @@ export default function AddFriendScreen() {
     if (known && !hiddenFriendIds.includes(known.id)) return setError(`${known.name} is already your friend`);
     if (known) {
       addFriend(known); // removed earlier: back on the list
+      toast('Friend added');
       return goBack('/friends');
     }
     if (session?.mode === 'cloud') {
@@ -34,6 +36,7 @@ export default function AddFriendScreen() {
         if (!p) return setError('No SplitEase account uses that email yet. Add them as a guest instead, and link them once they sign up');
         addFriend(p);
       } catch (e: any) {
+        toast('Couldn’t add friend', 'error');
         return setError(e?.message ?? 'Lookup failed');
       } finally {
         setBusy(false);
@@ -42,6 +45,7 @@ export default function AddFriendScreen() {
       if (!name.trim()) return setError('Enter their name');
       addFriend({ name: name.trim(), email: email.trim(), color: '' });
     }
+    toast('Friend added');
     goBack('/friends');
   };
 
