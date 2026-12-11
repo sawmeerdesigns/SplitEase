@@ -20,13 +20,10 @@ npx expo start           # dev server (press i = iOS sim, a = Android, w = web)
 
 ## Builds for internal QA
 
-### Android APK (local, no Expo account)
-```bash
-npx expo prebuild -p android
-cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleRelease
-# → android/app/build/outputs/apk/release/app-release.apk  (signed with debug key, fine for internal sideloading)
-```
-Install on a device with `adb install -r android/app/build/outputs/apk/release/app-release.apk`, or copy the file to the phone.
+**Production builds** (iPhone over USB, signed Android APK, web on Vercel, all on one hosted Supabase project) are in **[docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md)**: `npm run ios:install`, `npm run build:apk` + `npm run android:install`, `npm run build:production`. They read only `.env.production` and refuse a local backend.
+
+### Android APK
+`npm run build:apk` builds a release APK signed with your upload keystore (setup in the guide, section 6) into `android/app/build/outputs/apk/release/app-release.apk`; `npm run android:install` installs it with `adb install -r`.
 
 You can also build in the cloud: `npx eas-cli@latest build -p android --profile preview` (this needs `eas login`).
 
@@ -39,10 +36,10 @@ In Xcode, pick a simulator and press ▶. To run on a physical iPhone, go to Sig
 
 ### Web app (and iOS "Add to Home Screen")
 ```bash
-npm run build:web                # → dist/  (static SPA + PWA manifest)
+npm run build:web                # → dist/  (static SPA + PWA manifest; uses .env, for production use npm run build:production)
 npx serve dist -s                # or any static host: Netlify, Vercel, S3, Supabase Storage
 ```
-On an iPhone, open the URL in Safari, then Share → **Add to Home Screen**. It runs full-screen with its own icon. Any static host works if it rewrites unknown paths to `/index.html`.
+On an iPhone, open the URL in Safari, then Share → **Add to Home Screen**. It runs full-screen with its own icon. Any static host works if it rewrites unknown paths to `/index.html`; `vercel.json` does this for Vercel (guide, section 7).
 
 ## Cloud sync (Supabase)
 

@@ -91,6 +91,8 @@ Supabase is the free online service that stores users, groups and expenses.
 
 The `.env` file is private and is never uploaded to GitHub.
 
+> **Production apps:** the iPhone, Android and web production builds read **`.env.production`**, not `.env` (which is meant for the local Docker database). Put the same two lines in `.env.production`. See section 3 of [docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md).
+
 ### Step 2.4: Make "Forgot password" emails work
 1. In Supabase, go to **Authentication**, then **URL Configuration**.
 2. Under **Redirect URLs**, add these one at a time:
@@ -134,6 +136,8 @@ Never paste this key into a chat, email or the code. It only goes in the `supaba
 ---
 
 ## PART 4: Make the Android app (APK) (about 30 minutes, mostly waiting)
+
+> **Building the real (production) apps and website?** Use **[docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md)**. It covers the iPhone over USB, a signed APK on your Mac and the website on Vercel, all sharing one online database. The EAS steps below are the cloud alternative.
 
 The easiest way is **EAS**, Expo's free cloud service that builds the app for you.
 
@@ -182,10 +186,7 @@ The easiest way is **EAS**, Expo's free cloud service that builds the app for yo
    The first time takes 10–15 minutes. A virtual iPhone opens with SplitEase on it.
 
 ### Option B: On your real iPhone
-1. **Free way (the app stops working after 7 days):**
-   - Plug the iPhone into your Mac with a cable and run `npx expo run:ios --device`.
-   - Choose your phone and sign in with your Apple ID when Xcode asks.
-   - On the iPhone, go to **Settings** → **General** → **VPN & Device Management** and trust your developer profile.
+1. **Free way (the app stops working after 7 days, then you reinstall):** follow section 5 of **[docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md)**. In short: plug the iPhone in, run `npm run ios:install`, then on the iPhone trust your developer profile under **Settings** → **General** → **VPN & Device Management**.
 2. **Proper way:**
    - Join the Apple Developer Program at **https://developer.apple.com/programs** (US$99 per year).
    - Run `eas build --platform ios`. Later, `eas submit` sends it to the App Store or TestFlight.
