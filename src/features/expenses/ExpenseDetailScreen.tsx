@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
@@ -9,7 +9,7 @@ import { receiptUrl } from '@/infrastructure/supabase/repositories/storage.repo'
 import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
 import { ShareExpense } from './ShareExpense';
-import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate } from '@/shared/components/ui';
+import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input } from '@/shared/components/ui';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
 
@@ -135,14 +135,14 @@ export default function ExpenseDetailScreen() {
         ))}
         {!e.deletedAt && (
           <View className="mt-1 flex-row items-center">
-            <TextInput
+            <Input
               value={comment}
               onChangeText={setComment}
               placeholder="Comment"
               placeholderTextColor="#999999"
               maxLength={2000}
               accessibilityLabel="Comment"
-              className="mr-2 h-11 flex-1 rounded-full border border-line bg-surface px-4 text-ink focus:border-brand"
+              className="mr-2 h-11 flex-1 rounded-full border bg-surface px-4 text-[16px] text-ink"
               onSubmitEditing={() => { addComment(e.id, comment); setComment(''); }}
               returnKeyType="send"
             />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMe, useStore } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
@@ -7,7 +7,7 @@ import { formatMoney } from '@/core/money/currency';
 import { AppBar } from '@/shared/components/AppBar';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, GroupTile, Icon } from '@/shared/components/icons';
-import { Avatar, Card, DateStamp, Empty, SectionTitle } from '@/shared/components/ui';
+import { Avatar, Card, DateStamp, Empty, IconButton, Input, SectionTitle } from '@/shared/components/ui';
 
 /** Groups, friends and expenses matching `q`. Shared with the desktop ⌘K palette (src/desktop/CommandPalette). */
 export function useSearch(q: string) {
@@ -34,9 +34,9 @@ export default function SearchScreen() {
   return (
     <View className="flex-1 bg-canvas">
       <AppBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} search={false}>
-        <View className="h-10 flex-row items-center rounded-full bg-surface px-3.5">
+        <View className="h-11 flex-row items-center rounded-full bg-surface pl-3.5">
           <Icon name="search" size={16} />
-          <TextInput
+          <Input
             value={q}
             onChangeText={setQ}
             autoFocus
@@ -44,12 +44,10 @@ export default function SearchScreen() {
             placeholderTextColor="#999999"
             returnKeyType="search"
             accessibilityLabel="Search groups, friends and expenses"
-            className="ml-2 h-full flex-1 text-base text-ink"
+            className="ml-2 h-full flex-1 text-[16px] text-ink"
           />
           {!!q && (
-            <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8}>
-              <Icon name="close-circle" filled size={18} color="#666666" />
-            </Pressable>
+            <IconButton icon="close-circle" filled color="#666666" label="Clear search" onPress={() => setQ('')} />
           )}
         </View>
       </AppBar>

@@ -20,12 +20,14 @@ export default function LoginScreen() {
 
   const submit = async () => {
     setError('');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid email address');
+    // Autofill and the iOS keyboard can add a trailing space; validate what is actually sent.
+    const mail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter a valid email address');
     if (password.length < 6) return setError('Use at least 6 characters for the password');
     if (!supabase) return setError('Cloud sign-in needs Supabase keys in .env, see the README. The demo workspace works meanwhile');
     setBusy(true);
     try {
-      await signIn(email.trim(), password, mode === 'up', name.trim());
+      await signIn(mail, password, mode === 'up', name.trim());
       router.replace('/');
     } catch (e: any) {
       setError(e?.message ?? 'Sign in failed');
@@ -37,11 +39,12 @@ export default function LoginScreen() {
   const forgot = async () => {
     setError('');
     setInfo('');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter your account email above, then tap “Forgot password?”');
+    const mail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter your account email above, then tap “Forgot password?”');
     if (!supabase) return setError('Password reset needs Supabase keys in .env, see the README');
     setBusy(true);
     try {
-      await requestPasswordReset(email);
+      await requestPasswordReset(mail);
       setInfo('If an account uses that email, a reset link is on its way. Open it on this device to choose a new password.');
     } catch (e: any) {
       setError(e?.message ?? 'Could not send the reset email');
@@ -67,7 +70,7 @@ export default function LoginScreen() {
               <View className="flex-1 bg-ink" />
             </View>
             <Text className="text-[40px] font-semibold leading-[44px] tracking-tighter text-ink">Shared costs,{'\n'}settled fairly</Text>
-            <Text className="mt-3 text-base leading-6 text-muted">SplitEase keeps a running ledger with your flatmates, trips and friends, in any currency, down to the last paisa</Text>
+            <Text className="mt-3 text-base leading-6 text-muted">SplitEase keeps a running ledger with your flatmates, trips and friends, down to the last paisa</Text>
           </View>
 
           <View className="rounded-2xl border border-line bg-surface p-5">
@@ -78,18 +81,18 @@ export default function LoginScreen() {
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}
             {!!info && <Text className="mb-3 text-sm text-owed">{info}</Text>}
             <View className="mt-1"><Button title={mode === 'in' ? 'Sign in' : 'Create account'} pending={busy && (mode === 'in' ? 'Signing in…' : 'Creating account…')} onPress={submit} /></View>
-            <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} accessibilityRole="button" hitSlop={8} className="mt-4 h-8 justify-center">
+            <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} accessibilityRole="button" className="mt-3 h-11 justify-center">
               <Text className="text-center text-sm text-brand">{mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</Text>
             </Pressable>
             {mode === 'in' && (
-              <Pressable onPress={forgot} disabled={busy} accessibilityRole="button" hitSlop={8} className="mt-1 h-8 justify-center">
+              <Pressable onPress={forgot} disabled={busy} accessibilityRole="button" className="h-11 justify-center">
                 <Text className="text-center text-sm text-muted">Forgot password?</Text>
               </Pressable>
             )}
           </View>
 
           <View className="mt-6"><Button variant="secondary" title="Explore the demo workspace" onPress={demo} /></View>
-          <Text className="mt-2 text-center text-xs text-muted">Sample groups, balances and currencies, stored only on this device</Text>
+          <Text className="mt-2 text-center text-xs text-muted">Sample groups and balances, stored only on this device</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

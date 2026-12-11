@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '@/store';
@@ -14,7 +14,7 @@ import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Field, Pill, SectionTitle, notify } from '@/shared/components/ui';
+import { Banner, Button, Field, Pill, SectionTitle, notify, Input } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -148,8 +148,8 @@ export default function ScanReceiptScreen() {
             <SectionTitle>Total on the receipt</SectionTitle>
             <View className="h-14 flex-row items-center rounded-xl border border-line bg-surface px-4">
               <Text className="mr-2 text-lg text-muted">{symbolOf(currency)}</Text>
-              <TextInput value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#777777"
-                accessibilityLabel="Receipt total" style={{ fontVariant: ['tabular-nums'] }} className="h-full flex-1 text-xl font-semibold text-ink" />
+              <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#777777"
+                accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />
             </View>
             {total > 0 && (computed === total
               ? <Banner ok text="Items + tax + service − discount match the total" />

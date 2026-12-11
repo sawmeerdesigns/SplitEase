@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMe, useStore, useFirstLoad } from '@/store';
 import { formatMoney } from '@/core/money/currency';
@@ -7,7 +7,7 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, Card, Empty, Pill, relDate } from '@/shared/components/ui';
+import { Avatar, Card, Empty, Pill, relDate, Input } from '@/shared/components/ui';
 import { activityHref, visibleNotifications } from '@/core/notifications/notifications';
 import { canRespond } from '@/core/settlements/settlements';
 import type { Activity, ActivityType, Category, User } from '@/core/types';
@@ -72,12 +72,12 @@ export default function ActivityScreen() {
           <View className="px-4 pt-4">
             <View className="mb-3 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
               <Icon name="search" size={16} />
-              <TextInput
+              <Input
                 value={q}
                 onChangeText={setQ}
                 placeholder="Filter activity"
                 placeholderTextColor="#999999"
-                className="ml-2 h-full flex-1 text-base text-ink"
+                className="ml-2 h-full flex-1 text-[16px] text-ink"
                 accessibilityLabel="Filter activity"
               />
             </View>

@@ -133,19 +133,45 @@ export function Banner({ ok, text }: { ok: boolean; text: string }) {
   );
 }
 
+/**
+ * Every text field goes through here. iOS clips TextInput glyphs when the input carries a lineHeight
+ * (Tailwind's text-base adds one) or fontVariant, so neither is set: font size only, height does the rest.
+ * Focus is tracked in state: NativeWind's focus: variant re-renders the input mid-edit.
+ */
+export function Input({ className = '', onFocus, onBlur, ...props }: TextInputProps & { className?: string }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      placeholderTextColor="#999999"
+      onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+      onBlur={(e) => { setFocused(false); onBlur?.(e); }}
+      className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
+      style={{ paddingVertical: 0, textAlignVertical: props.multiline ? 'top' : 'center' }}
+      {...props}
+    />
+  );
+}
+
 export function Field({ label, ...props }: TextInputProps & { label?: string }) {
   // The visible label is a sibling Text, so hand it to screen readers explicitly.
   return (
     <View className="mb-3">
       {label && <Text className="mb-1.5 text-[13px] text-muted">{label}</Text>}
-      <TextInput
-        placeholderTextColor="#999999"
+      <Input
         accessibilityLabel={props.accessibilityLabel ?? label}
-        className="min-h-12 rounded-xl border border-line bg-surface px-3.5 py-3 text-base text-ink focus:border-brand"
-        style={{ fontVariant: ['tabular-nums'] }}
+        className="h-12 rounded-xl border bg-surface px-3.5 text-[16px] text-ink"
         {...props}
       />
     </View>
+  );
+}
+
+/** Icon-only button: 24px icon, 44px tap area. */
+export function IconButton({ icon, label, onPress, color = '#ffffff', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className="h-11 w-11 items-center justify-center rounded-full active:bg-surface">
+      <Icon name={icon} size={24} color={color} filled={filled} />
+    </Pressable>
   );
 }
 

@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Currency } from '@/core/types';
 import type { ItemEditorState, ItemRow } from '@/core/splitting/itemSplit';
 import { symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Icon } from '@/shared/components/icons';
-import { Button, Pill, Segmented } from '@/shared/components/ui';
+import { Button, IconButton, Input, Pill, Segmented } from '@/shared/components/ui';
 
 export const emptyItemRow = (people: string[] = []): ItemRow => ({ id: uid(), name: '', qtyText: '1', priceText: '', weights: Object.fromEntries(people.map((p) => [p, 1])) });
 
-const input = 'h-10 rounded-lg border border-line bg-surface px-2 text-ink focus:border-brand';
+const input = 'h-11 rounded-lg border bg-surface px-2 text-[16px] text-ink';
 
 /**
  * Items, quantities and prices, plus tax / service / discount. With `people`, each item is assigned:
@@ -27,8 +26,8 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
     Object.fromEntries(state.rows.filter((r) => Object.values(r.weights).some((w) => w > 1)).map((r) => [r.id, true])));
   const setRow = (id: string, patch: Partial<ItemRow>) => onChange({ ...state, rows: state.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   const money = (label: string, value: string, set: (t: string) => void, signed = false) => (
-    <TextInput value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#777777"
-      accessibilityLabel={label} style={{ fontVariant: ['tabular-nums'] }} className={`${input} w-24 text-right`} />
+    <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#777777"
+      accessibilityLabel={label} className={`${input} w-24 text-right`} />
   );
 
   return (
@@ -36,15 +35,13 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
       {state.rows.map((r, idx) => (
         <View key={r.id} className="rounded-xl border border-line bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <TextInput value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#777777" maxLength={120}
+            <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#777777" maxLength={120}
               accessibilityLabel={`Item ${idx + 1} name`} className={`${input} flex-1`} />
-            <TextInput value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
+            <Input value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
               className={`${input} w-12 text-center`} />
             <Text className="text-muted">{symbolOf(currency)}</Text>
             {money(`Item ${idx + 1} price (line total)`, r.priceText, (t) => setRow(r.id, { priceText: t }))}
-            <Pressable onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove item ${idx + 1}`}>
-              <Icon name="close-circle" size={20} />
-            </Pressable>
+            <IconButton icon="close-circle" color="#999999" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
           </View>
           {people && name && (
             <View className="mt-2">
@@ -54,9 +51,9 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
                   return custom[r.id] ? (
                     <View key={p} className="mr-3 flex-row items-center">
                       <Text className="mr-1 text-sm text-ink">{name(p)}</Text>
-                      <Pressable onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.max(0, w - 1) } })} hitSlop={6} accessibilityLabel={`Fewer portions for ${name(p)}`}><Icon name="remove-circle" size={22} /></Pressable>
-                      <Text className="mx-1 w-5 text-center text-ink" style={{ fontVariant: ['tabular-nums'] }}>{w}</Text>
-                      <Pressable onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.min(1000, w + 1) } })} hitSlop={6} accessibilityLabel={`More portions for ${name(p)}`}><Icon name="add-circle" size={22} /></Pressable>
+                      <IconButton icon="remove-circle" color="#999999" label={`Fewer portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.max(0, w - 1) } })} />
+                      <Text className="mx-1 w-5 text-center text-ink">{w}</Text>
+                      <IconButton icon="add-circle" color="#999999" label={`More portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.min(1000, w + 1) } })} />
                     </View>
                   ) : (
                     <Pill key={p} label={name(p)} active={w > 0} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: w > 0 ? 0 : 1 } })} />

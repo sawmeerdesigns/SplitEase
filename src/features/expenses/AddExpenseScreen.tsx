@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '@/store';
@@ -12,7 +12,7 @@ import { CURRENCIES, formatMoney, fxRate, minorToInput, parseMoney, symbolOf } f
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon, groupIcon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack, Input } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
@@ -264,7 +264,7 @@ export default function AddExpenseScreen() {
         <View className="flex-row items-center">
           <CategoryTile category={category} size={48} />
           <View className="ml-3 flex-1">
-            <TextInput
+            <Input
               value={description}
               onChangeText={onDescription}
               placeholder="Description"
@@ -272,20 +272,19 @@ export default function AddExpenseScreen() {
               autoFocus={!editing}
               maxLength={200}
               accessibilityLabel="Description"
-              className="h-12 rounded-xl border border-line bg-surface px-3.5 text-base text-ink focus:border-brand"
+              className="h-12 rounded-xl border bg-surface px-3.5 text-[16px] text-ink"
             />
           </View>
         </View>
         <View className="mt-2 h-16 flex-row items-center rounded-xl border border-line bg-surface px-4">
           <Text className="mr-2 text-[22px] text-muted">{symbolOf(currency)}</Text>
-          <TextInput
+          <Input
             value={amountText}
             onChangeText={setAmountText}
             keyboardType="decimal-pad"
             placeholder="0.00"
             placeholderTextColor="#777777"
             accessibilityLabel={`Amount in ${currency}`}
-            style={{ fontVariant: ['tabular-nums'] }}
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
         </View>
@@ -367,7 +366,7 @@ export default function AddExpenseScreen() {
           {currency !== baseCurrency && (
             <View className="mt-2 flex-row items-center rounded-xl bg-surface-2 px-3 py-2">
               <Text className="text-sm text-muted">1 {currency} =</Text>
-              <TextInput value={rateText} onChangeText={setRateText} keyboardType="decimal-pad" style={{ fontVariant: ['tabular-nums'] }} className="mx-2 h-9 w-28 rounded-lg border border-line bg-surface px-2 text-right text-ink" accessibilityLabel="Exchange rate" />
+              <Input value={rateText} onChangeText={setRateText} keyboardType="decimal-pad" className="mx-2 h-11 w-28 rounded-lg border bg-surface px-2 text-right text-ink" accessibilityLabel="Exchange rate" />
               <Text className="text-sm text-muted">{baseCurrency}</Text>
             </View>
           )}
@@ -438,15 +437,14 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
   return (
     <View className="flex-row items-center">
       {prefix && <Text className="mr-1 text-muted">{prefix}</Text>}
-      <TextInput
+      <Input
         value={value}
         onChangeText={onChange}
         keyboardType={numeric ? 'number-pad' : signed ? 'numbers-and-punctuation' : 'decimal-pad'}
         placeholder="0"
         accessibilityLabel={label}
         placeholderTextColor="#999999"
-        style={{ fontVariant: ['tabular-nums'] }}
-        className="h-10 w-24 rounded-lg border border-line px-2 text-right text-ink focus:border-brand"
+        className="h-11 w-24 rounded-lg border px-2 text-right text-[16px] text-ink"
       />
       {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}
     </View>

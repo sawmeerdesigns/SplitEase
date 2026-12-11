@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
 import { logAssistantSession, parseDescription } from '@/infrastructure/assistant/assistant';
@@ -11,7 +11,7 @@ import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Banner, Button, Card, Pill, SectionTitle, goBack } from '@/shared/components/ui';
+import { Banner, Button, Card, Pill, SectionTitle, goBack, Input } from '@/shared/components/ui';
 import { groupIcon } from '@/shared/components/icons';
 import { LLM_ASSIST } from '@/config/env';
 
@@ -106,7 +106,7 @@ export default function AssistantScreen() {
         <Text className="mt-2 text-sm leading-5 text-muted">
           Write it the way you’d say it. It’s read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your free online helper, if set up)' : ''}, and you check everything before it’s added.
         </Text>
-        <TextInput
+        <Input
           value={text}
           onChangeText={setText}
           placeholder={EXAMPLES[0]}
@@ -114,7 +114,7 @@ export default function AssistantScreen() {
           multiline
           maxLength={1000}
           accessibilityLabel="Expense description"
-          className="mt-3 min-h-24 rounded-xl border border-line bg-surface p-3 text-base text-ink focus:border-brand"
+          className="mt-3 min-h-24 rounded-xl border bg-surface p-3 text-[16px] text-ink"
           style={{ textAlignVertical: 'top' }}
         />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2">

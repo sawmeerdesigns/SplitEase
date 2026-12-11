@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, Share, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, Share, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe, useFirstLoad } from '@/store';
 import { friendBalances } from '@/core/balances/balances';
@@ -7,7 +7,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify } from '@/shared/components/ui';
+import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify, Input } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
@@ -67,7 +67,7 @@ export default function FriendsScreen() {
             </Pressable>
             <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
               <Icon name="search" size={16} />
-              <TextInput value={q} onChangeText={setQ} placeholder="Search your friends" placeholderTextColor="#999999" className="ml-2 h-full flex-1 text-base text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
+              <Input value={q} onChangeText={setQ} placeholder="Search your friends" placeholderTextColor="#999999" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
             </View>
           </>
         ) : undefined
