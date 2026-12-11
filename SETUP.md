@@ -68,20 +68,20 @@ Supabase is the free online service that stores users, groups and expenses.
    supabase link --project-ref YOUR-PROJECT-ID
    ```
    When it asks for the database password, paste the one you saved. The password won't show as you type; that's normal.
-4. Create all the tables and security rules in the online database:
+4. Check what would be created, then create all the tables and security rules in the online database (this Supabase CLI needs `--remote` to target the online project; without it, it talks to the local Docker database):
    ```
-   supabase db push
+   supabase db push --remote --dry-run
+   supabase db push --remote
    ```
-   Type **Y** and press Enter when it asks.
+   Type **Y** and press Enter when it asks. Never run `supabase db reset` against the online project: it deletes everyone's data.
 
 ### Step 2.3: Point the app at the online database
 1. In Supabase, click **Project Settings** (the gear icon), then **API** (or **API Keys**).
 2. Copy the **Project URL** and the **Publishable key** (starts with `sb_publishable_`; if you only see an "anon public" key, use that).
-3. Open the settings file:
+3. Open the **production** settings file (the one the phone apps and website are built from):
    ```
-   open -e .env
+   cp -n .env.example .env.production; open -e .env.production
    ```
-   (If it says the file doesn't exist, first run `cp .env.example .env`.)
 4. Change the two lines so they look like this, using your own values:
    ```
    EXPO_PUBLIC_SUPABASE_URL=https://abcdefghijk.supabase.co
@@ -89,9 +89,9 @@ Supabase is the free online service that stores users, groups and expenses.
    ```
 5. Press **⌘ + S** to save, then close the window.
 
-The `.env` file is private and is never uploaded to GitHub.
+6. Check it: `node scripts/production-env.mjs` should print "✔ Production backend: …".
 
-> **Production apps:** the iPhone, Android and web production builds read **`.env.production`**, not `.env` (which is meant for the local Docker database). Put the same two lines in `.env.production`. See section 3 of [docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md).
+`.env.production` is private and never uploaded to GitHub. Keep **`.env`** for development: it points at the local Docker database (`npm run db:start`). Production builds only ever read `.env.production`; see section 3 of [docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md).
 
 ### Step 2.4: Make "Forgot password" emails work
 1. In Supabase, go to **Authentication**, then **URL Configuration**.
