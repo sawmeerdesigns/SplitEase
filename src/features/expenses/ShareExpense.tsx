@@ -34,7 +34,7 @@ export function ShareExpense({ e }: { e: Expense }) {
       await Share.share({ title: e.description, message: text });
     } catch (err: any) {
       if (err?.name === 'AbortError') return; // web share sheet closed
-      setMsg({ ok: false, text: 'No share sheet here. Copy the summary from the card below instead.' });
+      setMsg({ ok: false, text: 'No share sheet here. Use Image or Save instead.' });
     }
   };
   const image = async (what: 'image' | 'save') => {
@@ -97,7 +97,6 @@ export function ShareExpense({ e }: { e: Expense }) {
           <Text className={`mt-2 text-[13px] font-medium ${settled ? 'text-owed' : 'text-brand'}`}>{settled ? 'Settled up' : 'Not settled yet'}</Text>
         </View>
       </View>
-      <Text selectable className="mt-3 text-[11px] leading-4 text-muted">{text}</Text>
     </Disclosure>
   );
 }

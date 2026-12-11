@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, ScrollView, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMe, useStore, useFirstLoad } from '@/store';
 import { formatMoney } from '@/core/money/currency';
@@ -7,8 +7,8 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, Card, Empty, Pill, relDate, Input } from '@/shared/components/ui';
-import { activityHref, visibleNotifications } from '@/core/notifications/notifications';
+import { Avatar, Card, Empty, relDate, Input } from '@/shared/components/ui';
+import { activityHref } from '@/core/notifications/notifications';
 import { canRespond } from '@/core/settlements/settlements';
 import type { Activity, ActivityType, Category, User } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
@@ -28,7 +28,7 @@ export const renderActivity = (text: string, me: string, users: User[]) =>
 const cutoff = (days: number) => (days ? new Date(Date.now() - days * 86400000).toISOString() : '');
 
 export default function ActivityScreen() {
-  const { activity, groups, users } = useStore();
+  const { activity, users } = useStore();
   const me = useMe();
   const loading = useFirstLoad();
   const desktop = useDesktop();
@@ -70,7 +70,7 @@ export default function ActivityScreen() {
         <Inbox />
         {activity.length ? (
           <View className="px-4 pt-4">
-            <View className="mb-3 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
+            <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input
                 value={q}
@@ -81,27 +81,13 @@ export default function ActivityScreen() {
                 accessibilityLabel="Filter activity"
               />
             </View>
-            {/* Filters: one row each, tight together, then a larger gap before the list */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-1">
-              <Pill label="All groups" active={!groupId} onPress={() => setGroupId(null)} />
-              {groups.map((g) => <Pill key={g.id} label={g.name} active={groupId === g.id} onPress={() => setGroupId(g.id)} />)}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-1">
-              <Pill label="All categories" active={!category} onPress={() => setCategory(null)} />
-              {(Object.keys(CATEGORIES) as Category[]).map((c) => (
-                <Pill key={c} icon={CATEGORIES[c].icon} label={CATEGORIES[c].label} active={category === c} onPress={() => setCategory(c)} />
-              ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-5">
-              {DATES.map((d) => <Pill key={d.label} label={d.label} active={days === d.days} onPress={() => pickDays(d.days)} />)}
-            </ScrollView>
           </View>
         ) : null}
         </>
       }
       ListEmptyComponent={
         filtered ? (
-          <Empty icon="search" title="No activity matches these filters" body="Entries that match your search, group, category and dates will show here" action={{ label: 'Clear filters', onPress: clear }} />
+          <Empty icon="search" title={`No activity matches “${q.trim()}”`} action={{ label: 'Clear search', onPress: clear }} />
         ) : (
           <Empty icon="time" title="Everything that happens will show here" body="Every expense, edit, comment and payment by you and your friends, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
         )
@@ -142,13 +128,12 @@ export function ActivityRow({ a }: { a: Activity }) {
   );
 }
 
-/** Payments to confirm + notifications (full list on their own screen). */
+/** Payments to confirm (notifications live behind the bell in the top bar). */
 function Inbox() {
   const me = useMe();
-  const { notifications, notificationPrefs, settlements } = useStore();
-  const unread = visibleNotifications(notifications, notificationPrefs).filter((n) => !n.readAt).length;
+  const settlements = useStore((s) => s.settlements);
   const toConfirm = settlements.filter((s) => canRespond(me, s)).length;
-  const row = (icon: string, title: string, sub: string, hot: boolean, href: '/payments' | '/notifications') => (
+  const row = (icon: string, title: string, sub: string, hot: boolean, href: '/payments') => (
     <Card onPress={() => router.push(href)} className="mb-2 flex-row items-center p-3">
       <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#ffffff" /></View>
       <View className="ml-3 flex-1">
@@ -160,7 +145,6 @@ function Inbox() {
   );
   return (
     <View className="px-4 pt-4">
-      {row('notifications', 'Notifications', unread ? `${unread} unread` : 'Nothing new', unread > 0, '/notifications')}
       {row('cash', 'Payments', toConfirm ? `${toConfirm} waiting for you to confirm` : 'Pending and past payments', toConfirm > 0, '/payments')}
       <View className="h-2" />
     </View>
