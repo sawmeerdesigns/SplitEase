@@ -12,7 +12,7 @@ import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack, Input } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
@@ -230,8 +230,8 @@ export default function AddExpenseScreen() {
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         {!editing && !pf && (
           <View className="mt-2 flex-row gap-2">
-            <View className="flex-1"><Button small variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: scopeParams })} /></View>
-            <View className="flex-1"><Button small variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: scopeParams })} /></View>
+            <View className="flex-1"><Button variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: scopeParams })} /></View>
+            <View className="flex-1"><Button variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: scopeParams })} /></View>
           </View>
         )}
 
@@ -400,10 +400,10 @@ export default function AddExpenseScreen() {
 
         <View className="mt-6">
           {!!error && <Banner ok={false} text={error} />}
-          {pf && <Text className="mb-2 text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
-          <Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} />
+          {pf && <Text className="text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
         </View>
       </ScrollView>
+      <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} /></Footer>
     </KeyboardAvoidingView>
   );
 }

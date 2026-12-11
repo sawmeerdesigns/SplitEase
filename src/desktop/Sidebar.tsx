@@ -82,7 +82,8 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
-      <div className="px-2 pt-1 text-xl font-semibold tracking-tight text-ink">SplitEase</div>
+      <a href="/" aria-label="SplitEase, go to Home" className="block cursor-pointer rounded-lg px-2 pt-1 text-xl font-semibold tracking-tight text-ink hover:opacity-80"
+        onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go('/'); } }}>SplitEase</a>
       <a
         href="/expense/add"
         onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push('/expense/add'); } }}

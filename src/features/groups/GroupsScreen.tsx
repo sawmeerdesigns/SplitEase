@@ -110,7 +110,6 @@ export default function GroupsScreen() {
                   <Toggle
                     value={g.simplifyDebts}
                     onValueChange={(v) => updateGroup(g.id, { simplifyDebts: v })}
-                    style={{ transform: [{ scale: 0.8 }] }}
                     accessibilityLabel={`Simplify debts in ${g.name}`}
                   />
                 </Pressable>

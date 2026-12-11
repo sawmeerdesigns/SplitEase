@@ -14,7 +14,7 @@ import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Field, SectionTitle, notify, Input } from '@/shared/components/ui';
+import { Banner, Button, Field, Footer, SectionTitle, notify, Input } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -155,12 +155,12 @@ export default function ScanReceiptScreen() {
 
             <View className="mt-6 gap-3">
               {!!error && <Banner ok={false} text={error} />}
-              <Button title="Next: who had what" onPress={next} />
               {image && <Button variant="ghost" title="Retake photo" onPress={() => setStage('preview')} />}
             </View>
           </View>
         )}
       </ScrollView>
+      {stage === 'review' && <Footer><Button title="Next: who had what" onPress={next} /></Footer>}
     </KeyboardAvoidingView>
   );
 }

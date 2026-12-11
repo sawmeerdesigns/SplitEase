@@ -6,12 +6,11 @@ import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Empty, Field, Pill, SectionTitle, goBack, notify } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack, notify } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
-import type { Currency, PaymentMethod } from '@/core/types';
+import type { Currency } from '@/core/types';
 
 interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
-const METHODS: { m: PaymentMethod; icon: string }[] = [{ m: 'Cash', icon: 'cash' }, { m: 'Bank Transfer', icon: 'business' }, { m: 'Digital Wallet', icon: 'phone-portrait' }];
 
 export default function SettleUpScreen() {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string; from?: string; to?: string }>();
@@ -42,8 +41,6 @@ export default function SettleUpScreen() {
   const chosen = candidates.filter((c) => picked.includes(c.key));
   const sel = chosen.length === 1 ? chosen[0] : undefined;
   const [amountText, setAmountText] = useState(initial ? minorToInput(initial.amount) : '');
-  const [method, setMethod] = useState<PaymentMethod>('Cash');
-  const [note, setNote] = useState('');
   const busy = useRef(false); // a double tap must not record twice or land on the next screen
 
   const user = (id: string) => users.find((u) => u.id === id);
@@ -66,7 +63,7 @@ export default function SettleUpScreen() {
   const saveMany = () => {
     if (chosen.length < 2 || busy.current) return;
     busy.current = true;
-    for (const c of chosen) addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount: c.amount, currency: c.currency, method, note });
+    for (const c of chosen) addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount: c.amount, currency: c.currency, method: 'Cash', note: '' });
     const asked = chosen.filter((c) => initialStatus(me, c.to, isGuest(c.to)) === 'pending').length;
     if (asked) notify('Marked as paid', `${asked} of ${chosen.length} payments need the recipient to confirm. Balances update once they do.`);
     goBack(group ? `/group/${group.id}` : '/');
@@ -75,86 +72,72 @@ export default function SettleUpScreen() {
   const save = () => {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
-    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method, note });
+    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method: 'Cash', note: '' });
     if (willBe === 'pending') notify('Marked as paid', `${nm(sel.to)} will be asked to confirm. Balances update once they do.`);
     goBack(group ? `/group/${group.id}` : '/');
   };
   const cta = !sel ? '' : sel.to === me ? `Record ${formatMoney(amount, sel.currency)} received`
     : sel.from === me ? `I’ve paid ${formatMoney(amount, sel.currency)}` : `Mark ${formatMoney(amount, sel.currency)} as paid`;
 
+  const listItem = (c: Candidate) => {
+    const on = picked.includes(c.key);
+    return (
+      <Pressable key={c.key} onPress={() => choose(c)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+        className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
+        <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#7f7f7f'} /></View>
+        <Avatar user={user(c.from)} size={32} />
+        <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
+        <Avatar user={user(c.to)} size={32} />
+        <View className="ml-3 flex-1">
+          <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
+          <Text className="mt-0.5 text-xs text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
+          {pendingFor(c) > 0 && <Text className="mt-0.5 text-xs text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
+        </View>
+        <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
-      <ScrollView contentContainerClassName="p-4 pb-16" keyboardShouldPersistTaps="handled">
-        <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>
-        {candidates.map((c) => (
-          <Pressable
-            key={c.key}
-            onPress={() => choose(c)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: picked.includes(c.key) }}
-            className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${picked.includes(c.key) ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
-          >
-            <View className="mr-2"><Icon name={picked.includes(c.key) ? 'checkmark-circle' : 'ellipse'} filled={picked.includes(c.key)} size={24} color={picked.includes(c.key) ? '#447acb' : '#444444'} /></View>
-            <Avatar user={user(c.from)} size={32} />
-            <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
-            <Avatar user={user(c.to)} size={32} />
-            <View className="ml-3 flex-1">
-              <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
-              <Text className="mt-0.5 text-xs text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
-              {pendingFor(c) > 0 && <Text className="mt-0.5 text-xs text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
-            </View>
-            <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
-          </Pressable>
-        ))}
-
+      <ScrollView contentContainerClassName="p-4 pb-8" keyboardShouldPersistTaps="handled">
+        {/* The amount first: several payments are each settled in full; one payment can be partial */}
         {chosen.length > 1 && (
-          <>
-            <View className="my-6 items-center">
-              <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
-              <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{formatMoney(manyTotal, chosen[0].currency)}</Text>
-            </View>
-            <SectionTitle>Payment method</SectionTitle>
-            <View className="mb-4 flex-row flex-wrap">
-              {METHODS.map(({ m, icon }) => <Pill key={m} icon={icon} label={m} active={method === m} onPress={() => setMethod(m)} />)}
-            </View>
-            <Field label="Note or reference (optional)" value={note} onChangeText={setNote} placeholder="e.g. eSewa ref 88213" maxLength={500} />
-            <Text className="mb-4 text-xs text-muted">Payments to people on SplitEase count once they confirm; the rest count straight away.</Text>
-            <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
-          </>
+          <View className="mb-4 items-center rounded-2xl border border-line bg-surface py-5">
+            <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
+            <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{formatMoney(manyTotal, chosen[0].currency)}</Text>
+          </View>
         )}
-
         {sel && (
-          <>
-            <View className="my-6 items-center">
-              <View className="flex-row items-center">
-                <Avatar user={user(sel.from)} size={56} />
-                <View className="mx-4"><Icon name="arrow-forward" size={22} /></View>
-                <Avatar user={user(sel.to)} size={56} />
-              </View>
-              <Text className="mt-3 text-[15px] text-ink"><Text className="font-medium">{nm(sel.from)}</Text> paid <Text className="font-medium">{sel.to === me ? 'you' : nm(sel.to)}</Text></Text>
+          <View className="mb-4 rounded-2xl border border-line bg-surface p-4">
+            <View className="mb-3 flex-row items-center justify-center">
+              <Avatar user={user(sel.from)} size={40} />
+              <View className="mx-3"><Icon name="arrow-forward" size={20} /></View>
+              <Avatar user={user(sel.to)} size={40} />
             </View>
+            <Text className="mb-3 text-center text-[15px] text-ink"><Text className="font-medium">{nm(sel.from)}</Text> paid <Text className="font-medium">{sel.to === me ? 'you' : nm(sel.to)}</Text></Text>
             <Field label={`Amount (${sel.currency})`} accessibilityLabel={`Amount in ${sel.currency}`} value={amountText} onChangeText={setAmountText} keyboardType="decimal-pad" />
             {amount > sel.amount && <Banner ok={false} text={`${formatMoney(amount - sel.amount, sel.currency)} more than owed, so the balance flips the other way`} />}
             {amount > 0 && amount < sel.amount && <Banner ok text={`Partial payment, ${formatMoney(sel.amount - amount, sel.currency)} stays owed`} />}
             {sel.to !== me && (
-              <View className="mb-3">
-                <Button small variant="ghost" icon="qr-code" title={`View ${nm(sel.to)}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: sel.to } })} />
-              </View>
+              <Button small variant="ghost" icon="qr-code" title={`View ${nm(sel.to)}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: sel.to } })} />
             )}
-            <SectionTitle>Payment method</SectionTitle>
-            <View className="mb-4 flex-row flex-wrap">
-              {METHODS.map(({ m, icon }) => <Pill key={m} icon={icon} label={m} active={method === m} onPress={() => setMethod(m)} />)}
-            </View>
-            <Field label="Note or reference (optional)" value={note} onChangeText={setNote} placeholder="e.g. eSewa ref 88213" maxLength={500} />
-            <Text className="mb-4 text-xs text-muted">
-              {willBe === 'pending'
-                ? `${nm(sel.to)} confirms this before it counts towards balances.`
-                : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on SplitEase, so this counts straight away.`}
-            </Text>
-            <Button title={cta} onPress={save} disabled={amount <= 0} />
-          </>
+          </View>
         )}
+
+        <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>
+        {candidates.map(listItem)}
+        <Text className="mt-2 text-xs text-muted">
+          {sel ? (willBe === 'pending'
+            ? `${nm(sel.to)} confirms this before it counts towards balances.`
+            : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on SplitEase, so this counts straight away.`)
+            : 'Payments to people on SplitEase count once they confirm; the rest count straight away.'}
+        </Text>
       </ScrollView>
+      <Footer>
+        {chosen.length > 1 ? <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
+          : <Button title={cta || 'Choose a payment'} onPress={save} disabled={!sel || amount <= 0} />}
+      </Footer>
     </KeyboardAvoidingView>
   );
 }

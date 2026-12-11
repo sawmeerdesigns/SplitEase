@@ -5,7 +5,7 @@ import { useStore } from '@/store';
 import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
 import { Text } from '@/shared/components/Text';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
-import { Banner, Button, Field, Segmented, goBack } from '@/shared/components/ui';
+import { Banner, Button, Field, Footer, Segmented, goBack } from '@/shared/components/ui';
 
 export default function AddFriendScreen() {
   const { session, users, hiddenFriendIds, addFriend } = useStore();
@@ -46,6 +46,7 @@ export default function AddFriendScreen() {
   };
 
   return (
+    <View className="flex-1 bg-canvas">
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4" keyboardShouldPersistTaps="handled">
       <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />
       <View className="h-4" />
@@ -58,9 +59,10 @@ export default function AddFriendScreen() {
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="friend@example.com" autoCapitalize="none" keyboardType="email-address" />
           {session?.mode === 'cloud' && <Text className="mb-3 text-xs text-muted">They need a SplitEase account so expenses sync to them. No account? Add them as a guest.</Text>}
           {!!error && <Banner ok={false} text={error} />}
-          <View className="mt-2"><Button title="Add friend" pending={busy && 'Finding account…'} onPress={save} /></View>
         </View>
       )}
     </ScrollView>
+    {kind === 'account' && <Footer><Button title="Add friend" pending={busy && 'Finding account…'} onPress={save} /></Footer>}
+    </View>
   );
 }

@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Alert, Image, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Currency, User } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
@@ -100,7 +101,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: !!pending }}
-      className={`flex-row items-center justify-center rounded-full ${small ? 'h-9 px-3.5' : 'h-12 px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
+      className={`flex-row items-center justify-center rounded-full ${small ? 'h-11 px-4' : 'h-12 px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
     >
       {icon && !pending && <View className="mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
       <Text className={`${small ? 'text-sm' : 'text-[15px]'} font-semibold ${fg}`} numberOfLines={1}>{pending || title}</Text>
@@ -170,7 +171,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
 /** Icon-only button: 24px icon, 44px tap area. */
 export function IconButton({ icon, label, onPress, color = '#d4d4d4', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className="h-11 w-11 items-center justify-center rounded-full active:bg-surface">
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface">
       <Icon name={icon} size={24} color={color} filled={filled} />
     </Pressable>
   );
@@ -236,7 +237,15 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 }
 
 /** Brand switch. activeThumbColor is react-native-web only (its default "on" thumb is Material teal). */
+/** A switch with a 48px tap area around it (the bare switch is ~31px tall): tapping beside it flips it too. */
 export function Toggle(props: SwitchProps) {
+  return (
+    <Pressable onPress={() => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
+      <ToggleSwitch {...props} />
+    </Pressable>
+  );
+}
+function ToggleSwitch(props: SwitchProps) {
   return <Switch trackColor={{ true: '#447acb', false: '#373737' }} thumbColor="#d4d4d4" {...({ activeThumbColor: '#d4d4d4' } as object)} {...props} />;
 }
 
@@ -283,3 +292,9 @@ export const relDate = (iso: string) => {
   if (days < 7) return `${days} days ago`;
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 };
+
+/** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */
+export function Footer({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return <View className="border-t border-line bg-canvas px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>{children}</View>;
+}
