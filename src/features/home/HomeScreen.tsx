@@ -8,6 +8,7 @@ import { totalsByCurrency } from '@/core/insights/insightsCalculator';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
+import { Avatar } from '@/shared/components/ui';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
 import { StatCards } from '@/shared/components/DesktopViews';
 import { ActivityRow } from '@/features/activity';
@@ -20,12 +21,12 @@ const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' 
   { icon: 'scan', label: 'Scan receipt', href: '/expense/scan' },
 ];
 
-/** Home: balances per currency (never added across currencies), quick actions, the 3 latest activity entries. */
+/** Home: balances per currency (never added across currencies), quick actions, the 3 biggest balances, the 3 latest activity entries. */
 export default function HomeScreen() {
   const me = useMe();
   const loading = useFirstLoad();
   const desktop = useDesktop();
-  const { groups, expenses, settlements, activity, defaultCurrency } = useStore();
+  const { users, groups, expenses, settlements, activity, defaultCurrency } = useStore();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroll);
 
@@ -33,6 +34,12 @@ export default function HomeScreen() {
   const fb = friendBalances(data, groups, me, defaultCurrency);
   const totals = totalsByCurrency(fb);
   const active = groups.filter((g) => Object.values(groupBalances(data, g.id)).some((v) => v !== 0)).length;
+  // The 3 people with the biggest open balance, whichever way it goes
+  const top = users
+    .filter((u) => u.id !== me && fb[u.id]?.total)
+    .map((u) => ({ user: u, total: fb[u.id].total }))
+    .sort((a, b) => Math.abs(b.total) - Math.abs(a.total))
+    .slice(0, 3);
   const recent = [...activity].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
 
   if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your balances" />;
@@ -81,6 +88,29 @@ export default function HomeScreen() {
           </Pressable>
         ))}
       </View>
+
+      {top.length > 0 && (
+        <>
+          <View className="mb-2 mt-3 flex-row items-center justify-between">
+            <Text className="text-[13px] font-medium text-muted">Biggest balances</Text>
+            <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" accessibilityLabel="See all friends" hitSlop={8}>
+              <Text className="text-[13px] font-medium text-brand">See all</Text>
+            </Pressable>
+          </View>
+          <View className="mb-3 overflow-hidden rounded-2xl border border-line bg-surface">
+            {top.map((f, i) => (
+              <Pressable key={f.user.id} onPress={() => router.push(`/friend/${f.user.id}`)} accessibilityRole="button" accessibilityLabel={`${f.user.name}, ${f.total > 0 ? 'owes you' : 'you owe'} ${formatMoney(Math.abs(f.total), defaultCurrency)}`} className={`min-h-[60px] flex-row items-center px-4 py-2.5 active:bg-surface-2 ${i ? 'border-t border-line' : ''}`}>
+                <Avatar user={f.user} size={36} />
+                <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{f.user.name}</Text>
+                <View className="ml-2 items-end">
+                  <Text className={`text-xs font-medium ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{f.total > 0 ? 'owes you' : 'you owe'}</Text>
+                  <Text className={`text-[17px] font-semibold tracking-tight ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(f.total), defaultCurrency)}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
 
       <View className="mb-2 mt-3 flex-row items-center justify-between">
         <Text className="text-[13px] font-medium text-muted">Recent activity</Text>
