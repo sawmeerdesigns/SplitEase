@@ -84,24 +84,19 @@ const BARE_BEFORE = new RegExp(String.raw`(?:\b(?:${MONTH_RE})[a-z]*|\b(?:had|at
 interface Amount { value: number; currency: Currency | null; index: number; end: number }
 function findAmounts(text: string, fallback: Currency): Amount[] {
   const out: Amount[] = [];
-  for (const m of text.matchAll(AMOUNT_RE)) {
-    const value = m[2] ? toMinor(m[2], m[3]) : toMinor(m[4], m[5]);
-    if (value > 0) out.push({ value, currency: currencyOf(m[1] ?? m[6], fallback), index: m.index!, end: m.index! + m[0].length });
-  }
+  const add = (m: RegExpMatchArray, value: number, currency: Currency | null) => {
+    if (value > 0) out.push({ value, currency, index: m.index!, end: m.index! + m[0].length });
+  };
+  for (const m of text.matchAll(AMOUNT_RE)) add(m, m[2] ? toMinor(m[2], m[3]) : toMinor(m[4], m[5]), currencyOf(m[1] ?? m[6], fallback));
   if (!out.length) {
     // bare number after a money verb: "paid 800 for coffee", "total was 1200"
     const m = text.match(new RegExp(String.raw`\b(?:paid|pay|spent|cost|costs|total(?: bill)?(?: was| is| of)?|bill(?: was| is| of)?|came to|for)\s+(${NUM})\s*${MULT}?\b(?!\s*(?:${Object.keys(NUMBER_WORDS).join('|')}|people|friends|slices?|pieces?|of us|days?))`, 'i'));
-    if (m) {
-      const value = toMinor(m[1], m[2]);
-      if (value > 0) out.push({ value, currency: null, index: m.index!, end: m.index! + m[0].length });
-    }
+    if (m) add(m, toMinor(m[1], m[2]), null);
   }
   if (!out.length) {
     // spoken: "momo 500 with Ram" has no currency and no money verb. Any number that isn't a count, a date or a percentage.
     for (const m of text.matchAll(BARE_RE)) {
-      if (BARE_BEFORE.test(text.slice(Math.max(0, m.index! - 12), m.index))) continue;
-      const value = toMinor(m[1], m[2]);
-      if (value > 0) out.push({ value, currency: null, index: m.index!, end: m.index! + m[0].length });
+      if (!BARE_BEFORE.test(text.slice(Math.max(0, m.index! - 12), m.index))) add(m, toMinor(m[1], m[2]), null);
     }
   }
   return out;
@@ -200,7 +195,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const pct = pctM && +pctM[1] + +pctM[2] === 100 ? [+pctM[1], +pctM[2]] : null;
 
   // ----- amount: the one next to "total/bill/came to", else the largest mentioned -----
-  const amounts = findAmounts(pctM && pct ? text.replace(pctM[0], ' '.repeat(pctM[0].length)) : text, fallback);
+  const amounts = findAmounts(pct ? text.replace(pctM![0], ' '.repeat(pctM![0].length)) : text, fallback);
   const totalIdx = lower.search(/\b(total|bill|came to|altogether|in all|overall)\b/);
   const chosen = (totalIdx >= 0 ? amounts.find((a) => a.index >= totalIdx) : undefined) ?? [...amounts].sort((a, b) => b.value - a.value)[0];
   let amount = chosen?.value ?? null;

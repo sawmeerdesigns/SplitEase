@@ -6,7 +6,7 @@ import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
@@ -61,10 +61,13 @@ export default function SettleUpScreen() {
   const pendingFor = (c: Candidate) =>
     settlements.filter((x) => statusOf(x) === 'pending' && x.fromId === c.from && x.toId === c.to && x.groupId === c.groupId && x.currency === c.currency).reduce((a, x) => a + x.amount, 0);
   const willBe = sel ? initialStatus(me, sel.to, isGuest(sel.to)) : 'pending';
+  // Method and note are no longer asked for: every payment is recorded as Cash with no note.
+  const settle = (c: Candidate, amount = c.amount) =>
+    addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount, currency: c.currency, method: 'Cash', note: '' });
   const saveMany = () => {
     if (chosen.length < 2 || busy.current) return;
     busy.current = true;
-    for (const c of chosen) addSettlement({ groupId: c.groupId, fromId: c.from, toId: c.to, amount: c.amount, currency: c.currency, method: 'Cash', note: '' });
+    chosen.forEach((c) => settle(c));
     const asked = chosen.filter((c) => initialStatus(me, c.to, isGuest(c.to)) === 'pending').length;
     toast(`${chosen.length} payments recorded`, 'success', asked ? `${asked} need the recipient to confirm before balances update` : '');
     goBack(group ? `/group/${group.id}` : '/');
@@ -73,8 +76,9 @@ export default function SettleUpScreen() {
   const save = () => {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
-    addSettlement({ groupId: sel.groupId, fromId: sel.from, toId: sel.to, amount, currency: sel.currency, method: 'Cash', note: '' });
-    toast(willBe === 'pending' ? 'Marked as paid' : 'Payment recorded', 'success', willBe === 'pending' ? `${nm(sel.to)} will be asked to confirm` : '');
+    settle(sel, amount);
+    const asking = willBe === 'pending';
+    toast(asking ? 'Marked as paid' : 'Payment recorded', 'success', asking ? `${nm(sel.to)} will be asked to confirm` : '');
     goBack(group ? `/group/${group.id}` : '/');
   };
   const cta = !sel ? '' : sel.to === me ? `Record ${formatMoney(amount, sel.currency)} received`
@@ -111,7 +115,7 @@ export default function SettleUpScreen() {
           </View>
         )}
         {sel && (
-          <View className="mb-4 rounded-2xl border border-line bg-surface p-4">
+          <Card className="mb-4">
             <View className="mb-3 flex-row items-center justify-center">
               <Avatar user={user(sel.from)} size={40} />
               <View className="mx-3"><Icon name="arrow-forward" size={20} /></View>
@@ -124,7 +128,7 @@ export default function SettleUpScreen() {
             {sel.to !== me && (
               <Button small variant="ghost" icon="qr-code" title={`View ${nm(sel.to)}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: sel.to } })} />
             )}
-          </View>
+          </Card>
         )}
 
         <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>

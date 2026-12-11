@@ -213,7 +213,7 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
 /** Who's in the group; add people; the creator removes members once their balance here is zero. */
 function Members({ group: g, balances }: { group: Group; balances: Record<string, number> }) {
   const me = useMe();
-  const { users, expenses, session, hiddenFriendIds, addMembers, removeMember, updateGroup } = useStore();
+  const { users, expenses, session, hiddenFriendIds, addMembers, removeMember } = useStore();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const canRemove = (g.createdBy ?? me) === me; // older local groups have no creator recorded: the server still checks
@@ -233,7 +233,6 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
       removeMember(g.id, id);
       toast(`${u?.name ?? 'Member'} removed`);
     } catch (e: any) {
-      toast('Couldn’t remove them', 'error');
       setError(e?.message ?? 'Could not remove them');
     } finally {
       setBusy('');
@@ -241,7 +240,7 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
   };
 
   const removePhoto = async () => {
-    if (await confirm('Remove the group photo?', 'The group shows its icon instead, for everyone.')) { updateGroup(g.id, { photo: null }); toast('Group photo removed'); }
+    if (await confirm('Remove the group photo?', 'The group shows its icon instead, for everyone.')) { useStore.getState().updateGroup(g.id, { photo: null }); toast('Group photo removed'); }
   };
 
   return (

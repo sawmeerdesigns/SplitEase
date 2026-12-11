@@ -43,7 +43,7 @@ export function FriendPicker({ selected, onToggle }: { selected: string[]; onTog
           className="mr-2 h-9 flex-row items-center rounded-full border border-brand bg-brand-soft pl-1 pr-2.5">
           <Avatar user={u} size={26} />
           <Text className="ml-1.5 text-sm font-medium text-ink">{labelFor(u, users, me)}</Text>
-          <View className="ml-1"><Icon name="close" size={14} color="#9b9b9b" /></View>
+          <View className="ml-1"><Icon name="close" size={14} /></View>
         </Pressable>
       ))}
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" className="h-11 flex-row items-center rounded-xl bg-surface px-3.5 active:bg-surface-2">
@@ -61,8 +61,7 @@ export function FriendPicker({ selected, onToggle }: { selected: string[]; onTog
 export function GroupPicker({ selected, onPick }: { selected: string | null; onPick: (id: string | null) => void }) {
   const recent = useRecentGroups();
   const [open, setOpen] = useState(false);
-  const chosen = recent.find((g) => g.id === selected);
-  const shown = [...(chosen ? [chosen] : []), ...recent.filter((g) => g.id !== selected)].slice(0, 2);
+  const shown = [...recent.filter((g) => g.id === selected), ...recent.filter((g) => g.id !== selected)].slice(0, 2);
   const toggle = (id: string) => onPick(selected === id ? null : id);
   return (
     <View className="flex-row gap-2">

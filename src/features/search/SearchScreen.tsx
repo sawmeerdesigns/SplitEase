@@ -41,13 +41,13 @@ export default function SearchScreen() {
             onChangeText={setQ}
             autoFocus
             placeholder="Search"
-            placeholderTextColor="#9b9b9b"
+
             returnKeyType="search"
             accessibilityLabel="Search groups, friends and expenses"
             className="ml-2 h-full flex-1 text-[16px] text-ink"
           />
           {!!q && (
-            <IconButton icon="close-circle" filled color="#666666" label="Clear search" onPress={() => setQ('')} />
+            <IconButton icon="close-circle" filled color="#9b9b9b" label="Clear search" onPress={() => setQ('')} />
           )}
         </View>
       </AppBar>

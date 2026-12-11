@@ -1,16 +1,15 @@
 import type { Expense } from '@/core/types';
 import { db, check } from './db';
 
+/** The picked file's bytes, or null when the local file is gone (purged cache, reloaded blob: URL). */
+const localBlob = (uri: string): Promise<Blob | null> => fetch(uri).then((r) => r.blob()).catch(() => null);
+
 export async function uploadReceipt(me: string, e: Expense): Promise<string | null> {
   const uri = e.receiptUri;
   if (!uri || uri.startsWith('storage:')) return uri;
   const path = `${me}/${e.id}.jpg`;
-  let blob: Blob;
-  try {
-    blob = await (await fetch(uri)).blob();
-  } catch {
-    return null; // local file is gone (reloaded blob: URL, purged cache): save the expense without it
-  }
+  const blob = await localBlob(uri);
+  if (!blob) return null; // save the expense without it
   check(await db().storage.from('receipts').upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
   return `storage:${path}`;
 }
@@ -48,12 +47,8 @@ export async function pushGroupPhoto(groupId: string, photo: string | null | und
     return;
   }
   if (!photo || /^https?:/i.test(photo)) return;
-  let blob: Blob;
-  try {
-    blob = await (await fetch(photo)).blob();
-  } catch {
-    return; // local file is gone (purged cache, reloaded blob: URL): keep whatever the server has
-  }
+  const blob = await localBlob(photo);
+  if (!blob) return; // keep whatever the server has
   check(await db().storage.from('group-photos').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
   check(await db().from('groups').update({ photo_path: path }).eq('id', groupId));
 }

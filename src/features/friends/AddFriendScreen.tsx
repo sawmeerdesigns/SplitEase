@@ -36,7 +36,6 @@ export default function AddFriendScreen() {
         if (!p) return setError('No SplitEase account uses that email yet. Add them as a guest instead, and link them once they sign up');
         addFriend(p);
       } catch (e: any) {
-        toast('Couldn’t add friend', 'error');
         return setError(e?.message ?? 'Lookup failed');
       } finally {
         setBusy(false);

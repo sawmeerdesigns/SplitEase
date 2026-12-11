@@ -213,7 +213,15 @@ async function pull() {
       'expense_receipts', 'receipt_items', 'receipt_item_assignments'].map(fetchAll),
   );
   const pid = (r: any) => r.user_id ?? r.guest_id; // participant: account or guest
-  const groupPhotos = await signUrls('group-photos', groups.map((g) => g.photo_path).filter(Boolean));
+  // Everyone this data mentions: their names and pictures come in the same round trip as the group photo links.
+  const ids = new Set<string>([...members, ...payers, ...splits, ...activity, ...payProfiles].map((r) => r.user_id).filter(Boolean));
+  settlements.forEach((x) => [x.from_id, x.to_id].forEach((id) => id && ids.add(id)));
+  const me = useStore.getState().session!.userId;
+  ids.add(me); // my own name, picture and settings
+  const [groupPhotos, rows] = await Promise.all([
+    signUrls('group-photos', groups.map((g) => g.photo_path).filter(Boolean)),
+    db().from('profiles').select('id,email,name,color,avatar_path,default_currency,notification_prefs').in('id', [...ids]).then((r) => check(r) as any[]),
+  ]);
 
   const byExpense = <T,>(rows: any[], map: (r: any) => T) => {
     const m: Record<string, T[]> = {};
@@ -258,11 +266,6 @@ async function pull() {
     })),
   };
 
-  const ids = new Set<string>([...members, ...payers, ...splits, ...activity, ...payProfiles].map((r) => r.user_id).filter(Boolean));
-  settlements.forEach((x) => [x.from_id, x.to_id].forEach((id) => id && ids.add(id)));
-  const me = useStore.getState().session!.userId;
-  ids.add(me); // my own name, picture and settings
-  const rows = check(await db().from('profiles').select('id,email,name,color,avatar_path,default_currency,notification_prefs').in('id', [...ids])) as any[];
   const avatarUrls = await signUrls('avatars', rows.map((r) => r.avatar_path).filter(Boolean));
   const profiles = rows.map((r): User => ({ id: r.id, email: r.email, name: r.name, color: r.color, avatar: avatarUrls[r.avatar_path] }));
   const mine = rows.find((r) => r.id === me);

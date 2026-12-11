@@ -36,16 +36,14 @@ export default function AssistantScreen() {
   const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {}, friendId: params.friendId });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
   // Words the on-device recognizer should expect: your people's and groups' names first, then everyday words
-  const voiceHints = useMemo(() => [
-    ...users.filter((u) => u.id !== me).flatMap((u) => [u.name, u.name.trim().split(/\s+/)[0]]),
-    ...groups.map((g) => g.name),
-    ...VOICE_WORDS,
-  ], [users, groups, me]);
+  const otherNames = useMemo(() => users.filter((u) => u.id !== me).map((u) => u.name), [users, me]);
+  const groupNames = useMemo(() => groups.map((g) => g.name), [groups]);
+  const voiceHints = useMemo(() => [...otherNames.flatMap((n) => [n, n.trim().split(/\s+/)[0]]), ...groupNames, ...VOICE_WORDS], [otherNames, groupNames]);
 
   const read = async (t = text) => {
     if (!t.trim()) return;
     setBusy(true);
-    const r = await parseDescription(t, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name), knownGroups: groups.map((g) => g.name) });
+    const r = await parseDescription(t, { defaultCurrency, knownNames: otherNames, knownGroups: groupNames });
     setBusy(false);
     const hinted = resolveGroupHint(r.parsed.groupHint, groups);
     setChoices({ groupId: params.groupId ?? (!params.friendId && hinted.length === 1 ? hinted[0].id : null), picks: {}, friendId: params.friendId });
@@ -75,7 +73,6 @@ export default function AssistantScreen() {
       }); // validates before its first write and throws on a bad draft, so a failed tap can be retried
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save this expense.');
-      toast('Couldn’t add the expense', 'error');
       return;
     }
     setSaveError(null);

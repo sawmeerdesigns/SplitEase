@@ -3,6 +3,7 @@ import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, Switch, Switch
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { Currency, User } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
@@ -27,7 +28,7 @@ export function Avatar({ user, size = 36 }: { user?: User; size?: number }) {
   }
   return (
     <View
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: user?.color ?? '#444444' }}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: user?.color ?? '#373737' }}
       className="items-center justify-center border-2 border-canvas"
       accessibilityLabel={user?.name}
     >
@@ -144,7 +145,7 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
-      placeholderTextColor="#9b9b9b"
+
       onFocus={(e) => { setFocused(true); onFocus?.(e); }}
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
@@ -236,18 +237,17 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   );
 }
 
-/** Brand switch. activeThumbColor is react-native-web only (its default "on" thumb is Material teal). */
-/** A switch with a 48px tap area around it (the bare switch is ~31px tall): tapping beside it flips it too. */
+/**
+ * Brand switch with a 48px tap area (the bare switch is ~31px tall): tapping beside it flips it too.
+ * activeThumbColor is react-native-web only (its default "on" thumb is Material teal).
+ */
 export function Toggle(props: SwitchProps) {
   return (
     // Web: the switch is a checkbox whose click also reaches this Pressable, so only native gets the wider tap area
     <Pressable onPress={Platform.OS === 'web' ? undefined : () => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
-      <ToggleSwitch {...props} />
+      <Switch trackColor={{ true: '#447acb', false: '#373737' }} thumbColor="#d4d4d4" {...({ activeThumbColor: '#d4d4d4' } as object)} {...props} />
     </Pressable>
   );
-}
-function ToggleSwitch(props: SwitchProps) {
-  return <Switch trackColor={{ true: '#447acb', false: '#373737' }} thumbColor="#d4d4d4" {...({ activeThumbColor: '#d4d4d4' } as object)} {...props} />;
 }
 
 /** Fixed-width date column so every row's icon and text start on the same line. */
@@ -302,12 +302,12 @@ export function Footer({ children }: { children: ReactNode }) {
 
 /**
  * A screen under the app bar whose fields raise the keyboard: content (and a pinned Footer) moves up above it.
- * The offset is the app bar's height (h-14 + status bar); without it the bottom ~100px stays under the keyboard.
+ * Offset by the measured header height; without it the bottom ~100px stays under the keyboard.
  */
 export function KeyboardScreen({ children }: { children: ReactNode }) {
-  const insets = useSafeAreaInsets();
+  const header = useHeaderHeight();
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={56 + insets.top} className="flex-1 bg-canvas">
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={header} className="flex-1 bg-canvas">
       {children}
     </KeyboardAvoidingView>
   );

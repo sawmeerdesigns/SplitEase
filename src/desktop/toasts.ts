@@ -17,7 +17,7 @@ export const remove = (id: number) => {
   emit();
 };
 
-// ponytail: notify() has no severity argument, so errors are told apart by their wording; add one to notify() if this misfires.
+// ponytail: ui.tsx notify() has no severity argument, so its errors are told apart by wording; toast() callers pass `error` explicitly.
 const ERROR = /couldn|failed|needed|undone|not attached|signed out/i;
 const LIMIT = 3;
 

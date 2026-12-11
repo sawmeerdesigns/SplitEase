@@ -6,6 +6,9 @@ import { errorMessage, nativeSupport } from './support';
  * requiresOnDeviceRecognition). If on-device recognition isn't available, this refuses with a reason; it never
  * falls back to Apple's or Google's servers. See docs/VOICE.md.
  */
+/** Listening stops this long after the last new words (Android's recognizer and the app's own timer). */
+export const SILENCE_MS = 2000;
+
 export type VoiceHandlers = {
   /** Recognition really started (the mic is live). */
   onStart: () => void;
@@ -84,7 +87,7 @@ export async function startListening(locale: string, h: VoiceHandlers, hints: st
     // Apple suggests at most 100 phrases
     contextualStrings: [...new Set(hints.map((s) => s.trim()).filter(Boolean))].slice(0, 100),
     // End after ~2 s of silence (the recognizer may ignore it; VoiceInput also stops after 2 s without new words)
-    androidIntentOptions: { EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 2000 },
+    androidIntentOptions: { EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: SILENCE_MS },
   });
   return {
     ok: true,

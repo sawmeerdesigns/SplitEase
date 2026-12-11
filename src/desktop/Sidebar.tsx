@@ -34,8 +34,15 @@ export const go = (href: string) => {
 
 const ROW = `flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors ${FOCUS}`;
 
-function NavItem({ icon, label, href, selected, badge, onPress, popover }: {
-  icon: string; label: string; href?: string; selected?: boolean; badge?: ReactNode; onPress?: () => void; popover?: boolean;
+/** A real link (middle-click, copy address) whose plain left click navigates in-app. */
+export const inApp = (nav: () => void) => (e: MouseEvent) => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  nav();
+};
+
+function NavItem({ icon, label, href, selected, badge, onPress }: {
+  icon: string; label: string; href?: string; selected?: boolean; badge?: ReactNode; onPress?: () => void;
 }) {
   const body = (
     <>
@@ -47,15 +54,8 @@ function NavItem({ icon, label, href, selected, badge, onPress, popover }: {
     </>
   );
   const cls = `${ROW} ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'}`;
-  if (popover) return <NotificationPopover className={cls} selected={!!selected}>{body}</NotificationPopover>;
   if (!href) return <button type="button" onClick={onPress} className={`${cls} cursor-pointer`}>{body}</button>;
-  // A real link (middle-click, copy address); a plain click navigates in-app.
-  const onClick = (e: MouseEvent) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    go(href);
-  };
-  return <a href={href} onClick={onClick} aria-current={selected ? 'page' : undefined} className={cls}>{body}</a>;
+  return <a href={href} onClick={inApp(() => go(href))} aria-current={selected ? 'page' : undefined} className={cls}>{body}</a>;
 }
 
 const NAV: { key: string; label: string; icon: string; href: string; match: (p: string) => boolean }[] = [
@@ -75,14 +75,14 @@ export function TopBar() {
   const onAccount = path === '/account';
   return (
     <header className="flex h-14 shrink-0 items-center justify-end gap-2 px-1">
-      <NotificationPopover selected={path === '/notifications'} placement="bottom end"
+      <NotificationPopover selected={path === '/notifications'}
         className={`relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
         <Icon name="notifications" size={24} color="#d4d4d4" />
         <span className="sr-only">{unread ? `Notifications, ${unread} unread` : 'Notifications'}</span>
         {unread > 0 && <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-ink">{unread > 99 ? '99+' : unread}</span>}
       </NotificationPopover>
       <a href="/account" aria-current={onAccount ? 'page' : undefined}
-        onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go('/account'); } }}
+        onClick={inApp(() => go('/account'))}
         className={`flex h-11 items-center gap-2 rounded-full pl-1 pr-3 ${onAccount ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
         <Avatar user={me} size={32} />
         <span className="max-w-[180px] truncate text-sm font-medium text-ink">{me?.name ?? 'Account'}</span>
@@ -96,10 +96,10 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
       <a href="/" aria-label="SplitEase, go to Home" className="block cursor-pointer rounded-lg px-2 pt-1 text-xl font-semibold tracking-tight text-ink hover:opacity-80"
-        onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go('/'); } }}>SplitEase</a>
+        onClick={inApp(() => go('/'))}>SplitEase</a>
       <a
         href="/expense/add"
-        onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push('/expense/add'); } }}
+        onClick={inApp(() => router.push('/expense/add'))}
         className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-canvas hover:opacity-90 ${FOCUS}`}
       >
         <Icon name="add" filled size={18} color="#191919" />

@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { startListening, type VoiceSession } from '@/infrastructure/voice';
+import { SILENCE_MS, startListening, type VoiceSession } from '@/infrastructure/voice';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 
 // ponytail: English only; pass the user's locale here once Nepali (ne-NP) is verified on devices.
 const LOCALE = 'en-US';
 // A pause this long after the last new word ends listening, so no second tap is needed.
-const SILENCE_MS = 2000;
 
 type State = 'idle' | 'preparing' | 'listening' | 'done' | 'error';
 

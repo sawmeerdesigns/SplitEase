@@ -11,10 +11,10 @@ import { ICON } from '@/features/notifications';
 import { FOCUS, go } from './Sidebar';
 
 /**
- * The sidebar's Notifications row opens this panel in place: unread count, mark all read, the newest
+ * The top bar's bell opens this panel in place: unread count, mark all read, the newest
  * notifications (a click marks one read and opens what it is about), and a link to the full /notifications page.
  */
-export function NotificationPopover({ className, selected, children, placement = 'right top' }: { className: string; selected: boolean; children: ReactNode; placement?: 'right top' | 'bottom end' }) {
+export function NotificationPopover({ className, selected, children }: { className: string; selected: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   // Built here, not at module level: Sidebar and this file import each other.
   const SMALL = `h-8 cursor-pointer rounded-full px-3 text-xs font-semibold disabled:cursor-default disabled:opacity-40 ${FOCUS}`;
@@ -32,7 +32,7 @@ export function NotificationPopover({ className, selected, children, placement =
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       <Button aria-current={selected ? 'page' : undefined} className={`${className} cursor-pointer`}>{children}</Button>
-      <Popover placement={placement} offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0">
+      <Popover placement="bottom end" offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0">
         <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-2xl border border-line bg-surface outline-none">
           <div className="flex items-start justify-between gap-4 p-4 pb-2">
             <div className="flex min-w-0 flex-col gap-0.5">
