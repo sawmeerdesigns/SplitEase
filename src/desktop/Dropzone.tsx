@@ -81,7 +81,7 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
           <img src={image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-surface-2 object-cover" />
         ) : (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
-            <Icon name="cloud-upload" size={22} color={over ? '#0099ff' : '#999999'} />
+            <Icon name="cloud-upload" size={22} color={over ? '#447acb' : '#9b9b9b'} />
           </span>
         )}
         <span className={`flex min-w-0 flex-col ${tall ? 'items-center text-center' : ''}`}>

@@ -8,9 +8,9 @@ import { Avatar, Button, confirm, notify } from './ui';
 import type { Settlement, SettlementStatus } from '@/core/types';
 
 const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; bg: string; fg: string }> = {
-  pending: { label: 'Pending', icon: 'time', color: '#0099ff', bg: 'bg-brand/10', fg: 'text-brand' },
-  confirmed: { label: 'Confirmed', icon: 'checkmark-circle', color: '#22c55e', bg: 'bg-owed/10', fg: 'text-owed' },
-  rejected: { label: 'Rejected', icon: 'close-circle', color: '#ff5577', bg: 'bg-owe/10', fg: 'text-owe' },
+  pending: { label: 'Pending', icon: 'time', color: '#447acb', bg: 'bg-brand/10', fg: 'text-brand' },
+  confirmed: { label: 'Confirmed', icon: 'checkmark-circle', color: '#4f9768', bg: 'bg-owed/10', fg: 'text-owed' },
+  rejected: { label: 'Rejected', icon: 'close-circle', color: '#be524b', bg: 'bg-owe/10', fg: 'text-owe' },
 };
 
 export function StatusChip({ status }: { status: SettlementStatus }) {

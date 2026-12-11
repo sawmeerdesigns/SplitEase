@@ -48,7 +48,7 @@ function NavItem({ icon, label, href, selected, badge, onPress, popover }: {
   const body = (
     <>
       <span className="flex min-w-0 items-center gap-2">
-        <Icon name={icon} filled={selected} size={20} color={selected ? '#ffffff' : '#999999'} />
+        <Icon name={icon} filled={selected} size={20} color={selected ? '#d4d4d4' : '#9b9b9b'} />
         <span className={`whitespace-nowrap text-sm font-medium ${selected ? 'text-ink' : 'text-muted'}`}>{label}</span>
       </span>
       {badge}
@@ -88,7 +88,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push('/expense/add'); } }}
         className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-canvas hover:opacity-90 ${FOCUS}`}
       >
-        <Icon name="add" filled size={18} color="#090909" />
+        <Icon name="add" filled size={18} color="#191919" />
         Add expense
       </a>
       <NavItem icon="search" label="Search" onPress={onSearch} badge={<Kbd label={isMac ? 'Command K' : 'Control K'}>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>} />

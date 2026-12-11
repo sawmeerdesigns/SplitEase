@@ -91,7 +91,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
 }) {
   const bg = { primary: 'bg-ink', secondary: 'bg-surface-2', danger: 'bg-owe/10', ghost: 'bg-transparent' }[variant];
   const fg = { primary: 'text-canvas', secondary: 'text-ink', danger: 'text-owe', ghost: 'text-brand' }[variant];
-  const color = { primary: '#090909', secondary: '#ffffff', danger: '#ff5577', ghost: '#0099ff' }[variant];
+  const color = { primary: '#191919', secondary: '#d4d4d4', danger: '#be524b', ghost: '#447acb' }[variant];
   const off = disabled || !!pending;
   return (
     <Pressable
@@ -115,9 +115,10 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-line bg-surface-2' : 'border-transparent bg-canvas'}`}
+      // Selected = blue tint + blue border + check; not selected = plain grey surface. Never colour alone.
+      className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}
     >
-      {icon && <View className="mr-1.5"><Icon name={icon} size={16} color={active ? '#ffffff' : '#999999'} /></View>}
+      {(active || icon) && <View className="mr-1.5"><Icon name={active ? 'checkmark' : icon!} size={16} color={active ? '#447acb' : '#9b9b9b'} /></View>}
       <Text className={`text-sm font-medium ${active ? 'text-ink' : 'text-muted'}`}>{label}</Text>
     </Pressable>
   );
@@ -127,7 +128,7 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
 export function Banner({ ok, text }: { ok: boolean; text: string }) {
   return (
     <View className={`my-2 flex-row items-center rounded-xl px-3 py-2.5 ${ok ? 'bg-owed/10' : 'bg-owe/10'}`}>
-      <Icon name={ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={ok ? '#22c55e' : '#ff5577'} />
+      <Icon name={ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={ok ? '#4f9768' : '#be524b'} />
       <Text className={`ml-2 flex-1 text-sm ${ok ? 'text-owed' : 'text-owe'}`}>{text}</Text>
     </View>
   );
@@ -142,7 +143,7 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
-      placeholderTextColor="#999999"
+      placeholderTextColor="#9b9b9b"
       onFocus={(e) => { setFocused(true); onFocus?.(e); }}
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
@@ -167,7 +168,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
 }
 
 /** Icon-only button: 24px icon, 44px tap area. */
-export function IconButton({ icon, label, onPress, color = '#ffffff', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
+export function IconButton({ icon, label, onPress, color = '#d4d4d4', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} className="h-11 w-11 items-center justify-center rounded-full active:bg-surface">
       <Icon name={icon} size={24} color={color} filled={filled} />
@@ -236,7 +237,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 
 /** Brand switch. activeThumbColor is react-native-web only (its default "on" thumb is Material teal). */
 export function Toggle(props: SwitchProps) {
-  return <Switch trackColor={{ true: '#0099ff', false: '#262626' }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} {...props} />;
+  return <Switch trackColor={{ true: '#447acb', false: '#373737' }} thumbColor="#d4d4d4" {...({ activeThumbColor: '#d4d4d4' } as object)} {...props} />;
 }
 
 /** Fixed-width date column so every row's icon and text start on the same line. */

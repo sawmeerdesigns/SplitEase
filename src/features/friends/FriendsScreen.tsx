@@ -66,12 +66,12 @@ export default function FriendsScreen() {
               {overall === 0 ? 'All settled up' : formatMoney(Math.abs(overall), defaultCurrency)}
             </Text>
             <Pressable onPress={() => router.push('/friend/new')} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-full bg-surface active:bg-surface-2">
-              <Icon name="person-add" color="#ffffff" />
+              <Icon name="person-add" color="#d4d4d4" />
               <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
             </Pressable>
             <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
               <Icon name="search" size={16} />
-              <Input value={q} onChangeText={setQ} placeholder="Search your friends" placeholderTextColor="#999999" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
+              <Input value={q} onChangeText={setQ} placeholder="Search your friends" placeholderTextColor="#9b9b9b" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
             </View>
           </>
         ) : undefined

@@ -53,7 +53,7 @@ export default function GroupsScreen() {
           <View className="mb-2 flex-row items-center justify-between">
             <Text className="text-[13px] font-medium text-muted">Groups · {groups.length}</Text>
             <Pressable onPress={() => router.push('/group/new')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
-              <Icon name="add" size={16} color="#0099ff" />
+              <Icon name="add" size={16} color="#447acb" />
               <Text className="ml-0.5 text-[13px] font-medium text-brand">New group</Text>
             </Pressable>
           </View>

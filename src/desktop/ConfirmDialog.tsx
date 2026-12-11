@@ -27,7 +27,7 @@ export function ConfirmDialog({ request, onDone }: { request: ConfirmRequest | n
       <Modal className="w-full max-w-[400px] outline-none">
         <Dialog role="alertdialog" aria-describedby={shown?.message ? 'confirm-message' : undefined} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 outline-none">
           <span className={`mb-1 flex h-10 w-10 items-center justify-center rounded-full ${danger ? 'bg-owe/10' : 'bg-brand/10'}`}>
-            <Icon name={danger ? 'alert-circle' : 'help-circle'} size={20} color={danger ? '#ff5577' : '#0099ff'} />
+            <Icon name={danger ? 'alert-circle' : 'help-circle'} size={20} color={danger ? '#be524b' : '#447acb'} />
           </span>
           <Heading slot="title" className="text-base font-semibold text-ink">{shown?.title}</Heading>
           {!!shown?.message && <p id="confirm-message" className="whitespace-pre-line text-sm text-muted">{shown.message}</p>}

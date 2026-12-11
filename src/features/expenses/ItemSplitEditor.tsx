@@ -26,7 +26,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
     Object.fromEntries(state.rows.filter((r) => Object.values(r.weights).some((w) => w > 1)).map((r) => [r.id, true])));
   const setRow = (id: string, patch: Partial<ItemRow>) => onChange({ ...state, rows: state.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   const money = (label: string, value: string, set: (t: string) => void, signed = false) => (
-    <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#777777"
+    <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#7f7f7f"
       accessibilityLabel={label} className={`${input} w-24 text-right`} />
   );
 
@@ -35,13 +35,13 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
       {state.rows.map((r, idx) => (
         <View key={r.id} className="rounded-xl border border-line bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#777777" maxLength={120}
+            <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#7f7f7f" maxLength={120}
               accessibilityLabel={`Item ${idx + 1} name`} className={`${input} flex-1`} />
             <Input value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
               className={`${input} w-12 text-center`} />
             <Text className="text-muted">{symbolOf(currency)}</Text>
             {money(`Item ${idx + 1} price (line total)`, r.priceText, (t) => setRow(r.id, { priceText: t }))}
-            <IconButton icon="close-circle" color="#999999" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
+            <IconButton icon="close-circle" color="#9b9b9b" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
           </View>
           {people && name && (
             <View className="mt-2">
@@ -51,9 +51,9 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
                   return custom[r.id] ? (
                     <View key={p} className="mr-3 flex-row items-center">
                       <Text className="mr-1 text-sm text-ink">{name(p)}</Text>
-                      <IconButton icon="remove-circle" color="#999999" label={`Fewer portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.max(0, w - 1) } })} />
+                      <IconButton icon="remove-circle" color="#9b9b9b" label={`Fewer portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.max(0, w - 1) } })} />
                       <Text className="mx-1 w-5 text-center text-ink">{w}</Text>
-                      <IconButton icon="add-circle" color="#999999" label={`More portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.min(1000, w + 1) } })} />
+                      <IconButton icon="add-circle" color="#9b9b9b" label={`More portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.min(1000, w + 1) } })} />
                     </View>
                   ) : (
                     <Pill key={p} label={name(p)} active={w > 0} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: w > 0 ? 0 : 1 } })} />

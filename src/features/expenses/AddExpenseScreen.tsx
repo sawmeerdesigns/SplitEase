@@ -246,7 +246,7 @@ export default function AddExpenseScreen() {
         )}
         {!editing || !groupId ? (
           <>
-            <Text className="mb-1 mt-3 text-xs text-muted">Friends</Text>
+            <Text className="mb-1 mt-3 text-xs text-muted">{groupId ? 'Or split with people instead' : 'Or split with people'}</Text>
             <FriendPicker selected={groupId ? [] : friendIds} onToggle={(id) => {
               if (groupId) onScope(null);
               setFriendIds((f) => (groupId ? [id] : f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
@@ -263,7 +263,7 @@ export default function AddExpenseScreen() {
               value={description}
               onChangeText={onDescription}
               placeholder="Description"
-              placeholderTextColor="#999999"
+              placeholderTextColor="#9b9b9b"
               autoFocus={!editing}
               maxLength={200}
               accessibilityLabel="Description"
@@ -278,7 +278,7 @@ export default function AddExpenseScreen() {
             onChangeText={setAmountText}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            placeholderTextColor="#777777"
+            placeholderTextColor="#7f7f7f"
             accessibilityLabel={`Amount in ${currency}`}
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
@@ -333,7 +333,7 @@ export default function AddExpenseScreen() {
             const toggle = () => setIncluded({ ...included, [id]: !inc });
             return (
               <PersonRow key={id} id={id} name={name(id)} sub={total > 0 && share ? fmt(share) : undefined} onPress={mode === 'equal' || mode === 'adjust' ? toggle : undefined} dim={(mode === 'equal' || mode === 'adjust') && !inc}>
-                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#0099ff' : '#4d4d4d'} />}
+                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#447acb' : '#4d4d4d'} />}
                 {mode === 'exact' && <MoneyInput label={`${name(id)} owes`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} />}
                 {mode === 'percent' && <MoneyInput label={`${name(id)} percentage`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} suffix="%" />}
                 {mode === 'shares' && <MoneyInput label={`${name(id)} shares`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t.replace(/[^0-9.]/g, '') })} suffix="sh" numeric />}
@@ -435,7 +435,7 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
         keyboardType={numeric ? 'number-pad' : signed ? 'numbers-and-punctuation' : 'decimal-pad'}
         placeholder="0"
         accessibilityLabel={label}
-        placeholderTextColor="#999999"
+        placeholderTextColor="#9b9b9b"
         className="h-11 w-24 rounded-lg border px-2 text-right text-[16px] text-ink"
       />
       {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}

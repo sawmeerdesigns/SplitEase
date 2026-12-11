@@ -145,7 +145,7 @@ export default function ScanReceiptScreen() {
             <SectionTitle>Total on the receipt</SectionTitle>
             <View className="h-14 flex-row items-center rounded-xl border border-line bg-surface px-4">
               <Text className="mr-2 text-lg text-muted">{symbolOf(currency)}</Text>
-              <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#777777"
+              <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#7f7f7f"
                 accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />
             </View>
             {total > 0 && (computed === total

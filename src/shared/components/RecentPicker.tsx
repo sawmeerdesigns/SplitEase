@@ -6,10 +6,8 @@ import { labelFor } from '@/core/people/people';
 import type { Group, User } from '@/core/types';
 import { AddPersonByName } from './AddPersonByName';
 import { Text } from './Text';
-import { GroupTile, groupIcon, Icon } from './icons';
-import { Avatar, IconButton, Input, Pill } from './ui';
-
-const RECENT = 4;
+import { GroupTile, Icon } from './icons';
+import { Avatar, IconButton, Input } from './ui';
 
 /** Friends, most recently split with first (people never in an expense keep their list order, after). */
 export function useRecentFriends(): User[] {
@@ -29,40 +27,60 @@ export function useRecentGroups(): Group[] {
 }
 
 /**
- * The 4 most recent people as chips, plus a search button that opens the full, searchable list
- * (with "Add new friend" at the top). Selected people always stay visible as chips.
+ * People without a group: the chosen ones as removable chips (they wrap, no sideways scrolling) and an
+ * "Add people" button opening the searchable list (with "Add new friend" at the top).
  */
 export function FriendPicker({ selected, onToggle }: { selected: string[]; onToggle: (id: string) => void }) {
   const me = useMe();
   const users = useStore((s) => s.users);
   const recent = useRecentFriends();
   const [open, setOpen] = useState(false);
-  const shown = [...recent.filter((u) => selected.includes(u.id)), ...recent.filter((u) => !selected.includes(u.id)).slice(0, RECENT)];
+  const chosen = selected.map((id) => users.find((u) => u.id === id)).filter((u): u is User => !!u);
   return (
-    <View className="flex-row items-center">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
-        {shown.map((u) => <Pill key={u.id} label={labelFor(u, users, me)} active={selected.includes(u.id)} onPress={() => onToggle(u.id)} />)}
-      </ScrollView>
-      <IconButton icon="search" label="Search friends" onPress={() => setOpen(true)} />
-      <SearchSheet open={open} onClose={() => setOpen(false)} title="Friends" placeholder="Search friends"
+    <View className="flex-row flex-wrap items-center gap-y-2">
+      {chosen.map((u) => (
+        <Pressable key={u.id} onPress={() => onToggle(u.id)} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
+          className="mr-2 h-9 flex-row items-center rounded-full border border-brand bg-brand-soft pl-1 pr-2.5">
+          <Avatar user={u} size={26} />
+          <Text className="ml-1.5 text-sm font-medium text-ink">{labelFor(u, users, me)}</Text>
+          <View className="ml-1"><Icon name="close" size={14} color="#9b9b9b" /></View>
+        </Pressable>
+      ))}
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" className="h-11 flex-row items-center rounded-xl bg-surface px-3.5 active:bg-surface-2">
+        <Icon name="person-add" size={20} color="#447acb" />
+        <Text className="ml-2 text-[15px] font-medium text-brand">{chosen.length ? 'Add more' : 'Add people'}</Text>
+      </Pressable>
+      <SearchSheet open={open} onClose={() => setOpen(false)} title="Add people" placeholder="Search friends"
         items={recent.map((u) => ({ id: u.id, label: labelFor(u, users, me), sub: u.email, lead: <Avatar user={u} size={32} /> }))}
         selected={selected} onPick={onToggle} addFriend={(id) => { if (!selected.includes(id)) onToggle(id); }} />
     </View>
   );
 }
 
-/** The 4 most recent groups as chips plus search. Tapping the selected group again clears it. */
+/** The 2 most recent groups as cards and a search box, in one row (no sideways scrolling). Tap the chosen group again to clear it. */
 export function GroupPicker({ selected, onPick }: { selected: string | null; onPick: (id: string | null) => void }) {
   const recent = useRecentGroups();
   const [open, setOpen] = useState(false);
-  const shown = [...recent.filter((g) => g.id === selected), ...recent.filter((g) => g.id !== selected).slice(0, RECENT)];
+  const chosen = recent.find((g) => g.id === selected);
+  const shown = [...(chosen ? [chosen] : []), ...recent.filter((g) => g.id !== selected)].slice(0, 2);
   const toggle = (id: string) => onPick(selected === id ? null : id);
   return (
-    <View className="flex-row items-center">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
-        {shown.map((g) => <Pill key={g.id} icon={groupIcon(g.emoji)} label={g.name} active={selected === g.id} onPress={() => toggle(g.id)} />)}
-      </ScrollView>
-      <IconButton icon="search" label="Search groups" onPress={() => setOpen(true)} />
+    <View className="flex-row gap-2">
+      {shown.map((g) => {
+        const on = g.id === selected;
+        return (
+          <Pressable key={g.id} onPress={() => toggle(g.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={g.name}
+            className={`h-14 flex-1 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface active:bg-surface-2'}`}>
+            <GroupTile group={g} size={32} />
+            <Text className={`ml-2 flex-1 text-sm font-medium ${on ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{g.name}</Text>
+            {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
+          </Pressable>
+        );
+      })}
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="Search groups"
+        className="h-14 w-14 items-center justify-center rounded-xl bg-surface active:bg-surface-2">
+        <Icon name="search" size={24} color="#d4d4d4" />
+      </Pressable>
       <SearchSheet open={open} onClose={() => setOpen(false)} title="Groups" placeholder="Search groups"
         items={recent.map((g) => ({ id: g.id, label: g.name, sub: `${g.memberIds.length} people`, lead: <GroupTile group={g} size={32} /> }))}
         selected={selected ? [selected] : []} onPick={(id) => { toggle(id); setOpen(false); }} />
@@ -98,7 +116,7 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
             </View>
           ) : (
             <Pressable onPress={() => setAdding(true)} accessibilityRole="button" className="mb-3 min-h-12 flex-row items-center rounded-xl bg-surface px-3.5 active:bg-surface-2">
-              <Icon name="person-add" size={20} color="#0099ff" />
+              <Icon name="person-add" size={20} color="#447acb" />
               <Text className="ml-3 text-[15px] font-medium text-brand">Add new friend</Text>
             </Pressable>
           ))}
@@ -111,7 +129,7 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
                   <Text className="text-[15px] text-ink" numberOfLines={1}>{i.label}</Text>
                   {!!i.sub && <Text className="text-xs text-muted" numberOfLines={1}>{i.sub}</Text>}
                 </View>
-                {on && <Icon name="checkmark-circle" filled size={24} color="#0099ff" />}
+                {on && <Icon name="checkmark-circle" filled size={24} color="#447acb" />}
               </Pressable>
             );
           })}

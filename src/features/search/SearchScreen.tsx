@@ -41,7 +41,7 @@ export default function SearchScreen() {
             onChangeText={setQ}
             autoFocus
             placeholder="Search"
-            placeholderTextColor="#999999"
+            placeholderTextColor="#9b9b9b"
             returnKeyType="search"
             accessibilityLabel="Search groups, friends and expenses"
             className="ml-2 h-full flex-1 text-[16px] text-ink"

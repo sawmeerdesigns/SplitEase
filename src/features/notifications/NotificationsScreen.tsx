@@ -53,7 +53,7 @@ export default function NotificationsScreen() {
         };
         return (
           <Card onPress={open} className={`flex-row items-start p-3 ${n.readAt ? 'opacity-70' : ''}`}>
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-2"><Icon name={ICON[n.type] ?? 'notifications'} size={16} color="#ffffff" /></View>
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-2"><Icon name={ICON[n.type] ?? 'notifications'} size={16} color="#d4d4d4" /></View>
             <View className="ml-3 flex-1">
               <View className="flex-row items-center">
                 <Text className={`flex-1 text-sm text-ink ${n.readAt ? '' : 'font-semibold'}`}>{n.title}</Text>

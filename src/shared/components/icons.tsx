@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
 
-export const MUTED = '#999999';
+export const MUTED = '#9b9b9b';
 
 /** One icon set (Ionicons outline), one stroke, muted by default. */
 export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
@@ -19,7 +19,7 @@ export const groupIcon = (v: string) => (GROUP_ICONS.includes(v) ? v : LEGACY[v]
 export function GroupTile({ group, size = 48 }: { group: Pick<Group, 'emoji'>; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size * 0.28 }} className="items-center justify-center bg-surface-2">
-      <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#ffffff" />
+      <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#d4d4d4" />
     </View>
   );
 }

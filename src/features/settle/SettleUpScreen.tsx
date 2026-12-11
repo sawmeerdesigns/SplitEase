@@ -94,7 +94,7 @@ export default function SettleUpScreen() {
             accessibilityState={{ checked: picked.includes(c.key) }}
             className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${picked.includes(c.key) ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
           >
-            <View className="mr-2"><Icon name={picked.includes(c.key) ? 'checkmark-circle' : 'ellipse'} filled={picked.includes(c.key)} size={24} color={picked.includes(c.key) ? '#0099ff' : '#444444'} /></View>
+            <View className="mr-2"><Icon name={picked.includes(c.key) ? 'checkmark-circle' : 'ellipse'} filled={picked.includes(c.key)} size={24} color={picked.includes(c.key) ? '#447acb' : '#444444'} /></View>
             <Avatar user={user(c.from)} size={32} />
             <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
             <Avatar user={user(c.to)} size={32} />

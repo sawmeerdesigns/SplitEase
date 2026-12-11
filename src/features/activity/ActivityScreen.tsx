@@ -76,7 +76,7 @@ export default function ActivityScreen() {
                 value={q}
                 onChangeText={setQ}
                 placeholder="Filter activity"
-                placeholderTextColor="#999999"
+                placeholderTextColor="#9b9b9b"
                 className="ml-2 h-full flex-1 text-[16px] text-ink"
                 accessibilityLabel="Filter activity"
               />
@@ -111,7 +111,7 @@ export function ActivityRow({ a }: { a: Activity }) {
       <View>
         <Avatar user={users.find((u) => u.id === a.userId)} size={40} />
         <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
-          <Icon name={badge} size={11} color="#ffffff" />
+          <Icon name={badge} size={11} color="#d4d4d4" />
         </View>
       </View>
       <View className="ml-3 flex-1">
@@ -135,7 +135,7 @@ function Inbox() {
   const toConfirm = settlements.filter((s) => canRespond(me, s)).length;
   const row = (icon: string, title: string, sub: string, hot: boolean, href: '/payments') => (
     <Card onPress={() => router.push(href)} className="mb-2 flex-row items-center p-3">
-      <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#ffffff" /></View>
+      <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#d4d4d4" /></View>
       <View className="ml-3 flex-1">
         <Text className="text-[15px] font-medium text-ink">{title}</Text>
         <Text className={`mt-0.5 text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</Text>

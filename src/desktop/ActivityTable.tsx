@@ -38,7 +38,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
             <span className="relative shrink-0">
               <Avatar user={users.find((u) => u.id === a.userId)} size={32} />
               <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
-                <Icon name={badge} size={9} color="#ffffff" />
+                <Icon name={badge} size={9} color="#d4d4d4" />
               </span>
             </span>
             <span className={a.type === 'expense_deleted' ? 'line-through' : ''}>{renderActivity(a.text, me, users)}</span>
@@ -118,7 +118,7 @@ function Inbox() {
       onClick={(e: MouseEvent) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push(href); } }}
       className={`flex flex-1 items-center gap-3 rounded-2xl border border-line bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#ffffff" /></span>
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#d4d4d4" /></span>
       <span className="flex-1">
         <span className="block text-sm font-medium text-ink">{title}</span>
         <span className={`block text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</span>

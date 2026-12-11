@@ -89,7 +89,7 @@ export function VoiceInput({ onText, onDone }: { onText: (t: string) => void; on
         accessibilityState={{ busy: state === 'preparing' }}
         className={`h-16 w-16 items-center justify-center rounded-full ${listening ? 'bg-owe' : 'bg-ink'} active:opacity-80 ${state === 'preparing' ? 'opacity-60' : ''}`}
       >
-        <Icon name={listening ? 'stop' : 'mic'} filled size={28} color={listening ? '#ffffff' : '#090909'} />
+        <Icon name={listening ? 'stop' : 'mic'} filled size={28} color={listening ? '#d4d4d4' : '#191919'} />
       </Pressable>
       <Text accessibilityLiveRegion="polite" className={`mt-2 text-center text-xs ${error ? 'text-owe' : 'text-muted'}`}>
         {state === 'error' ? error : HINT[state]}

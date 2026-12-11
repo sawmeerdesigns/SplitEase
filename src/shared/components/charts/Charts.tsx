@@ -21,7 +21,7 @@ export function BarChart({ data }: { data: { label: string; value: number }[] })
           return (
             <View key={d.label} className="flex-1 items-center">
               <Text className={`mb-1.5 text-[11px] ${current ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{d.value ? compact(d.value) : ''}</Text>
-              <View style={{ height: Math.max(4, (d.value / max) * 132), backgroundColor: current ? '#0099ff' : d.value ? '#333333' : '#1c1c1c' }} className="w-8 rounded-md" />
+              <View style={{ height: Math.max(4, (d.value / max) * 132), backgroundColor: current ? '#447acb' : d.value ? '#333333' : '#2f2f2f' }} className="w-8 rounded-md" />
             </View>
           );
         })}
@@ -61,7 +61,7 @@ export function RankList({ data, currency, empty }: { data: RankItem[]; currency
             <Text className="w-28 text-right text-sm font-medium text-ink">{formatMoney(d.value, currency)}</Text>
           </View>
           <View className="mt-1.5 h-1 rounded-full bg-surface-2">
-            <View style={{ width: `${(d.value / max) * 100}%`, backgroundColor: i ? '#4d4d4d' : '#ffffff' }} className="h-1 rounded-full" />
+            <View style={{ width: `${(d.value / max) * 100}%`, backgroundColor: i ? '#4d4d4d' : '#d4d4d4' }} className="h-1 rounded-full" />
           </View>
         </View>
       ))}

@@ -10,8 +10,8 @@ const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
     d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : []);
 
-// The nine colours in tailwind.config.js.
-const TOKENS = new Set(['#0099ff', '#22c55e', '#ff5577', '#ffffff', '#999999', '#262626', '#090909', '#141414', '#1c1c1c']);
+// The colours in tailwind.config.js (Notion dark palette).
+const TOKENS = new Set(['#447acb', '#4f9768', '#be524b', '#d4d4d4', '#9b9b9b', '#373737', '#191919', '#252525', '#2f2f2f', '#1f282d', '#242b26', '#332523']);
 const BANNED: [string, RegExp][] = [
   ['BoardUI class vocabulary', /\b(text-text-|bg-background-|border-border-|foreground-|accent-|status-|shadow-|rounded-2lg|text-(body|caption|title|headline|display)-)/],
   ['default Tailwind hue', /\b(bg|text|border|from|to|via|ring|fill|stroke)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d|\b(bg|text|border|from|to|via|ring|fill|stroke)-(black|white)\b/],

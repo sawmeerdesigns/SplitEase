@@ -11,7 +11,7 @@ import { DesktopShell } from '@/shared/components/DesktopShell';
 // Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
 const theme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, primary: '#ffffff', background: '#090909', card: '#090909', text: '#ffffff', border: '#1a1a1a' },
+  colors: { ...DarkTheme.colors, primary: '#d4d4d4', background: '#191919', card: '#191919', text: '#d4d4d4', border: '#2f2f2f' },
 };
 
 export default function RootLayout() {
@@ -33,7 +33,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <DesktopShell>
         {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
-        <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#090909' } }}>
+        <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#191919' } }}>
           {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
           <Stack.Protected guard={hasSession}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

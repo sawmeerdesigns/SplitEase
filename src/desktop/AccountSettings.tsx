@@ -78,7 +78,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
               onClick={() => setPage(n.page)}
               className={`flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 text-left transition-colors duration-150 ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}
             >
-              <Icon name={n.icon} size={18} color={selected ? '#ffffff' : '#999999'} />
+              <Icon name={n.icon} size={18} color={selected ? '#d4d4d4' : '#9b9b9b'} />
               <span className={`truncate text-sm font-medium ${selected ? 'text-ink' : 'text-muted'}`}>{n.label}</span>
             </button>
           );

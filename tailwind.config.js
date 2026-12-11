@@ -10,15 +10,16 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Dark, Framer-style: near-black canvas, charcoal surfaces, white ink, one blue for links/selection.
-        brand: '#0099ff',
-        owed: '#22c55e',
-        owe: '#ff5577',
-        ink: '#ffffff',
-        muted: '#999999',
-        line: '#262626',
-        canvas: '#090909',
-        surface: { DEFAULT: '#141414', 2: '#1c1c1c' },
+        // Notion dark palette: soft-black canvas, grey surfaces, off-white ink. `soft` = tinted background for that colour
+        // (selected chips, owed/owe badges). Blue = links and selection; green/red = money only.
+        brand: { DEFAULT: '#447acb', soft: '#1f282d' },
+        owed: { DEFAULT: '#4f9768', soft: '#242b26' },
+        owe: { DEFAULT: '#be524b', soft: '#332523' },
+        ink: '#d4d4d4',
+        muted: '#9b9b9b',
+        line: '#373737',
+        canvas: '#191919',
+        surface: { DEFAULT: '#252525', 2: '#2f2f2f' },
       },
     },
   },

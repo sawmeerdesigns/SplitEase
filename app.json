@@ -26,8 +26,8 @@
       "output": "single",
       "name": "SplitEase",
       "shortName": "SplitEase",
-      "themeColor": "#090909",
-      "backgroundColor": "#090909"
+      "themeColor": "#191919",
+      "backgroundColor": "#191919"
     },
     "plugins": [
       "expo-router",
@@ -65,6 +65,6 @@
       "./plugins/withReleaseSigning"
     ],
     "scheme": "splitease",
-    "backgroundColor": "#090909"
+    "backgroundColor": "#191919"
   }
 }

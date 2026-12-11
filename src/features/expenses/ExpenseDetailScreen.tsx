@@ -139,7 +139,7 @@ export default function ExpenseDetailScreen() {
               value={comment}
               onChangeText={setComment}
               placeholder="Comment"
-              placeholderTextColor="#999999"
+              placeholderTextColor="#9b9b9b"
               maxLength={2000}
               accessibilityLabel="Comment"
               className="mr-2 h-11 flex-1 rounded-full border bg-surface px-4 text-[16px] text-ink"

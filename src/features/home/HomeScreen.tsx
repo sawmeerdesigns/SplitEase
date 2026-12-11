@@ -51,7 +51,7 @@ export default function HomeScreen() {
           <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
           <Pressable onPress={() => router.push('/insights')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
             <Text className="text-[13px] font-medium text-brand">Insights</Text>
-            <Icon name="chevron-forward" size={14} color="#0099ff" />
+            <Icon name="chevron-forward" size={14} color="#447acb" />
           </Pressable>
         </View>
         {!totals.length && <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">Settled up</Text>}
@@ -83,7 +83,7 @@ export default function HomeScreen() {
       <View className="mb-3 flex-row justify-between">
         {QUICK.map((q) => (
           <Pressable key={q.href} onPress={() => router.push(q.href)} accessibilityRole="button" accessibilityLabel={q.label} className="w-[19%] items-center rounded-2xl py-2 active:bg-surface">
-            <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#ffffff" /></View>
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#d4d4d4" /></View>
             <Text className="mt-1.5 text-center text-[11px] text-muted" numberOfLines={1}>{q.label}</Text>
           </Pressable>
         ))}

@@ -25,7 +25,7 @@ function Card({ t, paused }: { t: Toast; paused: boolean }) {
       className={`relative flex w-full items-start gap-3 rounded-2xl border border-line bg-surface p-4 pr-11 transition-all duration-200 ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${t.error ? 'bg-owe/10' : 'bg-owed/10'}`}>
-        <Icon name={t.error ? 'alert-circle' : 'checkmark-circle'} filled size={20} color={t.error ? '#ff5577' : '#22c55e'} />
+        <Icon name={t.error ? 'alert-circle' : 'checkmark-circle'} filled size={20} color={t.error ? '#be524b' : '#4f9768'} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-sm font-medium text-ink">{t.title}</p>

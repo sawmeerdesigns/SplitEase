@@ -49,7 +49,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
               accessibilityLabel={tab.label}
               className={`h-[52px] flex-1 items-center justify-center rounded-full ${focused ? 'bg-line' : 'active:bg-surface'}`}
             >
-              <Icon name={tab.icon} filled={focused} size={22} color={focused ? '#ffffff' : '#999999'} />
+              <Icon name={tab.icon} filled={focused} size={22} color={focused ? '#d4d4d4' : '#9b9b9b'} />
               <Text numberOfLines={1} className={`mt-0.5 text-[11px] font-semibold ${focused ? 'text-ink' : 'text-muted'}`}>{tab.label}</Text>
             </Pressable>
           );
@@ -61,7 +61,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
         accessibilityLabel="Add expense"
         className="ml-2.5 h-16 flex-row items-center rounded-full bg-ink px-5 active:opacity-80"
       >
-        <Icon name="add" filled size={24} color="#090909" />
+        <Icon name="add" filled size={24} color="#191919" />
         <Text className="ml-1 text-[15px] font-semibold text-canvas">Expense</Text>
       </Pressable>
     </View>
