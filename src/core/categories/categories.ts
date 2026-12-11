@@ -14,7 +14,8 @@ export const CATEGORIES: Record<Category, { label: string; icon: string; color: 
 };
 
 const KEYWORDS: [Category, string[]][] = [
-  ['food', ['lunch', 'dinner', 'breakfast', 'cafe', 'coffee', 'restaurant', 'pizza', 'momo', 'drinks', 'beer', 'snack', 'food', 'brunch', 'tea', 'bar']],
+  ['food', ['lunch', 'dinner', 'breakfast', 'cafe', 'coffee', 'restaurant', 'pizza', 'momo', 'drinks', 'beer', 'snack', 'food', 'brunch', 'tea', 'bar',
+    'momos', 'chowmein', 'chaumin', 'khaja', 'chiya', 'thakali', 'dal', 'daal', 'bhat', 'bhaat', 'khana', 'sekuwa', 'samosa', 'chatpate']],
   ['groceries', ['grocery', 'groceries', 'supermarket', 'vegetables', 'milk', 'bhatbhateni', 'mart']],
   ['transport', ['taxi', 'uber', 'pathao', 'indrive', 'fuel', 'petrol', 'diesel', 'bus', 'parking', 'cab', 'metro', 'toll']],
   ['travel', ['flight', 'hotel', 'airbnb', 'trip', 'ticket', 'resort', 'hostel', 'visa', 'boat', 'boating', 'trek', 'trekking']],

@@ -11,7 +11,7 @@ import { AI_SESSION_LOG, LLM_ASSIST } from '@/config/env';
  * Edge Function (a free OpenAI-compatible model configured in its secrets). Any failure, or an answer
  * that doesn't validate, falls back to the offline result. The app never holds a provider key.
  */
-export async function parseDescription(text: string, opts: { defaultCurrency: Currency; knownNames: string[]; now?: Date }):
+export async function parseDescription(text: string, opts: { defaultCurrency: Currency; knownNames: string[]; knownGroups?: string[]; now?: Date }):
   Promise<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string }> {
   const local = parseExpenseText(text, opts);
   const cloud = useStore.getState().session?.mode === 'cloud';

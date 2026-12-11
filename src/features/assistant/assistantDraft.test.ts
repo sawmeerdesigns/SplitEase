@@ -208,3 +208,25 @@ test('opened from a friend: a draft that names nobody includes that friend', () 
   // a named person still wins over the friend context
   assert.ok(!buildDraft(parse('Lunch Rs 600 with Bikash, I paid'), ctx, { groupId: null, picks: {}, friendId: 'rahul' }).participantIds.includes('rahul'));
 });
+
+test('speech: "I owe him 300" and "split 60 40" become drafts that add up', () => {
+  // Rahul paid the whole 300, all of it is my part
+  let d = buildDraft(parse('i owe him three hundred for lunch with rahul'), ctx, { groupId: null, picks: {} });
+  assert.deepEqual(d.errors, []);
+  assert.equal(d.payerId, 'rahul');
+  assert.equal(d.mode, 'exact');
+  assert.deepEqual(d.splits.filter((s) => s.amount > 0), [{ userId: 'me', amount: 30000 }]);
+  const { calls, deps } = spy();
+  const e = confirmDraft(d, ctx, deps);
+  assert.equal(calls.saved.length, 1);
+  assert.deepEqual(e.payers, [{ userId: 'rahul', amount: 30000 }]);
+  assert.deepEqual(e.splits, [{ userId: 'me', amount: 30000 }]);
+  // 60:40 of 2000
+  d = buildDraft(parse('dinner two thousand with rahul split sixty forty'), ctx, { groupId: null, picks: {} });
+  assert.deepEqual(d.errors, []);
+  assert.equal(d.mode, 'shares');
+  assert.deepEqual(d.splits, [{ userId: 'me', amount: 120000 }, { userId: 'rahul', amount: 80000 }]);
+  // a misheard name resolves to the friend ("rahool" -> Rahul)
+  d = buildDraft(parse('momo five hundred with rahool'), ctx, { groupId: null, picks: {} });
+  assert.deepEqual(d.participantIds, ['me', 'rahul']);
+});

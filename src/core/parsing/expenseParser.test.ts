@@ -160,3 +160,104 @@ test('"I spent <total>" is the bill, not my exact share', () => {
   assert.equal(r.splitMethod, 'equal');
   assert.deepEqual(r.shares, []);
 });
+
+// ---------- spoken transcripts: lowercase, numbers in words, no currency, fillers, Nepali-English ----------
+const FRIENDS = ['Samyak Shrestha', 'Priya Gurung', 'Ram Thapa', 'Sita Karki'];
+const said = (t: string) => p(t, { knownNames: FRIENDS, knownGroups: ['Pokhara Trip', 'Flat 4B'] });
+
+test('speech: amounts in words, with and without a currency', () => {
+  assert.equal(said('um so momo five hundred with samyak').amount, 50000);
+  const r = said('one thousand two hundred fifty rupees dinner with pria');
+  assert.equal(r.amount, 125000);
+  assert.equal(r.currency, 'NPR');
+  assert.deepEqual(r.participants, ['Priya']);
+  assert.equal(said('two point five thousand for dinner with Ram and Sita').amount, 250000);
+  assert.equal(said('fifteen hundred for groceries for me and ram').amount, 150000);
+  assert.equal(said('taxi 1.5k paid by samyak').amount, 150000);
+  assert.equal(said('rent two lakh with Ram').amount, 20000000);
+  assert.equal(said('paanch saya ko momo with Ram').amount, 50000);
+  assert.equal(said('dui hajar rupiya thakali with Ram').amount, 200000);
+  assert.equal(said('momo 500 bucks with Ram').currency, 'NPR'); // "bucks" is the local money
+  assert.equal(p('lunch 20 bucks with Ann', { defaultCurrency: 'USD' }).currency, 'USD');
+});
+
+test('speech: a bare number is the amount, but not a count, a date or a percentage', () => {
+  assert.equal(said('momo 500 with Ram').amount, 50000);
+  assert.equal(said('momo with Ram on 5 dec').amount, null);
+  assert.equal(said('I had 3 slices with Ram').amount, null);
+  assert.equal(said('lunch for 4 people').amount, null);
+});
+
+test('speech: payer phrases in English and Nepali', () => {
+  assert.equal(said('taxi 300 paid by samyak').payer, 'samyak');
+  assert.equal(said('samyak paid 300 for taxi').payer, 'samyak');
+  assert.equal(said('bikram paid 300 for taxi').payer, 'bikram'); // unknown, lowercase: still a person before "paid"
+  assert.equal(said('maile tire paanch saya momo with Ram').payer, ME);
+  const r = said('samyak le tiryo dui hajar thakali');
+  assert.equal(r.payer, 'samyak');
+  assert.equal(r.amount, 200000);
+  assert.equal(said('pathao three hundred, I owe samyak').payer, 'samyak');
+});
+
+test('speech: people lists, lowercase and Nepali', () => {
+  assert.deepEqual(said('dinner with samyak and priya').participants, ['samyak', 'priya']);
+  assert.deepEqual(said('chowmein four hundred between me, ram and sita').participants, ['ram', 'sita']);
+  assert.deepEqual(said('khaja 300 for me and ram').participants, ['ram']);
+  const r = said('paanch saya ko momo, maile tire, Ram ra Sita sanga');
+  assert.deepEqual(r.participants, ['Ram', 'Sita']);
+  assert.equal(r.payer, ME);
+  assert.equal(r.includesMe, true);
+  // unknown lowercase names after "with" are still people (the draft offers to add them)
+  assert.deepEqual(said('lunch 600 with bikram and anu').participants, ['bikram', 'anu']);
+  // but not everyday words
+  assert.deepEqual(said('lunch 600 with my friends').participants, []);
+  assert.deepEqual(said('fish and chips 600').participants, []);
+});
+
+test('speech: split phrases', () => {
+  assert.equal(said('dal bhat eight hundred half half with ram').splitMethod, 'equal');
+  let r = said('dinner two thousand with priya split sixty forty');
+  assert.equal(r.amount, 200000);
+  assert.equal(r.splitMethod, 'shares');
+  assert.deepEqual(r.shares, [{ name: ME, value: 60 }, { name: 'priya', value: 40 }]);
+  r = said('I owe him 300 for lunch with Ram');
+  assert.equal(r.payer, 'Ram');
+  assert.equal(r.amount, 30000);
+  assert.equal(r.splitMethod, 'exact');
+  assert.deepEqual(r.shares, [{ name: ME, value: 30000 }, { name: 'Ram', value: 0 }]);
+  r = said('he owes me 300 for taxi with samyak');
+  assert.equal(r.payer, ME);
+  assert.deepEqual(r.shares, [{ name: 'samyak', value: 30000 }, { name: ME, value: 0 }]);
+  r = said('dinner 1000, Ram paid, I owe Ram four hundred');
+  assert.equal(r.amount, 100000);
+  assert.equal(r.payer, 'Ram');
+  assert.deepEqual(r.shares, [{ name: ME, value: 40000 }, { name: 'Ram', value: 60000 }]);
+  // "him" with two people named: unclear, so nothing is guessed
+  assert.equal(said('I owe him 300 with Ram and Sita').splitMethod, 'equal');
+});
+
+test('speech: titles and categories for everyday Nepali items', () => {
+  const cases: [string, string, string][] = [
+    ['momo 500 with Ram', 'Momo', 'food'],
+    ['chowmein 300 with Ram', 'Chowmein', 'food'],
+    ['dal bhat 800 with Ram', 'Dal bhat', 'food'],
+    ['thakali 1200 with Ram', 'Thakali', 'food'],
+    ['chiya 100 with Ram', 'Chiya', 'food'],
+    ['khaja 300 with Ram', 'Khaja', 'food'],
+    ['pathao 250 with Ram', 'Pathao', 'transport'],
+    ['indrive 400 with Ram', 'Indrive', 'transport'],
+    ['um uh like taxi 300 with Ram', 'Taxi', 'transport'],
+  ];
+  for (const [t, title, cat] of cases) {
+    const r = said(t);
+    assert.equal(r.title, title, t);
+    assert.equal(r.category, cat, t);
+  }
+});
+
+test('speech: group phrases', () => {
+  assert.equal(said('hotel twenty thousand in pokhara trip group').groupHint, 'pokhara trip');
+  assert.equal(said('momo 500 in pokhara trip').groupHint, 'Pokhara Trip'); // a known group, named anywhere
+  assert.equal(said('groceries two thousand for the flat').groupHint, 'flat');
+  assert.deepEqual(said('hotel 5000 in Pokhara Trip with Ram').participants, ['Ram']);
+});

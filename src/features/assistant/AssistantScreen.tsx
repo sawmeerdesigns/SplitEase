@@ -37,7 +37,7 @@ export default function AssistantScreen() {
   const read = async (t = text) => {
     if (!t.trim()) return;
     setBusy(true);
-    const r = await parseDescription(t, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name) });
+    const r = await parseDescription(t, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name), knownGroups: groups.map((g) => g.name) });
     setBusy(false);
     const hinted = resolveGroupHint(r.parsed.groupHint, groups);
     setChoices({ groupId: params.groupId ?? (!params.friendId && hinted.length === 1 ? hinted[0].id : null), picks: {}, friendId: params.friendId });

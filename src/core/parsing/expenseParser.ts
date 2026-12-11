@@ -1,6 +1,7 @@
 import type { Category, Currency } from '../types/index.ts';
 import { CATEGORIES, detectCategory } from '../categories/categories.ts';
 import { parseMoney } from '../money/currency.ts';
+import { normalizeSpoken } from './spoken.ts';
 
 /**
  * Deterministic natural-language expense parser (the assistant's default engine: free, offline, no key).
@@ -45,11 +46,14 @@ got get spent spend covered cover treated treat owes owe share shares worth cost
 slices slice pieces piece plates plate cups cup glasses glass bottles bottle rounds round items item portion portions
 friends friend people persons others guys colleagues roommates flatmates housemates team family group gang
 monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december
-not except without myself hi hey please add new expense amount note half both couple lakh lakhs lac lacs crore crores cr`.split(/\s+/));
+not except without myself hi hey please add new expense amount note half both couple lakh lakhs lac lacs crore crores cr
+him her his hers who whom what which okay ok yes no so well like um uh hmm already owed equal equals percent bucks cash card esewa khalti fonepay
+hundred thousand hajar saya flat k`.split(/\s+/));
 const CATEGORY_WORDS = new Set(Object.keys(CATEGORIES).concat(
-  'lunch dinner breakfast brunch cafe coffee restaurant pizza momo drinks beer snack snacks food tea bar grocery groceries supermarket vegetables milk taxi uber pathao fuel petrol bus parking cab flight hotel trip ticket tickets rent wifi internet electricity water gas movie netflix concert party shopping clothes gift medicine doctor gym'.split(' '),
+  'lunch dinner breakfast brunch cafe coffee restaurant pizza momo momos drinks beer snack snacks food tea bar grocery groceries supermarket vegetables milk taxi uber pathao indrive fuel petrol bus parking cab flight hotel trip ticket tickets rent wifi internet electricity water gas movie netflix concert party shopping clothes gift medicine doctor gym'.split(' '),
+  'chowmein chaumin khaja chiya thakali dal daal bhat bhaat khana sekuwa samosa chatpate'.split(' '),
 ));
-const GROUP_WORDS = ['roommates', 'flatmates', 'housemates', 'teammates', 'team', 'colleagues', 'family', 'gang', 'group', 'everyone', 'everybody'];
+const GROUP_WORDS = ['roommates', 'flatmates', 'housemates', 'teammates', 'team', 'colleagues', 'family', 'gang', 'group', 'everyone', 'everybody', 'flat'];
 
 const CUR = String.raw`(?:rs\.?|npr|inr|₹|\$|usd|€|eur|£|gbp)`;
 const NUM = String.raw`\d[\d,]*(?:\.\d{1,2})?`;
@@ -62,7 +66,8 @@ function currencyOf(tag: string, fallback: Currency): Currency {
   if (t === '₹' || t === 'inr') return 'INR';
   if (t === 'npr') return 'NPR';
   if (t === 'rs' || t.startsWith('rupee')) return fallback === 'INR' ? 'INR' : 'NPR';
-  if (t === '$' || t === 'usd' || t.startsWith('dollar') || t === 'bucks') return 'USD';
+  if (t === 'bucks') return fallback; // slang for the local money: "500 bucks" in Kathmandu is rupees
+  if (t === '$' || t === 'usd' || t.startsWith('dollar')) return 'USD';
   if (t === '€' || t === 'eur' || t.startsWith('euro')) return 'EUR';
   return 'GBP';
 }
@@ -71,6 +76,10 @@ const toMinor = (num: string, mult: string | undefined) => {
   const v = parseMoney(num) * (m === 'k' ? 1e3 : m.startsWith('la') ? 1e5 : m.startsWith('cr') ? 1e7 : 1);
   return v > 1e13 ? 0 : v; // same cap as parseMoney, after the multiplier
 };
+
+const MONTH_RE = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+const BARE_RE = new RegExp(String.raw`(?<![\d.,-])(${NUM})\s*${MULT}?(?![\d%-])(?!\s*(?:%|percent|people|persons|friends?|guys|others|of us|slices?|pieces?|plates?|cups?|glasses|bottles?|rounds?|items?|portions?|days?|weeks?|months?|years?|hours?|minutes?|am|pm|st|nd|rd|th|${MONTH_RE})\b)`, 'gi');
+const BARE_BEFORE = new RegExp(String.raw`(?:\b(?:${MONTH_RE})[a-z]*|\b(?:had|ate|took|got|drank|ordered|have|has|on|at))\s*$`, 'i');
 
 interface Amount { value: number; currency: Currency | null; index: number; end: number }
 function findAmounts(text: string, fallback: Currency): Amount[] {
@@ -83,6 +92,14 @@ function findAmounts(text: string, fallback: Currency): Amount[] {
     // bare number after a money verb: "paid 800 for coffee", "total was 1200"
     const m = text.match(new RegExp(String.raw`\b(?:paid|pay|spent|cost|costs|total(?: bill)?(?: was| is| of)?|bill(?: was| is| of)?|came to|for)\s+(${NUM})\s*${MULT}?\b(?!\s*(?:${Object.keys(NUMBER_WORDS).join('|')}|people|friends|slices?|pieces?|of us|days?))`, 'i'));
     if (m) {
+      const value = toMinor(m[1], m[2]);
+      if (value > 0) out.push({ value, currency: null, index: m.index!, end: m.index! + m[0].length });
+    }
+  }
+  if (!out.length) {
+    // spoken: "momo 500 with Ram" has no currency and no money verb. Any number that isn't a count, a date or a percentage.
+    for (const m of text.matchAll(BARE_RE)) {
+      if (BARE_BEFORE.test(text.slice(Math.max(0, m.index! - 12), m.index))) continue;
       const value = toMinor(m[1], m[2]);
       if (value > 0) out.push({ value, currency: null, index: m.index!, end: m.index! + m[0].length });
     }
@@ -123,15 +140,32 @@ export function parseRelativeDate(text: string, now: Date): string {
   return localDay(now);
 }
 
-/** Name-like words: capitalised and not an everyday word, or a known person's first name typed in any case. */
+const LIST_OPENERS = new Set(['with', 'between', 'among', 'amongst', 'by', 'owe']);
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const LIST_KEEPERS = new Set(['and', 'me', 'i', 'myself', 'us']);
+
+/**
+ * Name-like words: capitalised and not an everyday word, or a known person's first name typed in any case.
+ * Speech often comes lowercase, so an unknown lowercase word also counts where only a person can stand:
+ * in a list after "with / between / by / for me and" ("with samyak and priya"), or right before "paid".
+ */
 function findNames(text: string, known: Set<string>): { name: string; index: number }[] {
   const out: { name: string; index: number }[] = [];
   const re = /\p{L}[\p{L}\p{M}'’-]*/gu; // José, Zoë, not just ASCII
   let cur: { name: string; index: number; end: number } | null = null;
+  let list = false;
+  let prevEnd = 0;
   for (const m of text.matchAll(re)) {
     const word = m[0].replace(/['’]s$/i, '');
     const lower = word.toLowerCase();
-    const isName = !STOP.has(lower) && !CATEGORY_WORDS.has(lower) && (/^\p{Lu}\p{Ll}/u.test(word) || known.has(lower));
+    const end = m.index! + m[0].length;
+    if (!/^[\s,&]*$/.test(text.slice(prevEnd, m.index))) list = false; // a full stop or a number ends the list
+    prevEnd = end;
+    const ordinary = STOP.has(lower) || CATEGORY_WORDS.has(lower) || lower in NUMBER_WORDS;
+    const spokenName = !ordinary && (list || /^\s+paid\b/i.test(text.slice(end)));
+    const isName = !ordinary && (/^\p{Lu}\p{Ll}/u.test(word) || known.has(lower) || spokenName);
+    if (LIST_OPENERS.has(lower) || (lower === 'for' && /^\s+(?:me|us)\b/i.test(text.slice(end)))) list = true;
+    else if (!isName && !LIST_KEEPERS.has(lower)) list = false;
     if (!isName) { cur = null; continue; }
     // "Sita Karki": consecutive capitalised words separated by one space are one name
     if (cur && text.slice(cur.end, m.index) === ' ' && /^\p{Lu}/u.test(word)) {
@@ -148,16 +182,25 @@ function findNames(text: string, known: Set<string>): { name: string; index: num
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function parseExpenseText(input: string, opts: { now?: Date; defaultCurrency?: Currency; knownNames?: string[] } = {}): ParsedExpense {
-  const text = String(input ?? '').replace(/\s+/g, ' ').trim().slice(0, 1000);
+/**
+ * `knownNames`: friends' names, so lowercase or misheard names in speech are still found.
+ * `knownGroups`: group names, so "momo in pokhara trip" points at the Pokhara Trip group.
+ */
+export function parseExpenseText(input: string, opts: { now?: Date; defaultCurrency?: Currency; knownNames?: string[]; knownGroups?: string[] } = {}): ParsedExpense {
+  const notNames = new Set([...STOP, ...CATEGORY_WORDS, ...Object.keys(NUMBER_WORDS), ...(opts.knownGroups ?? []).flatMap((g) => g.toLowerCase().split(/\s+/))]);
+  const text = normalizeSpoken(String(input ?? '').replace(/\s+/g, ' ').trim().slice(0, 1000), opts.knownNames, notNames);
   const lower = text.toLowerCase();
   const now = opts.now ?? new Date();
   const fallback = opts.defaultCurrency ?? 'NPR';
   const known = new Set((opts.knownNames ?? []).map((n) => n.trim().split(' ')[0].toLowerCase()).filter((n) => n && !STOP.has(n)));
   const missing: ParsedExpense['missing'] = [];
 
+  // "split 60 40", "split it 70/30": two percentages, read before amounts so they aren't taken for the bill
+  const pctM = text.match(/\bsplit(?: it)?(?: in| as)? (\d{1,2})\s*%?\s*(?:\/|-|by|to|and|,|:)?\s*(\d{1,2})\s*%?(?!\d)/i);
+  const pct = pctM && +pctM[1] + +pctM[2] === 100 ? [+pctM[1], +pctM[2]] : null;
+
   // ----- amount: the one next to "total/bill/came to", else the largest mentioned -----
-  const amounts = findAmounts(text, fallback);
+  const amounts = findAmounts(pctM && pct ? text.replace(pctM[0], ' '.repeat(pctM[0].length)) : text, fallback);
   const totalIdx = lower.search(/\b(total|bill|came to|altogether|in all|overall)\b/);
   const chosen = (totalIdx >= 0 ? amounts.find((a) => a.index >= totalIdx) : undefined) ?? [...amounts].sort((a, b) => b.value - a.value)[0];
   let amount = chosen?.value ?? null;
@@ -165,7 +208,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
 
   // ----- people -----
   const names = findNames(text, known);
-  const NAME_ALT = names.length ? names.map((n) => n.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') : '(?!)';
+  const NAME_ALT = names.length ? names.map((n) => esc(n.name)).join('|') : '(?!)';
   const SUBJ = String.raw`\b(I|${NAME_ALT})(?:['’]s)?`;
 
   let payer: string | null = null;
@@ -203,12 +246,41 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   let groupHint: string | null = null;
   const gw = lower.match(new RegExp(String.raw`\b(?:the|my|our|all|with|between|among|amongst)\s+(?:the\s+|my\s+|our\s+)?(${GROUP_WORDS.join('|')})\b`));
   if (gw) groupHint = gw[1];
-  const inGroup = text.match(/\b(?:in|for|to) (?:the |our |my )?((?:[A-Z0-9][\w'’-]*)(?: [A-Z0-9][\w'’-]*)*) group\b/) ?? text.match(/\bgroup ((?:[A-Z0-9][\w'’-]*)(?: [A-Z0-9][\w'’-]*)*)/);
+  // a group the user has, named anywhere ("momo in pokhara trip"); the longest name wins
+  const knownGroup = (opts.knownGroups ?? []).map((g) => g.trim()).filter(Boolean).sort((a, b) => b.length - a.length)
+    .find((g) => new RegExp(String.raw`(?<![\p{L}\d])${esc(g)}(?![\p{L}\d])`, 'iu').test(text));
+  if (knownGroup) groupHint = knownGroup;
+  // "in Pokhara Trip group", also lowercase from speech: up to four words between "in/for/to" and "group"
+  const inGroup = text.match(/\b(?:in|for|to|into) (?:the |our |my )?((?:(?!(?:in|for|to|the|with|and) )[\p{L}\d'’-]+ ){0,3}[\p{L}\d'’-]+) group\b/iu)
+    ?? text.match(/\bgroup ((?:[A-Z0-9][\w'’-]*)(?: [A-Z0-9][\w'’-]*)*)/);
   if (inGroup) groupHint = inGroup[1];
   const groupNameWords = new Set((groupHint ?? '').toLowerCase().split(' '));
 
   const participants = [...new Set(names.map((n) => n.name).filter((n) => !groupNameWords.has(n.toLowerCase().split(' ')[0])))];
   shares.forEach((s) => { if (s.name !== ME && !participants.includes(s.name)) participants.push(s.name); });
+
+  // "I owe Samyak 300" / "I owe him 300": they paid and my part is 300. "He owes me 300": I paid, theirs is 300.
+  // A pronoun means the one person named; with nobody or several named, it's left for the user to fill in.
+  const other = participants.length === 1 ? participants[0] : null;
+  const iOwe = text.match(new RegExp(String.raw`\bI\s+owe\s+(him|her|them|${NAME_ALT})\s+(?:${CUR}\s*)?(${NUM})\s*${MULT}?`, 'iu'));
+  const owesMe = text.match(new RegExp(String.raw`\b(he|she|they|${NAME_ALT})\s+owes?\s+me\s+(?:${CUR}\s*)?(${NUM})\s*${MULT}?`, 'iu'));
+  const owe = iOwe ?? owesMe;
+  if (!shares.length && owe) {
+    const named = /^(him|her|them|he|she|they)$/i.test(owe[1]) ? other : who(owe[1]);
+    const v = toMinor(owe[2], owe[3]);
+    if (named && v > 0) {
+      if (amount === null || amount < v) amount = v;
+      const [debtor, creditor] = iOwe ? [ME, named] : [named, ME];
+      payer = creditor;
+      shares.push({ name: debtor, value: v }, { name: creditor, value: amount - v });
+      splitMethod = 'exact';
+      if (!participants.includes(named)) participants.push(named);
+    }
+  } else if (!payer) {
+    // "taxi 300, I owe Samyak": no amount for my part, but Samyak paid
+    const owed = text.match(new RegExp(String.raw`\bI\s+owe\s+(${NAME_ALT})(?![\p{L}\p{M}])`, 'iu'));
+    if (owed) payer = who(owed[1]);
+  }
 
   const unnamedM = lower.match(new RegExp(String.raw`\b(\d{1,2}|${Object.keys(NUMBER_WORDS).filter((w) => NUMBER_WORDS[w] > 1).join('|')})\s+(?:other\s+)?(friends?|colleagues|others|guys|people|persons|roommates|flatmates|coworkers|cousins)\b`));
   let unnamedCount = 0;
@@ -227,6 +299,11 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
     const total = amount * (participants.length + unnamedCount + (includesMe ? 1 : 0));
     amount = total > 1e13 ? amount : total;
   }
+  // "split 60 40" between me and one other person: the first number is mine. Portions 60:40 are the same split.
+  if (pct && !shares.length && includesMe && other && participants.length === 1) {
+    shares.push({ name: ME, value: pct[0] }, { name: other, value: pct[1] });
+    splitMethod = 'shares';
+  }
 
   // ----- title / category / date -----
   const noBill = lower.replace(/\bbill\b/g, ' ');
@@ -236,6 +313,7 @@ export function parseExpenseText(input: string, opts: { now?: Date; defaultCurre
   const forWhat = forM && !/^(me|us|everyone|all|rs|npr|inr|\d)/i.test(forM[1]) && !names.some((n) => forM[1].includes(n.name)) ? forM[1] : null;
   let title = keyword ? cap(keyword) : forWhat ? cap(forWhat.trim()) : CATEGORIES[category].label;
   if (category === 'general' && !keyword && !forWhat) title = 'Expense';
+  if (/\bdaa?l[ -]?bhaa?t\b/.test(lower)) title = 'Dal bhat';
   title = title.slice(0, 60);
   const date = parseRelativeDate(text, now);
 
