@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'expo-router';
 import { desktopDialogs } from '@/shared/components/ui';
 import { useStore } from '@/store';
-import { Sidebar } from './Sidebar';
+import { Sidebar, TopBar } from './Sidebar';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { Toaster } from './Toaster';
 import { toast, clearToasts } from './toasts';
@@ -69,6 +69,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="flex h-dvh w-full gap-4 overflow-hidden bg-canvas p-3">
       <Sidebar onSearch={() => setPaletteOpen(true)} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <TopBar />
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl border border-line ${wide ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>{children}</div>
       </main>
       <ConfirmDialog request={request} onDone={answer} />

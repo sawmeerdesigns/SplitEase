@@ -5,6 +5,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useStore } from '@/store';
 import { visibleNotifications } from '@/core/notifications/notifications';
 import { Icon } from '@/shared/components/icons';
+import { Avatar } from '@/shared/components/ui';
 import { NotificationPopover } from './NotificationPopover';
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -15,15 +16,6 @@ export function Kbd({ children, label }: { children: ReactNode; label?: string }
     <kbd title={label} className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-surface-2 px-1.5 py-0.5 font-sans text-xs font-semibold text-muted">
       {label ? <><span aria-hidden>{children}</span><span className="sr-only">{label}</span></> : children}
     </kbd>
-  );
-}
-
-/** Small numeric pill (unread totals). */
-function Counter({ children, selected }: { children: ReactNode; selected: boolean }) {
-  return (
-    <span className={`inline-flex items-center justify-center whitespace-nowrap rounded px-1 text-xs font-semibold ${selected ? 'bg-brand text-ink' : 'bg-surface-2 text-muted'}`}>
-      {children}
-    </span>
   );
 }
 
@@ -73,13 +65,34 @@ const NAV: { key: string; label: string; icon: string; href: string; match: (p: 
   { key: 'activity', label: 'Activity', icon: 'time', href: '/activity', match: (p) => p === '/activity' },
   { key: 'insights', label: 'Insights', icon: 'pie-chart', href: '/insights', match: (p) => p === '/insights' },
   { key: 'payments', label: 'Payments', icon: 'wallet', href: '/payments', match: (p) => p.startsWith('/payment') },
-  { key: 'notifications', label: 'Notifications', icon: 'notifications', href: '/notifications', match: (p) => p === '/notifications' },
-  { key: 'account', label: 'Account', icon: 'person-circle', href: '/account', match: (p) => p === '/account' },
 ];
+
+/** Top bar above the page (desktop): notifications (opens the panel) and your profile (Account). */
+export function TopBar() {
+  const path = usePathname();
+  const me = useStore((s) => s.users.find((u) => u.id === s.session?.userId));
+  const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
+  const onAccount = path === '/account';
+  return (
+    <header className="flex h-14 shrink-0 items-center justify-end gap-2 px-1">
+      <NotificationPopover selected={path === '/notifications'} placement="bottom end"
+        className={`relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
+        <Icon name="notifications" size={24} color="#d4d4d4" />
+        <span className="sr-only">{unread ? `Notifications, ${unread} unread` : 'Notifications'}</span>
+        {unread > 0 && <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-ink">{unread > 99 ? '99+' : unread}</span>}
+      </NotificationPopover>
+      <a href="/account" aria-current={onAccount ? 'page' : undefined}
+        onClick={(e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); go('/account'); } }}
+        className={`flex h-11 items-center gap-2 rounded-full pl-1 pr-3 ${onAccount ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
+        <Avatar user={me} size={32} />
+        <span className="max-w-[180px] truncate text-sm font-medium text-ink">{me?.name ?? 'Account'}</span>
+      </a>
+    </header>
+  );
+}
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const path = usePathname();
-  const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
   return (
     <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
       <a href="/" aria-label="SplitEase, go to Home" className="block cursor-pointer rounded-lg px-2 pt-1 text-xl font-semibold tracking-tight text-ink hover:opacity-80"
@@ -103,8 +116,6 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
               label={n.label}
               href={n.href}
               selected={selected}
-              badge={n.key === 'notifications' && unread > 0 ? <Counter selected={selected}>{unread > 99 ? '99+' : unread}</Counter> : undefined}
-              popover={n.key === 'notifications'}
             />
           );
         })}

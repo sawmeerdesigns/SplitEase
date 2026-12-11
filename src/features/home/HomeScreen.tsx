@@ -92,9 +92,9 @@ export default function HomeScreen() {
       {top.length > 0 && (
         <>
           <View className="mb-2 mt-3 flex-row items-center justify-between">
-            <Text className="text-[13px] font-medium text-muted">Biggest balances</Text>
+            <Text className="text-[13px] font-medium text-muted">Friends</Text>
             <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" accessibilityLabel="See all friends" hitSlop={8}>
-              <Text className="text-[13px] font-medium text-brand">See all</Text>
+              <Text className="text-[13px] font-medium text-brand">View more</Text>
             </Pressable>
           </View>
           <View className="mb-3 overflow-hidden rounded-2xl border border-line bg-surface">
@@ -115,7 +115,7 @@ export default function HomeScreen() {
       <View className="mb-2 mt-3 flex-row items-center justify-between">
         <Text className="text-[13px] font-medium text-muted">Recent activity</Text>
         <Pressable onPress={() => router.push('/activity')} accessibilityRole="button" accessibilityLabel="See all activity" hitSlop={8}>
-          <Text className="text-[13px] font-medium text-brand">See all</Text>
+          <Text className="text-[13px] font-medium text-brand">View more</Text>
         </Pressable>
       </View>
       {recent.length ? (
