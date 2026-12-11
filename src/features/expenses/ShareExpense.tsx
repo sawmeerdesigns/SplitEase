@@ -2,7 +2,9 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useStore } from '@/store';
-import { expenseSettled, expenseSummaryText, localDate } from '@/core/sharing/expenseSummary';
+import { expenseSettled, expenseSummaryText, localDate, sharedSummary } from '@/core/sharing/expenseSummary';
+import { WEB_URL } from '@/config/env';
+import { publishSummary } from '@/infrastructure/supabase/repositories/share.repo';
 import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
@@ -16,9 +18,9 @@ import type { Expense } from '@/core/types';
  * then shared or saved). Both carry only what the expense screen already shows: no emails, notes, comments or receipt.
  */
 export function ShareExpense({ e }: { e: Expense }) {
-  const { users, groups, expenses, settlements } = useStore();
+  const { users, groups, expenses, settlements, session } = useStore();
   const card = useRef<ComponentRef<typeof View>>(null);
-  const [busy, setBusy] = useState<'' | 'image' | 'save'>('');
+  const [busy, setBusy] = useState<'' | 'image' | 'save' | 'link'>('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const group = groups.find((g) => g.id === e.groupId) ?? null;
   const name = (id: string) => users.find((u) => u.id === id)?.name;
@@ -35,6 +37,22 @@ export function ShareExpense({ e }: { e: Expense }) {
     } catch (err: any) {
       if (err?.name === 'AbortError') return; // web share sheet closed
       setMsg({ ok: false, text: 'No share sheet here. Use Image or Save instead.' });
+    }
+  };
+  // Public link (/s/<token> on the web app): anyone can open it, no account needed. Cloud accounts only.
+  const base = WEB_URL ?? (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined);
+  const shareLink = async () => {
+    setMsg(null);
+    if (!base) return setMsg({ ok: false, text: 'Links need the web app’s address (EXPO_PUBLIC_WEB_URL) in this build.' });
+    setBusy('link');
+    try {
+      const token = await publishSummary(e.id, sharedSummary(e, { group, name, settled, category: CATEGORIES[e.category].label }));
+      const url = `${base}/s/${token}`;
+      await Share.share(Platform.OS === 'ios' ? { url, message: e.description } : { title: e.description, message: url }).catch(() => setMsg({ ok: true, text: url }));
+    } catch {
+      setMsg({ ok: false, text: 'Couldn’t create a link. Check you’re online and the expense has synced, then try again.' });
+    } finally {
+      setBusy('');
     }
   };
   const image = async (what: 'image' | 'save') => {
@@ -57,9 +75,10 @@ export function ShareExpense({ e }: { e: Expense }) {
   };
 
   return (
-    <Disclosure title="Share summary" summary="As text, or as an image to share or save">
+    <Disclosure title="Share summary" summary="As text, a link, or an image to share or save">
       <View className="mt-3 flex-row gap-2">
         <View className="flex-1"><Button small variant="secondary" icon="share-social" title="Text" onPress={shareText} /></View>
+        {session?.mode === 'cloud' && <View className="flex-1"><Button small variant="secondary" icon="link" title="Link" pending={busy === 'link' && 'Creating…'} onPress={shareLink} /></View>}
         <View className="flex-1"><Button small variant="secondary" icon="image" title="Image" pending={busy === 'image' && 'Preparing…'} onPress={() => image('image')} /></View>
         <View className="flex-1"><Button small variant="secondary" icon="download" title="Save" pending={busy === 'save' && 'Saving…'} onPress={() => image('save')} /></View>
       </View>

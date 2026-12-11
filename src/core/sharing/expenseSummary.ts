@@ -1,4 +1,4 @@
-import type { Expense, Group, Settlement } from '../types/index.ts';
+import type { Currency, Expense, Group, Settlement } from '../types/index.ts';
 import { groupBalances, groupData } from '../balances/balances.ts';
 import { pairwiseDebts } from '../debt-simplification/debtSimplifier.ts';
 import { formatMoney } from '../money/currency.ts';
@@ -52,4 +52,34 @@ export function expenseSummaryText(e: Expense, ctx: { group?: Pick<Group, 'name'
     'Shared from SplitEase',
   ];
   return lines.join('\n');
+}
+
+/** What a public share link shows: a snapshot with display names only (no ids, emails, notes, comments or receipt). */
+export interface SharedSummary {
+  title: string;
+  category: string;
+  group: string | null;
+  date: string; // YYYY-MM-DD
+  currency: Currency;
+  amount: number; // minor units
+  paidBy: { name: string; amount: number }[];
+  shares: { name: string; amount: number }[];
+  owes: { from: string; to: string; amount: number }[];
+  settled: boolean;
+}
+
+export function sharedSummary(e: Expense, ctx: { group?: Pick<Group, 'name'> | null; name: (id: string) => string | undefined; settled: boolean; category: string; tzOffsetMin?: number }): SharedSummary {
+  const nm = (id: string) => ctx.name(id) || 'Someone';
+  return {
+    title: e.description,
+    category: ctx.category,
+    group: ctx.group?.name ?? null,
+    date: localDate(e.date, ctx.tzOffsetMin),
+    currency: e.currency,
+    amount: e.amount,
+    paidBy: e.payers.filter((p) => p.amount).map((p) => ({ name: nm(p.userId), amount: p.amount })),
+    shares: e.splits.map((s) => ({ name: nm(s.userId), amount: s.amount })),
+    owes: pairwiseDebts([e]).map((t) => ({ from: nm(t.from), to: nm(t.to), amount: t.amount })),
+    settled: ctx.settled,
+  };
 }

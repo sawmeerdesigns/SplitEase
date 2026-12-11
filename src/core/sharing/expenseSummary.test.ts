@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { expenseSettled, expenseSummaryText, localDate } from './expenseSummary.ts';
+import { expenseSettled, expenseSummaryText, localDate, sharedSummary } from './expenseSummary.ts';
 import type { Expense, Settlement } from '../types/index.ts';
 
 const e: Expense = {
@@ -71,4 +71,17 @@ test('dates are local calendar dates: 19:00 UTC is the next day in Nepal (+05:45
   const x = { id: 'x', groupId: null, description: 'Late snack', amount: 100, currency: 'NPR', originalAmount: 100, originalCurrency: 'NPR', exchangeRate: 1,
     payers: [{ userId: 'a', amount: 100 }], splits: [{ userId: 'a', amount: 100 }], date: '2026-12-01T19:00:00Z' } as unknown as Expense;
   assert.match(expenseSummaryText(x, { name: () => 'A', settled: true, tzOffsetMin: 345 }), /^Date: 2026-12-02$/m);
+});
+
+test('shared summary is a names-only snapshot: no ids, emails, notes, comments or receipt', () => {
+  const s = sharedSummary(e, { group: { name: 'Pokhara Trip' }, name: (id) => names[id], settled: false, category: 'Food & Drink', tzOffsetMin: 0 });
+  assert.deepEqual(s, {
+    title: 'Dinner at Moondance', category: 'Food & Drink', group: 'Pokhara Trip', date: '2026-12-01', currency: 'NPR', amount: 90000,
+    paidBy: [{ name: 'Aarav Shrestha', amount: 90000 }],
+    shares: [{ name: 'Aarav Shrestha', amount: 30000 }, { name: 'Priya Gurung', amount: 30000 }, { name: 'Rohan Mehta', amount: 30000 }],
+    owes: [{ from: 'Priya Gurung', to: 'Aarav Shrestha', amount: 30000 }, { from: 'Rohan Mehta', to: 'Aarav Shrestha', amount: 30000 }],
+    settled: false,
+  });
+  const json = JSON.stringify(s);
+  for (const leak of ['secret note', 'private comment', 'r.jpg', 'priya"', '"me"']) assert.ok(!json.includes(leak), leak);
 });

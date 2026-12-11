@@ -384,6 +384,21 @@ await as(A,'QA groups: an empty group can still change currency', `update groups
 await as(B,'QA setup: E9 recurring', `select save_expense(${ejr(null, 'monthly')}, ${sh([[B,1000]])}, ${sh([[A,500],[B,500]])})`, true);
 await as(C,'QA outsider gets no answer from is_member_of / in_recurring_expense', `select is_member_of('${G9}','${B}') m, in_recurring_expense('${G9}','${B}',null) r`, (o) => o === '[{"m":false,"r":false}]');
 await as(A,'QA member still gets answers', `select is_member_of('${G9}','${B}') m, in_recurring_expense('${G9}','${B}',null) r`, (o) => o === '[{"m":true,"r":true}]');
+// Public share links (shared_summaries)
+const TOK = 'tok_abcdefghijklmnopqrstuvwx', TOK2 = 'tok_zzzzzzzzzzzzzzzzzzzzzzzz';
+const share = (tok, eid, by) => `insert into shared_summaries(token,expense_id,created_by,payload) values ('${tok}','${eid}','${by}','{"title":"Dinner"}')`;
+await as(A,'SHARE A publishes a summary of an expense A can see', share(TOK,E9,A), true);
+await as(C,'SHARE outsider C cannot publish A\'s expense', share(TOK2,E9,C), false);
+await as(C,'SHARE C cannot publish as A', share(TOK2,E3,A), false);
+await as(A,'SHARE a short (guessable) token is refused', share('short',E9,A), false);
+await as(A,'SHARE A shares a deleted expense', share('tok_deleteddeleteddeleted0',E,A), true);
+await as(C,'SHARE a deleted expense\'s link shows nothing', `select get_shared_summary('tok_deleteddeleteddeleted0') p`, (o) => o === '[{"p":null}]');
+await as(C,'SHARE anyone with the token reads it', `select get_shared_summary('${TOK}') p`, (o) => o.includes('Dinner'));
+await as(C,'SHARE a wrong token reads nothing', `select get_shared_summary('${TOK2}') p`, (o) => o === '[{"p":null}]');
+await as(C,'SHARE C cannot list summaries', `select token from shared_summaries`, (o) => o === '[]');
+await as(B,'SHARE B (group member) cannot list A\'s links either', `select token from shared_summaries`, (o) => o === '[]');
+await as(B,'SHARE B cannot revoke A\'s link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o === '[]');
+await as(A,'SHARE A revokes own link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o.includes(TOK));
 {
   const r = (await db.query(`select id, file_size_limit, allowed_mime_types from storage.buckets order by id`)).rows;
   const ok = r.length === 3 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));

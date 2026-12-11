@@ -4,3 +4,4 @@ export { default as ExpenseDetailScreen } from './ExpenseDetailScreen';
 export { default as ScanReceiptScreen } from './ScanReceiptScreen';
 export { getPrefill, putPrefill } from './prefill';
 export type { ExpensePrefill } from './prefill';
+export { default as SharedSummaryScreen } from './SharedSummaryScreen';
