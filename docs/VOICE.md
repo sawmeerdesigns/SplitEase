@@ -17,6 +17,9 @@ AssistantScreen ─ VoiceInput.tsx (features/assistant)          UI: states, mic
 - `startListening(locale, { onStart, onText, onError, onEnd })` checks on-device support, asks for the microphone, then starts. It returns `{ ok: true, session }` (with `stop()` and `cancel()`) or `{ ok: false, reason }`. The reason is a message for the user.
 - The locale is a parameter (`'en-US'` today). `VoiceInput` keeps it in one constant.
 - The transcript only fills the text box. When listening ends, `AssistantScreen` reads it with the offline parser (`parseDescription`) into a draft. Nothing is saved until the user taps "Confirm and add".
+- Listening ends after about 2 s without new words (a timer in `VoiceInput`, on every platform), or on a tap. iOS also stops by itself after 3 s of silence (fixed in the library); Android is asked for 2 s with `androidIntentOptions.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS`, which the recognizer may ignore.
+- `startListening(locale, handlers, hints)`: `hints` are your friends' and groups' names plus a few everyday words (momo, hajar…). They go to `contextualStrings` (iOS `SFSpeechRecognitionRequest.contextualStrings`; Android 13+ `EXTRA_BIASING_STRINGS`) so names are spelled right. They stay on the device like the audio. Web ignores them.
+- The parser is built for transcripts (`src/core/parsing/spoken.ts`): spoken numbers ("fifteen hundred", "paanch saya", "dui hajar"), fillers, romanised Nepali ("maile tire", "Ram ra Sita sanga"), lowercase names, and names heard one or two letters off a friend's first name.
 - `VoiceInput` states: idle → preparing (support check, permission, language-pack install on web) → listening (only after the engine's `start` event) → done, or error with a recovery message. A synchronous guard stops two sessions starting at once. Unmounting cancels the session, and no handler runs after that.
 
 ## Engines and on-device behaviour per platform
@@ -49,7 +52,7 @@ Why the library's web module isn't used: it creates a plain `webkitSpeechRecogni
 ## Languages
 
 - English (`en-US`) now.
-- Nepali (`ne-NP`) isn't verified. Whether Apple, Android System Intelligence or Chrome offer an on-device Nepali model is unknown. To try it, pass `'ne-NP'` instead of the `LOCALE` constant in `VoiceInput.tsx`. The adapter will refuse with a message if the model isn't available. The parser (`parseDescription`) would also need to handle Nepali text.
+- Nepali (`ne-NP`) isn't verified. Whether Apple, Android System Intelligence or Chrome offer an on-device Nepali model is unknown. To try it, pass `'ne-NP'` instead of the `LOCALE` constant in `VoiceInput.tsx`. The adapter will refuse with a message if the model isn't available. The parser already reads romanised Nepali-English; Devanagari text is not handled.
 - A whisper.cpp WebAssembly engine for browsers without on-device Web Speech is planned for later. It isn't built.
 
 ## Needs manual testing on real devices

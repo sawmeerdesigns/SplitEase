@@ -16,6 +16,7 @@ import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
 
+const VOICE_WORDS = ['momo', 'chowmein', 'dal bhat', 'thakali', 'khaja', 'chiya', 'Pathao', 'inDrive', 'rupees', 'hajar', 'saya', 'lakh', 'maile tire', 'sanga'];
 const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Exact amounts', percent: 'Percentages', adjust: 'Adjustments', items: 'By item' };
 
 /**
@@ -33,6 +34,12 @@ export default function AssistantScreen() {
   const [result, setResult] = useState<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string; text: string } | null>(null);
   const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {}, friendId: params.friendId });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
+  // Words the on-device recognizer should expect: your people's and groups' names first, then everyday words
+  const voiceHints = useMemo(() => [
+    ...users.filter((u) => u.id !== me).flatMap((u) => [u.name, u.name.trim().split(/\s+/)[0]]),
+    ...groups.map((g) => g.name),
+    ...VOICE_WORDS,
+  ], [users, groups, me]);
 
   const read = async (t = text) => {
     if (!t.trim()) return;
@@ -96,7 +103,7 @@ export default function AssistantScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
       <Stack.Screen options={{ title: 'Describe an expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
-        <View className="mt-4"><VoiceInput onText={setText} onDone={(t) => read(t)} /></View>
+        <View className="mt-4"><VoiceInput onText={setText} onDone={(t) => read(t)} hints={voiceHints} /></View>
         <Input
           value={text}
           onChangeText={setText}

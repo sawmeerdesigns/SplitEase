@@ -6,21 +6,24 @@ import { Icon } from '@/shared/components/icons';
 
 // ponytail: English only; pass the user's locale here once Nepali (ne-NP) is verified on devices.
 const LOCALE = 'en-US';
+// A pause this long after the last new word ends listening, so no second tap is needed.
+const SILENCE_MS = 2000;
 
 type State = 'idle' | 'preparing' | 'listening' | 'done' | 'error';
 
 const HINT: Record<Exclude<State, 'error'>, string> = {
-  idle: 'Tap and say it',
+  idle: 'Tap and say it, e.g. “momo five hundred with Ram, I paid”',
   preparing: 'Getting the microphone ready…',
-  listening: 'Listening… tap to finish',
-  done: 'Got it. Tap to say it again',
+  listening: 'Listening… pause or tap to finish',
+  done: 'Got it. Fix the text below if needed, or tap to say it again',
 };
 
 /**
- * Tap, say the expense, tap again (or pause). Speech is recognised on this device only (see docs/VOICE.md);
+ * Tap, say the expense, then pause or tap again. Speech is recognised on this device only (see docs/VOICE.md);
  * the words land in the text box live, so they can be corrected, and nothing is added until "Confirm and add".
+ * `hints` (friends' and groups' names) help the recognizer spell them right.
  */
-export function VoiceInput({ onText, onDone }: { onText: (t: string) => void; onDone: (t: string) => void }) {
+export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string) => void; onDone: (t: string) => void; hints?: string[] }) {
   const [state, setState] = useState<State>('idle');
   const [error, setError] = useState('');
   const session = useRef<VoiceSession | null>(null);
@@ -28,21 +31,30 @@ export function VoiceInput({ onText, onDone }: { onText: (t: string) => void; on
   const last = useRef('');
   const failed = useRef(false);
   const mounted = useRef(true);
+  const silence = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cbs = useRef({ onText, onDone });
   useEffect(() => {
     cbs.current = { onText, onDone };
   });
+  const clearSilence = () => {
+    if (silence.current) clearTimeout(silence.current);
+    silence.current = null;
+  };
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearSilence();
       session.current?.cancel();
     };
   }, []);
 
   const toggle = async () => {
-    if (session.current) return session.current.stop();
+    if (session.current) {
+      clearSilence();
+      return session.current.stop();
+    }
     if (busy.current) return;
     busy.current = true;
     last.current = '';
@@ -54,6 +66,8 @@ export function VoiceInput({ onText, onDone }: { onText: (t: string) => void; on
       onText: (t) => {
         last.current = t;
         cbs.current.onText(t);
+        clearSilence();
+        silence.current = setTimeout(() => session.current?.stop(), SILENCE_MS);
       },
       onError: (m) => {
         failed.current = true;
@@ -61,13 +75,14 @@ export function VoiceInput({ onText, onDone }: { onText: (t: string) => void; on
         setState('error');
       },
       onEnd: () => {
+        clearSilence();
         session.current = null;
         busy.current = false;
         if (failed.current) return;
         setState(last.current ? 'done' : 'idle');
         if (last.current) cbs.current.onDone(last.current);
       },
-    });
+    }, hints);
     if (!r.ok) {
       busy.current = false;
       if (!mounted.current) return;

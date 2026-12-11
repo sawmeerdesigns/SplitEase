@@ -24,8 +24,12 @@ export type VoiceSession = {
 };
 export type StartResult = { ok: true; session: VoiceSession } | { ok: false; reason: string };
 
-/** Checks on-device support and the microphone permission, then starts. Locale is BCP 47, e.g. 'en-US'. */
-export async function startListening(locale: string, h: VoiceHandlers): Promise<StartResult> {
+/**
+ * Checks on-device support and the microphone permission, then starts. Locale is BCP 47, e.g. 'en-US'.
+ * `hints`: words the recognizer should expect (friends' and groups' names, "momo"): iOS contextualStrings,
+ * Android EXTRA_BIASING_STRINGS (13+). They bias recognition on the device; nothing is sent anywhere.
+ */
+export async function startListening(locale: string, h: VoiceHandlers, hints: string[] = []): Promise<StartResult> {
   let M: typeof import('expo-speech-recognition').ExpoSpeechRecognitionModule;
   try {
     M = (await import('expo-speech-recognition')).ExpoSpeechRecognitionModule;
@@ -72,7 +76,16 @@ export async function startListening(locale: string, h: VoiceHandlers): Promise<
     if (!quiet) h.onEnd();
   }
 
-  M.start({ lang: locale, interimResults: true, addsPunctuation: true, requiresOnDeviceRecognition: true });
+  M.start({
+    lang: locale,
+    interimResults: true,
+    addsPunctuation: true,
+    requiresOnDeviceRecognition: true,
+    // Apple suggests at most 100 phrases
+    contextualStrings: [...new Set(hints.map((s) => s.trim()).filter(Boolean))].slice(0, 100),
+    // End after ~2 s of silence (the recognizer may ignore it; VoiceInput also stops after 2 s without new words)
+    androidIntentOptions: { EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 2000 },
+  });
   return {
     ok: true,
     session: {

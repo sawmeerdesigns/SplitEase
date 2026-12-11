@@ -36,8 +36,11 @@ function onDeviceCtor(): RecognitionCtor | null {
   return C && typeof C.available === 'function' && typeof C.install === 'function' && 'processLocally' in C.prototype ? C : null;
 }
 
-/** Call from the tap handler: installing a language pack needs a user gesture. */
-export async function startListening(locale: string, h: VoiceHandlers): Promise<StartResult> {
+/**
+ * Call from the tap handler: installing a language pack needs a user gesture.
+ * `_hints` (names to expect) are unused here: on-device Web Speech has no stable biasing API yet.
+ */
+export async function startListening(locale: string, h: VoiceHandlers, _hints: string[] = []): Promise<StartResult> {
   const C = onDeviceCtor();
   const opts = { langs: [locale], processLocally: true };
   try {
