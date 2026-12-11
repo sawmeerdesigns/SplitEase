@@ -30,6 +30,8 @@ export interface Group {
   createdAt: string;
   /** only the creator can remove other members (cloud rule); missing on rows saved before it was tracked */
   createdBy?: string;
+  /** a local uri (demo / picked here, not uploaded yet) or a short-lived signed URL from the private group-photos bucket; null = removed here, not synced yet */
+  photo?: string | null;
 }
 
 export interface Share { userId: string; amount: number }

@@ -88,6 +88,33 @@ test('a refused receipt photo never rolls back the expense', async () => {
   assert.ok(g.__notes.some(([t]: string[]) => t === 'Receipt not attached'));
 });
 
+test('a group photo picked offline uploads after the group and its members; removing it clears and deletes it', async () => {
+  const srv = fresh();
+  const grp = useStore.getState().addGroup({ name: 'Trip', emoji: 'x', memberIds: [ME], currency: 'NPR', photo: 'data:image/jpeg;base64,/9j/2Q==' });
+  await syncNow();
+  const log = g.__log as any[];
+  const up = log.findIndex((o) => o.kind === 'storage.upload' && o.bucket === 'group-photos' && o.path === `${grp.id}/photo.jpg`);
+  assert.ok(up > log.findIndex((o) => o.table === 'group_members' && o.kind === 'upsert'), 'uploaded before the member row existed');
+  assert.ok(log.some((o) => o.table === 'groups' && o.kind === 'update' && o.row.photo_path === `${grp.id}/photo.jpg`));
+  assert.ok(!('photo_path' in log.find((o) => o.table === 'groups' && o.kind === 'upsert').row), 'a push without a change must not touch photo_path');
+  g.__log.length = 0;
+  srv.t.groups[0].photo_path = `${grp.id}/photo.jpg`;
+  useStore.getState().updateGroup(grp.id, { photo: null });
+  await syncNow();
+  assert.equal(g.__log.find((o: any) => o.table === 'groups' && o.kind === 'upsert').row.photo_path, null);
+  assert.ok(g.__log.some((o: any) => o.kind === 'storage.remove' && o.bucket === 'group-photos' && o.paths[0] === `${grp.id}/photo.jpg`));
+});
+
+test('a refused group photo never rolls back the group', async () => {
+  const srv = fresh();
+  srv.inject['storage.upload'] = () => ({ data: null, error: { message: 'mime type not supported', status: 400, statusCode: '415' } });
+  const grp = useStore.getState().addGroup({ name: 'Trip', emoji: 'x', memberIds: [ME], currency: 'NPR', photo: 'data:image/gif;base64,R0lGOD==' });
+  await syncNow();
+  assert.ok(useStore.getState().groups.some((x) => x.id === grp.id), 'group lost');
+  assert.ok(g.__notes.some(([t]: string[]) => t === 'Group photo not saved'));
+  assert.deepEqual(g.__notes.filter(([t]: string[]) => t === 'Change undone'), []);
+});
+
 test('a receipt URL that is not ours is never fetched', async () => {
   assert.equal(await receiptUrl('https://tracker.example/pixel.gif'), '');
   assert.equal(await receiptUrl('file:///tmp/r.jpg'), 'file:///tmp/r.jpg');

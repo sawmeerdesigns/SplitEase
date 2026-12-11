@@ -53,7 +53,7 @@ npm run test:live           # two-account round trip against the running server
 Ports are moved up by 100 from Supabase's defaults so this can run next to another local Supabase project. On the Android emulator, use `http://10.0.2.2:54421` as the URL. `127.0.0.1` there means the emulator itself.
 
 **Hosted:**
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor (or `supabase link` + `supabase db push`). It sets up the tables, RLS, helper functions and the private `receipts`, `payment-qr` and `avatars` storage buckets. An existing project only needs the migrations in `supabase/migrations/` it has not run yet (`supabase db push` does this).
+1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor (or `supabase link` + `supabase db push`). It sets up the tables, RLS, helper functions and the private `receipts`, `payment-qr`, `avatars` and `group-photos` storage buckets. An existing project only needs the migrations in `supabase/migrations/` it has not run yet (`supabase db push` does this).
 2. Copy `.env.example` to `.env` and fill in the URL and publishable (anon) key.
 3. Restart `npx expo start`. Email/password sign-up and sign-in now work.
 

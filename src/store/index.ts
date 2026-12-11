@@ -51,7 +51,7 @@ interface State extends Data {
   addGuest(name: string, note: string): User;
   /** Move every reference from a guest to a registered account (after explicit confirmation). */
   linkGuest(guestId: string, profileId: string): void;
-  addGroup(g: Pick<Group, 'name' | 'emoji' | 'memberIds' | 'currency'>): Group;
+  addGroup(g: Pick<Group, 'name' | 'emoji' | 'memberIds' | 'currency' | 'photo'>): Group;
   updateGroup(id: string, patch: Partial<Group>): void;
   addMembers(groupId: string, ids: string[]): void;
   /** Local half of removing a member (cloud: removeMemberRemote() deletes on the server first). */

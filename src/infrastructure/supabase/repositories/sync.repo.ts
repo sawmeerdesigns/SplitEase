@@ -7,7 +7,7 @@ import { parsePrefs } from '@/core/notifications/notifications';
 import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';
 import { db, check } from './db';
 import { pushExpense } from './expenses.repo';
-import { signAvatars } from './storage.repo';
+import { pushGroupPhoto, signUrls } from './storage.repo';
 import { scheduleSync } from '@/infrastructure/sync/sync';
 
 // ---------- Sync: push dirty local rows, then pull the server truth ----------
@@ -94,10 +94,16 @@ async function push(s: Data & { session: { userId: string } | null }, dirty: Set
     await each(g.id, `Group "${g.name}"`, async () => {
       check(await db().from('groups').upsert({
         id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplify_debts: g.simplifyDebts, created_at: g.createdAt,
+        ...(g.photo === null && { photo_path: null }), // otherwise untouched here: a stale copy never clears someone else's photo
       }, { onConflict: 'id' }));
       const { users, guestIds } = membersToPush(g, (id) => guests.has(id));
       if (users.length) check(await db().from('group_members').upsert(users.map((user_id) => ({ group_id: g.id, user_id })), { onConflict: 'group_id,user_id', ignoreDuplicates: true }));
       if (guestIds.length) check(await db().from('group_members').upsert(guestIds.map((guest_id) => ({ group_id: g.id, guest_id })), { onConflict: 'group_id,guest_id', ignoreDuplicates: true }));
+      await pushGroupPhoto(g.id, g.photo).catch((err) => {
+        if (!isRejection(err)) throw err; // offline: retry the whole group later
+        // The photo was refused (type, size): never let that roll back the group itself.
+        notify('Group photo not saved', `"${g.name}" keeps its icon: ${err?.message ?? err}`);
+      });
     });
   }
 
@@ -181,7 +187,7 @@ export async function setAvatarRemote(uri: string | null): Promise<string | unde
   const blob = await (await fetch(uri)).blob();
   check(await db().storage.from('avatars').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
   check(await db().from('profiles').update({ avatar_path: path }).eq('id', me));
-  return (await signAvatars([path]))[path];
+  return (await signUrls('avatars', [path]))[path];
 }
 
 /** PostgREST caps responses (default 1000 rows) — page until exhausted. */
@@ -207,6 +213,7 @@ async function pull() {
       'expense_receipts', 'receipt_items', 'receipt_item_assignments'].map(fetchAll),
   );
   const pid = (r: any) => r.user_id ?? r.guest_id; // participant: account or guest
+  const groupPhotos = await signUrls('group-photos', groups.map((g) => g.photo_path).filter(Boolean));
 
   const byExpense = <T,>(rows: any[], map: (r: any) => T) => {
     const m: Record<string, T[]> = {};
@@ -229,7 +236,7 @@ async function pull() {
 
   const server = {
     groups: groups.map((g): Group => ({
-      id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplifyDebts: g.simplify_debts, createdAt: g.created_at, createdBy: g.created_by,
+      id: g.id, name: g.name, emoji: g.emoji, color: g.color, currency: g.currency, simplifyDebts: g.simplify_debts, createdAt: g.created_at, createdBy: g.created_by, photo: groupPhotos[g.photo_path],
       memberIds: members.filter((m) => m.group_id === g.id).map(pid),
     })),
     expenses: expenses.map((e): Expense => ({
@@ -256,7 +263,7 @@ async function pull() {
   const me = useStore.getState().session!.userId;
   ids.add(me); // my own name, picture and settings
   const rows = check(await db().from('profiles').select('id,email,name,color,avatar_path,default_currency,notification_prefs').in('id', [...ids])) as any[];
-  const avatarUrls = await signAvatars(rows.map((r) => r.avatar_path).filter(Boolean));
+  const avatarUrls = await signUrls('avatars', rows.map((r) => r.avatar_path).filter(Boolean));
   const profiles = rows.map((r): User => ({ id: r.id, email: r.email, name: r.name, color: r.color, avatar: avatarUrls[r.avatar_path] }));
   const mine = rows.find((r) => r.id === me);
   // Linked guests are tombstones: their rows already point at the account.
