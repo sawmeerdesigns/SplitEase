@@ -23,16 +23,20 @@ const MAX_LINES = 400;
 const MAX_LINE = 200;
 const MAX_MINOR = 1e11; // 1 billion major units: anything bigger is OCR noise
 
-/** Fix the classic OCR swaps: O/o inside numbers -> 0, l/I/| next to digits -> 1, 0 between letters -> O. */
+/**
+ * Fix the classic OCR swaps: O/o inside numbers -> 0, l/I/| next to digits -> 1, S inside numbers -> 5,
+ * 0 between letters -> O; Devanagari digits (०-९) -> 0-9; specks after the last amount ("Rs.40.00." / "30,00 *") dropped.
+ */
 export function cleanOcrLine(line: string): string {
-  let s = line.replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_LINE);
+  let s = line.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_LINE);
   for (let i = 0; i < 3; i++) {
     s = s
       .replace(/(?<=\d[.,]?)[oO]|(?<=^|[\s.,₹$€£])[oO](?=[.,]?\d)/g, '0')
-      .replace(/(?<=^|\s)[lI](?=\d)/g, '1')
+      .replace(/(?<=^|[\s.,₹$€£])[lI](?=\d)/g, '1') // also right after "Rs."
+      .replace(/(?<=\d)S(?=\d)|(?<=^|\s)S(?=\d+[.,]\d\d$)/g, '5') // 2S0.00, "Total S30.00"
       .replace(/(?<=[A-Za-z])0(?=[A-Za-z])/g, 'O');
   }
-  return s;
+  return s.replace(/(?<=\d)[\s'"`*º°.,~’‘“”•·]+$/, '');
 }
 
 /** "1,234.50" / "1,20,000" / "12,50" (decimal comma) -> minor units; null if not money-shaped. */
@@ -119,16 +123,16 @@ function classify(line: string): { kind: Kind; priority: number } {
   if (/^items?\s*:?$/.test(s.trim()) || /\b(qty|quantity)\b.*\b(rate|price|amount|amt)\b|^(particulars|description|item)s?\b.*\b(amount|amt|price)\b/.test(s)) return { kind: 'header', priority: 0 };
   if (/\bincl(\.|uded|uding|usive)?\b/.test(s)) return { kind: 'ignore', priority: 0 }; // VAT already inside prices
   if (/taxable|\btax\s*invoice|(vat|pan|tax|gst)\s*(no|reg|number|#|id)\b|gstin|\bpan\b/.test(s)) return { kind: 'ignore', priority: 0 };
-  if (/sub\s*-?\s*tota?l|total\s*before|gross\s*(amount|total)/.test(s)) return { kind: 'subtotal', priority: 0 };
+  if (/su[bs8]\s*-?\s*tota?l|total\s*before|gross\s*(amount|total)/.test(s)) return { kind: 'subtotal', priority: 0 };
   if (/\b(cash|change|tender(ed)?|card|visa|master\s*card|amex|upi|esewa|khalti|fonepay|paid|payment|round(ing)?\s*(off|adj)?|balance(?!\s*due)|refund|points?)\b/.test(s)) return { kind: 'ignore', priority: 0 };
-  if (/grand\s*tota?l/.test(s)) return { kind: 'total', priority: 3 };
-  if (/net\s*(tota?l|amount|payable)|amount\s*(due|payable)|balance\s*due|total\s*(due|payable|amount)|bill\s*amount/.test(s)) return { kind: 'total', priority: 2 };
+  if (/grand\s*tota?l|कुल\s*जम्मा/.test(s)) return { kind: 'total', priority: 3 };
+  if (/net\s*(tota?l|amount|payable)|amount\s*(due|payable)|balance\s*due|total\s*(due|payable|amount)|bill\s*amount|^payable\b/.test(s)) return { kind: 'total', priority: 2 };
   if (/\btota?l\s*(?:no\.?\s*of\s*)?(?:qty|quantity|items?|pcs|pieces|units|savings?|saved|you\s*saved)\b/.test(s)) return { kind: 'ignore', priority: 0 }; // a count or a memo, not the bill
   if (/\btota?l\s*(?:discount|disc)\b/.test(s)) return { kind: 'discount', priority: 0 };
-  if (/\btota?l\b/.test(s)) return { kind: 'total', priority: 1 };
-  if (/discount|\bdisc\b|\bless\b|coupon|promo|savings?\b|\boff\b/.test(s)) return { kind: 'discount', priority: 0 };
-  if (/service|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity/.test(s)) return { kind: 'service', priority: 0 };
-  if (/\b(vat|gst|cgst|sgst|igst|utgst|hst|pst|tax|cess)\b/.test(s)) return { kind: 'tax', priority: 0 };
+  if (/\btota?l\b|जम्मा/.test(s)) return { kind: 'total', priority: 1 };
+  if (/discount|\bdisc\b|\bless\b|coupon|promo|savings?\b|\boff\b|छुट/.test(s)) return { kind: 'discount', priority: 0 };
+  if (/service|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity|सेवा\s*शुल्क/.test(s)) return { kind: 'service', priority: 0 };
+  if (/\b(vat|gst|cgst|sgst|igst|utgst|hst|pst|tax|cess)\b|भ्याट|मू\.?\s*अ\.?\s*कर/.test(s)) return { kind: 'tax', priority: 0 };
   if (/\b(tel|phone|mobile|ph|fax|invoice|bill\s*no|receipt\s*no|order\s*(no|#)|token|table|cashier|server|waiter|guest|pax|covers?|thank|visit|www\.|https?:|@\w|date|time|kot|counter|terminal)\b/.test(s)) return { kind: 'ignore', priority: 0 };
   if (/\b(st|street|road|rd|marg|ave|avenue|chowk|tole|nagar|floor|lane|blvd|suite)\b\.?/.test(s) && !endsWithAmount(line, tokens(line).at(-1))) return { kind: 'ignore', priority: 0 };
   return { kind: null, priority: 0 };
@@ -146,23 +150,25 @@ function normalizeMoney(line: string): string {
 }
 
 const BOILERPLATE = /tax\s*invoice|invoice|receipt|estimate|bill\b|welcome|abbreviated|original|copy|customer|duplicate/i;
-const letters = (s: string) => (s.match(/[a-z]/gi) ?? []).length;
+const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length; // any script: Devanagari item names count
 
 function parseItem(line: string): ReceiptLine | null {
   let l = line.replace(/^\s*\d{1,2}[.)]\s+/, ''); // "1. Momo" / "2) Tea": a row index, not a quantity
   let qty: number | null = null;
   const lead = l.match(/^(\d{1,3})\s*[x×*]\s*/i) ?? l.match(/^(\d{1,2})\s+(?=[a-z])/i); // "2 x Momo", "2x Momo", "2 Momo"
-  if (lead) { qty = +lead[1]; l = l.slice(lead[0].length).replace(/^\d{1,3}[.)]\s+(?=\p{L})/u, ''); } // "1 x 04. Hookah": a menu code
+  const bare = !!lead && !/[x×*]/i.test(lead[0]); // "1 Chicken Momo 2 250 500": maybe a row number, see the columns below
+  if (lead) { qty = +lead[1]; l = l.slice(lead[0].length).replace(/^\d{1,3}[.),]\s*(?=\p{L})/u, ''); } // "1 x 04. Hookah" / "04.Hookah" / "04, Hookah": a menu code
   const toks = tokens(l);
   const last = toks.at(-1);
   if (!last || !endsWithAmount(l, last)) return null;
   const nums = toks.filter((t) => !/^\d{6,}$/.test(t.raw) || t === last); // long ids aren't qty/rate
   let price = last.value;
   const before = nums.slice(0, -1);
-  if (qty === null && before.length >= 2) {
+  if ((qty === null || bare) && before.length >= 2) {
+    // "qty rate amount" columns; the printed line total is kept even when qty × rate differs (qty stays informational)
     const q = before.at(-2)!, rate = before.at(-1)!;
-    if (q.value % 100 === 0 && q.value <= 99900 && !q.raw.includes('.')) qty = q.value / 100;
-    if (qty !== null && qty * rate.value !== price) { /* keep the printed line total; qty stays informational */ }
+    const colQty = q.value % 100 === 0 && q.value <= 99900 && !q.raw.includes('.') ? q.value / 100 : null;
+    if (colQty !== null && (qty === null || colQty * rate.value === price)) qty = colQty;
   } else if (qty === null && before.length === 1) {
     const q = before[0];
     const between = l.slice(q.end, last.start);
@@ -218,7 +224,7 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
 
   let merchant: string | null = null;
   for (const l of lines.slice(0, 5)) {
-    const name = l.replace(/[^\p{L}\p{N}&'’ ().-]/gu, '').trim();
+    const name = l.replace(/[^\p{L}\p{M}\p{N}&'’ ().-]/gu, '').trim();
     if (letters(name) >= 3 && !BOILERPLATE.test(name) && classify(l).kind === null && !hasDate(l) && !/\d{5,}/.test(l) && !tokens(l).some((t) => endsWithAmount(l, t))) {
       merchant = name.slice(0, 80);
       break;
@@ -230,16 +236,25 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
   const items: ReceiptLine[] = [];
   let subtotal: number | null = null, tax: number | null = null, serviceCharge: number | null = null, discount: number | null = null;
   let total: number | null = null, totalPriority = -1;
-  let afterTotals = false;
+  let afterTotals = false, inItems = false;
+  let wrapped: string | null = null; // a name line with no price, waiting for the line that carries its price
   for (const l of lines) {
     const { kind, priority } = classify(l);
     const t = tokens(l).at(-1);
     const amt = t && endsWithAmount(l, t) ? t.value : null;
+    const prev = wrapped;
+    wrapped = null;
+    if (kind === 'header') inItems = true;
     if (kind === 'header' || kind === 'ignore' || (hasDate(l) && kind === null)) continue;
     if (/^[:;]/.test(l)) continue; // "ORDER ID" ... ": ORD-10395": the value column of key/value pairs, never an item
     if (kind === null) {
       if (afterTotals) continue;
-      const it = parseItem(l);
+      const own = parseItem(l);
+      // a long name wrapped onto two lines: "Rice 25kg" / "2 x 150.00 300.00" (price line has no name), or, once the
+      // item rows have started, "Chicken Tandoori Pizza" / "Large 1 1,050.00" ("+ cheese" style modifier lines excluded)
+      const it = (prev && amt !== null && (!own || (inItems && !/^[+\-*>]/.test(prev))) ? parseItem(`${prev} ${l}`) : null) ?? own;
+      if (!it && amt === null && letters(l) >= 2) wrapped = l;
+      if (it) inItems = true;
       if (it && it.price < 0) {
         // cancels an earlier line of that price, else it's a discount
         const k = items.findLastIndex((x) => x.price === -it.price);
