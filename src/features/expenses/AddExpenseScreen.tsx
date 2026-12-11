@@ -11,12 +11,12 @@ import { CATEGORIES, detectCategory } from '@/core/categories/categories';
 import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { CategoryTile, Icon, groupIcon } from '@/shared/components/icons';
+import { CategoryTile, Icon } from '@/shared/components/icons';
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Pill, SectionTitle, Toggle, goBack, Input } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
-import { AddPersonByName } from '@/shared/components/AddPersonByName';
+import { FriendPicker, GroupPicker } from '@/shared/components/RecentPicker';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { DateInput, Dropzone } from '@/shared/components/DesktopViews';
 
@@ -44,7 +44,7 @@ export default function AddExpenseScreen() {
   const pfScope = pf && (pf.groupId === undefined || pf.groupId === null || groups.some((g) => g.id === pf.groupId));
 
   // ----- scope -----
-  const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : pfScope && pf.groupId !== undefined ? pf.groupId : params.groupId ?? (params.friendId ? null : groups[0]?.id ?? null));
+  const [groupId, setGroupId] = useState<string | null>(editing ? editing.groupId : pfScope && pf.groupId !== undefined ? pf.groupId : params.groupId ?? null); // never a guessed group
   const [friendIds, setFriendIds] = useState<string[]>(
     editing && !editing.groupId ? editing.splitInputs.map((s) => s.userId).filter((id) => id !== me)
       : pf?.friendIds ? pf.friendIds.filter((id) => id !== me && users.some((u) => u.id === id)) : params.friendId ? [params.friendId] : [],
@@ -237,23 +237,22 @@ export default function AddExpenseScreen() {
 
         {/* 1. Who it's with */}
         <SectionTitle>With</SectionTitle>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {groups.map((g) => <Pill key={g.id} icon={groupIcon(g.emoji)} label={g.name} active={groupId === g.id} onPress={() => onScope(g.id)} />)}
-          <Pill icon="person" label="Friends, no group" active={!groupId} onPress={() => onScope(null)} />
-        </ScrollView>
-        {!groupId && (
-          <View className="mt-2 flex-row flex-wrap gap-y-2">
-            {users.filter((u) => u.id !== me).map((u) => {
-              const on = friendIds.includes(u.id);
-              return <Pill key={u.id} label={labelFor(u, users, me)} active={on} onPress={() => setFriendIds(on ? friendIds.filter((x) => x !== u.id) : [...friendIds, u.id])} />;
-            })}
-          </View>
+        {/* A group, or friends without a group: picking one clears the other. Nothing is preselected. */}
+        {(!editing || groupId) && (
+          <>
+            <Text className="mb-1 text-xs text-muted">Group</Text>
+            <GroupPicker selected={groupId} onPick={onScope} />
+          </>
         )}
-        {!groupId && !editing && (
-          <Disclosure title="Someone not listed?" summary="Add a guest by name, no account needed">
-            <AddPersonByName showNote={false} cta="Add to this expense" exclude={friendIds} onPick={(id) => setFriendIds((f) => (f.includes(id) ? f : [...f, id]))} />
-          </Disclosure>
-        )}
+        {!editing || !groupId ? (
+          <>
+            <Text className="mb-1 mt-3 text-xs text-muted">Friends</Text>
+            <FriendPicker selected={groupId ? [] : friendIds} onToggle={(id) => {
+              if (groupId) onScope(null);
+              setFriendIds((f) => (groupId ? [id] : f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+            }} />
+          </>
+        ) : null}
 
         {/* 2. What and how much: description and amount sit together as one group */}
         <SectionTitle>Expense</SectionTitle>
