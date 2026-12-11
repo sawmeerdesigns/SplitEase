@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
@@ -9,7 +9,7 @@ import { receiptUrl } from '@/infrastructure/supabase/repositories/storage.repo'
 import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
 import { ShareExpense } from './ShareExpense';
-import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input } from '@/shared/components/ui';
+import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input, KeyboardScreen } from '@/shared/components/ui';
 import { toast } from '@/shared/components/Toast';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
@@ -44,7 +44,7 @@ export default function ExpenseDetailScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+    <KeyboardScreen>
       <Stack.Screen options={{ title: 'Expense' }} />
       <ScrollView contentContainerClassName="p-4 pb-16">
         <Card>
@@ -159,6 +159,6 @@ export default function ExpenseDetailScreen() {
           </View>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

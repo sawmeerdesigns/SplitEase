@@ -5,7 +5,7 @@ import { useStore } from '@/store';
 import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
 import { Text } from '@/shared/components/Text';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
-import { Banner, Button, Field, Footer, Segmented, goBack } from '@/shared/components/ui';
+import { Banner, Button, Field, Footer, KeyboardScreen, Segmented, goBack } from '@/shared/components/ui';
 import { toast } from '@/shared/components/Toast';
 
 export default function AddFriendScreen() {
@@ -50,7 +50,7 @@ export default function AddFriendScreen() {
   };
 
   return (
-    <View className="flex-1 bg-canvas">
+    <KeyboardScreen>
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4" keyboardShouldPersistTaps="handled">
       <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />
       <View className="h-4" />
@@ -67,6 +67,6 @@ export default function AddFriendScreen() {
       )}
     </ScrollView>
     {kind === 'account' && <Footer><Button title="Add friend" pending={busy && 'Finding account…'} onPress={save} /></Footer>}
-    </View>
+    </KeyboardScreen>
   );
 }

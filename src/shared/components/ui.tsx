@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Alert, Image, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -240,7 +240,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 /** A switch with a 48px tap area around it (the bare switch is ~31px tall): tapping beside it flips it too. */
 export function Toggle(props: SwitchProps) {
   return (
-    <Pressable onPress={() => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
+    // Web: the switch is a checkbox whose click also reaches this Pressable, so only native gets the wider tap area
+    <Pressable onPress={Platform.OS === 'web' ? undefined : () => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
       <ToggleSwitch {...props} />
     </Pressable>
   );
@@ -297,4 +298,17 @@ export const relDate = (iso: string) => {
 export function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return <View className="border-t border-line bg-canvas px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>{children}</View>;
+}
+
+/**
+ * A screen under the app bar whose fields raise the keyboard: content (and a pinned Footer) moves up above it.
+ * The offset is the app bar's height (h-14 + status bar); without it the bottom ~100px stays under the keyboard.
+ */
+export function KeyboardScreen({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={56 + insets.top} className="flex-1 bg-canvas">
+      {children}
+    </KeyboardAvoidingView>
+  );
 }

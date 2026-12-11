@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { Image, Platform, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '@/store';
@@ -14,7 +14,7 @@ import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Field, Footer, SectionTitle, notify, Input } from '@/shared/components/ui';
+import { Banner, Button, Field, Footer, SectionTitle, notify, Input, KeyboardScreen } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -101,7 +101,7 @@ export default function ScanReceiptScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+    <KeyboardScreen>
       <Stack.Screen options={{ title: 'Scan a receipt' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         {stage === 'pick' && (
@@ -145,7 +145,7 @@ export default function ScanReceiptScreen() {
             <SectionTitle>Total on the receipt</SectionTitle>
             <View className="h-14 flex-row items-center rounded-xl border border-line bg-surface px-4">
               <Text className="mr-2 text-lg text-muted">{symbolOf(currency)}</Text>
-              <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#7f7f7f"
+              <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#9b9b9b"
                 accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />
             </View>
             {total > 0 && (computed === total
@@ -161,6 +161,6 @@ export default function ScanReceiptScreen() {
         )}
       </ScrollView>
       {stage === 'review' && <Footer><Button title="Next: who had what" onPress={next} /></Footer>}
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '@/store';
@@ -12,7 +12,7 @@ import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
@@ -227,7 +227,7 @@ export default function AddExpenseScreen() {
   ].filter(Boolean).join(' · ');
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+    <KeyboardScreen>
       <Stack.Screen options={{ title: editing ? 'Edit expense' : 'Add expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         {!editing && !pf && (
@@ -280,7 +280,7 @@ export default function AddExpenseScreen() {
             onChangeText={setAmountText}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            placeholderTextColor="#7f7f7f"
+            placeholderTextColor="#9b9b9b"
             accessibilityLabel={`Amount in ${currency}`}
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
@@ -335,7 +335,7 @@ export default function AddExpenseScreen() {
             const toggle = () => setIncluded({ ...included, [id]: !inc });
             return (
               <PersonRow key={id} id={id} name={name(id)} sub={total > 0 && share ? fmt(share) : undefined} onPress={mode === 'equal' || mode === 'adjust' ? toggle : undefined} dim={(mode === 'equal' || mode === 'adjust') && !inc}>
-                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#447acb' : '#4d4d4d'} />}
+                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#447acb' : '#9b9b9b'} />}
                 {mode === 'exact' && <MoneyInput label={`${name(id)} owes`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} />}
                 {mode === 'percent' && <MoneyInput label={`${name(id)} percentage`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} suffix="%" />}
                 {mode === 'shares' && <MoneyInput label={`${name(id)} shares`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t.replace(/[^0-9.]/g, '') })} suffix="sh" numeric />}
@@ -406,7 +406,7 @@ export default function AddExpenseScreen() {
         </View>
       </ScrollView>
       <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} /></Footer>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

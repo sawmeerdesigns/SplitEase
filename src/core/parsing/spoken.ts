@@ -32,7 +32,8 @@ const PHRASES: [RegExp, string][] = [
   [/\b(?:rupiya|rupaiya|rupaiyan|rupaye|rupya|rupay|rupees?)\b/gi, 'rupees'],
   // payer: "maile (momo) tire" = I paid, "Samyak le tiryo" = Samyak paid
   [/\bmaile\b(.*?)\b(?:tire|tiren|tireko|tiryo|tirdiye|tirdiyen|pay gare|pay garen|paid)\b/gi, 'I paid$1'],
-  [/(\p{L}+)\s+le\b(.*?)\b(?:tire|tiryo|tireko|tirdiyo|tiris|pay garyo|pay gare|paid)\b/giu, '$1 paid$2'],
+  // Nepali verbs only: "Le Bistro ... Ram paid" must stay as typed
+  [/(\p{L}+)\s+le\b([^,.]*?)\b(?:tire|tiryo|tireko|tirdiyo|tiris|pay garyo|pay gare)\b/giu, '$1 paid$2'],
   [/\bmaile\b/gi, 'I'],
   [/\b(?:hami|hamile)\b/gi, 'we'],
   [/\bmalai\b/gi, 'me'],
@@ -63,7 +64,9 @@ function snapNames(text: string, known: string[], skip: Set<string>): string {
   const firsts = [...new Set(known.map((n) => n.trim().split(/\s+/)[0]).filter((n) => n.length >= 3))];
   if (!firsts.length) return text;
   const lowerSet = new Set(firsts.map((n) => n.toLowerCase()));
-  return text.replace(/\p{L}[\p{L}\p{M}]*/gu, (w) => {
+  // Only lowercase words (as speech engines write them) in a name position: after with/between/by/and/a comma,
+  // or right before "paid". "the site", "dine out" and a typed new name like "Sitara" are left alone.
+  const snap = (w: string) => {
     const l = w.toLowerCase();
     if (l.length < 4 || lowerSet.has(l) || skip.has(l)) return w;
     const max = l.length >= 6 ? 2 : 1;
@@ -75,7 +78,10 @@ function snapNames(text: string, known: string[], skip: Set<string>): string {
       if (d < bestD) { bestD = d; best = [f]; } else if (d === bestD && d <= max) best.push(f);
     }
     return bestD <= max && best.length === 1 ? best[0] : w;
-  });
+  };
+  return text
+    .replace(/(\b(?:with|between|by|and|for me and)\s+|,\s*)(\p{Ll}[\p{L}\p{M}]*)/gu, (_, pre: string, w: string) => pre + snap(w))
+    .replace(/(?<![\p{L}\p{M}])(\p{Ll}[\p{L}\p{M}]*)(?=\s+paid\b)/gu, (w) => snap(w));
 }
 
 type Kind = 'unit' | 'tens' | 'scale' | 'point' | 'digit' | 'and';
@@ -144,9 +150,13 @@ function readNumber(words: string[], i: number): { text: string; next: number } 
 
 /** "one thousand two hundred fifty" -> "1250", "fifteen hundred" -> "1500", "sixty forty" -> "60 40", "dui hajar" -> "2000". */
 export function spokenNumbersToDigits(text: string): string {
+  // Typed text with a currency-marked amount keeps its number words ("Rs 600 for twenty coffees").
+  if (/(?:\b(?:rs|npr|inr|usd|rupees?)\.?|[₹$])\s*\d|\d\s*(?:rs|npr|rupees?)\b/i.test(text)) return text;
   const words = text.split(/\s+/).filter(Boolean);
   const out: string[] = [];
   for (let i = 0; i < words.length;) {
+    // A capitalised number word before another capitalised word is a name or title ("Fifty Shades")
+    if (/^\p{Lu}/u.test(words[i]) && /^\p{Lu}/u.test(words[i + 1] ?? '') && !readNumber(words, i + 1)) { out.push(words[i++]); continue; }
     const r = readNumber(words, i);
     if (r) { out.push(r.text); i = r.next; } else out.push(words[i++]);
   }

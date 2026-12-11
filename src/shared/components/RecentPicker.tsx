@@ -39,7 +39,7 @@ export function FriendPicker({ selected, onToggle }: { selected: string[]; onTog
   return (
     <View className="flex-row flex-wrap items-center gap-y-2">
       {chosen.map((u) => (
-        <Pressable key={u.id} onPress={() => onToggle(u.id)} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
+        <Pressable key={u.id} onPress={() => onToggle(u.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
           className="mr-2 h-9 flex-row items-center rounded-full border border-brand bg-brand-soft pl-1 pr-2.5">
           <Avatar user={u} size={26} />
           <Text className="ml-1.5 text-sm font-medium text-ink">{labelFor(u, users, me)}</Text>
@@ -69,7 +69,7 @@ export function GroupPicker({ selected, onPick }: { selected: string | null; onP
       {shown.map((g) => {
         const on = g.id === selected;
         return (
-          <Pressable key={g.id} onPress={() => toggle(g.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={g.name}
+          <Pressable key={g.id} onPress={() => toggle(g.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g.name}
             className={`h-14 flex-1 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface active:bg-surface-2'}`}>
             <GroupTile group={g} size={32} />
             <Text className={`ml-2 flex-1 text-sm font-medium ${on ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{g.name}</Text>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
 import { logAssistantSession, parseDescription } from '@/infrastructure/assistant/assistant';
@@ -11,7 +11,7 @@ import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Banner, Button, Card, Pill, SectionTitle, goBack, Input } from '@/shared/components/ui';
+import { Banner, Button, Card, Pill, SectionTitle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
 import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
@@ -103,7 +103,7 @@ export default function AssistantScreen() {
   const fmt = (v: number) => (draft ? formatMoney(v, draft.currency) : '');
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+    <KeyboardScreen>
       <Stack.Screen options={{ title: 'Describe an expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
         <View className="mt-4"><VoiceInput onText={setText} onDone={(t) => read(t)} hints={voiceHints} /></View>
@@ -181,6 +181,6 @@ export default function AssistantScreen() {
         )}
         {!draft && <View className="mt-6"><Button variant="ghost" title="Cancel" onPress={cancel} /></View>}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

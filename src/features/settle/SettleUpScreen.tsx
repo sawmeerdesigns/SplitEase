@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
@@ -69,7 +69,7 @@ export default function SettleUpScreen() {
     toast(`${chosen.length} payments recorded`, 'success', asked ? `${asked} need the recipient to confirm before balances update` : '');
     goBack(group ? `/group/${group.id}` : '/');
   };
-  const manyTotal = chosen.reduce((a, c) => a + c.amount, 0);
+  const manyTotals = [...chosen.reduce((m, c) => m.set(c.currency, (m.get(c.currency) ?? 0) + c.amount), new Map<Currency, number>())];
   const save = () => {
     if (!sel || amount <= 0 || busy.current) return;
     busy.current = true;
@@ -85,7 +85,7 @@ export default function SettleUpScreen() {
     return (
       <Pressable key={c.key} onPress={() => choose(c)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
         className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
-        <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#7f7f7f'} /></View>
+        <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#9b9b9b'} /></View>
         <Avatar user={user(c.from)} size={32} />
         <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
         <Avatar user={user(c.to)} size={32} />
@@ -100,13 +100,14 @@ export default function SettleUpScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
+    <KeyboardScreen>
       <ScrollView contentContainerClassName="p-4 pb-8" keyboardShouldPersistTaps="handled">
         {/* The amount first: several payments are each settled in full; one payment can be partial */}
         {chosen.length > 1 && (
           <View className="mb-4 items-center rounded-2xl border border-line bg-surface py-5">
             <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
-            <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{formatMoney(manyTotal, chosen[0].currency)}</Text>
+            {/* never added across currencies: one total per currency */}
+            <Text className="mt-1 text-center text-[28px] font-semibold tracking-tight text-ink">{manyTotals.map(([cur, v]) => formatMoney(v, cur)).join(' + ')}</Text>
           </View>
         )}
         {sel && (
@@ -139,6 +140,6 @@ export default function SettleUpScreen() {
         {chosen.length > 1 ? <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
           : <Button title={cta || 'Choose a payment'} onPress={save} disabled={!sel || amount <= 0} />}
       </Footer>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

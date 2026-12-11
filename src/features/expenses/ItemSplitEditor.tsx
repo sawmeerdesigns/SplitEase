@@ -26,7 +26,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
     Object.fromEntries(state.rows.filter((r) => Object.values(r.weights).some((w) => w > 1)).map((r) => [r.id, true])));
   const setRow = (id: string, patch: Partial<ItemRow>) => onChange({ ...state, rows: state.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   const money = (label: string, value: string, set: (t: string) => void, signed = false) => (
-    <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#7f7f7f"
+    <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0" placeholderTextColor="#9b9b9b"
       accessibilityLabel={label} className={`${input} w-24 text-right`} />
   );
 
@@ -35,7 +35,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
       {state.rows.map((r, idx) => (
         <View key={r.id} className="rounded-xl border border-line bg-surface p-3">
           <View className="flex-row items-center gap-2">
-            <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#7f7f7f" maxLength={120}
+            <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} placeholderTextColor="#9b9b9b" maxLength={120}
               accessibilityLabel={`Item ${idx + 1} name`} className={`${input} flex-1`} />
             <Input value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
               className={`${input} w-12 text-center`} />

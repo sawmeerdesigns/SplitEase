@@ -261,3 +261,34 @@ test('speech: group phrases', () => {
   assert.equal(said('groceries two thousand for the flat').groupHint, 'flat');
   assert.deepEqual(said('hotel 5000 in Pokhara Trip with Ram').participants, ['Ram']);
 });
+
+// Review regressions (2026-12-12): voice normalisation must not damage ordinary typed descriptions.
+test('typed text: words near a friend name are not turned into that friend', () => {
+  const names = ['Sita Karki', 'Dina Rai', 'Ram Thapa'];
+  assert.deepEqual(p('Taxi to the site Rs 500 with Ram', { knownNames: names }).participants, ['Ram']);
+  const dine = p('Rs 600 dine out with Ram', { knownNames: names });
+  assert.deepEqual(dine.participants, ['Ram']);
+  // a new person typed with a capital stays new (the app then offers "add as guest")
+  assert.ok(p('Rs 500 lunch with Sitara', { knownNames: names }).participants.includes('Sitara'));
+  // a misheard lowercase name in a name position is still fixed
+  assert.deepEqual(p('momo 500 with seta', { knownNames: names }).participants, ['Sita']);
+});
+
+test('typed text: "Le Bistro" is not the Nepali "le ... paid"', () => {
+  const r = p('Dinner at Le Bistro Rs 2000, Ram paid');
+  assert.equal(r.payer, 'Ram');
+  assert.equal(r.amount, 200000);
+});
+
+test('typed text: room and flat numbers are not amounts', () => {
+  assert.equal(p('Room 101 dinner with Ram').amount, null);
+  assert.equal(p('Rent with Ram for flat 4B').amount, null);
+  assert.equal(p('momo 500 with Ram').amount, 50000); // a bare number still works
+});
+
+test('typed text: number words next to a real amount stay words; titles keep them', () => {
+  const r = p('Paid Rs 600 for twenty coffees with Ram');
+  assert.equal(r.amount, 60000);
+  assert.notEqual(r.title, 'Expense');
+  assert.ok(!p('Rs 900 for Fifty Shades tickets with Ram').participants.includes('Shades'));
+});

@@ -78,8 +78,8 @@ const toMinor = (num: string, mult: string | undefined) => {
 };
 
 const MONTH_RE = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
-const BARE_RE = new RegExp(String.raw`(?<![\d.,-])(${NUM})\s*${MULT}?(?![\d%-])(?!\s*(?:%|percent|people|persons|friends?|guys|others|of us|slices?|pieces?|plates?|cups?|glasses|bottles?|rounds?|items?|portions?|days?|weeks?|months?|years?|hours?|minutes?|am|pm|st|nd|rd|th|${MONTH_RE})\b)`, 'gi');
-const BARE_BEFORE = new RegExp(String.raw`(?:\b(?:${MONTH_RE})[a-z]*|\b(?:had|ate|took|got|drank|ordered|have|has|on|at))\s*$`, 'i');
+const BARE_RE = new RegExp(String.raw`(?<![\d.,-])(${NUM})\s*${MULT}?(?![\d%a-z-])(?!\s*(?:%|percent|people|persons|friends?|guys|others|of us|slices?|pieces?|plates?|cups?|glasses|bottles?|rounds?|items?|portions?|days?|weeks?|months?|years?|hours?|minutes?|am|pm|st|nd|rd|th|${MONTH_RE})\b)`, 'gi');
+const BARE_BEFORE = new RegExp(String.raw`(?:\b(?:${MONTH_RE})[a-z]*|\b(?:had|ate|took|got|drank|ordered|have|has|on|at|room|flat|table|no\.?|number|floor|block|ward|house|apt|gate|bus|seat))\s*$`, 'i');
 
 interface Amount { value: number; currency: Currency | null; index: number; end: number }
 function findAmounts(text: string, fallback: Currency): Amount[] {
