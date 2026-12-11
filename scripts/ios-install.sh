@@ -36,5 +36,7 @@ fi
 
 # expo run:ios generates ios/ if needed, signs with your Personal Team (it asks which team the first time),
 # bundles the JS in Release (production mode) and installs on the device.
+# Re-sync the generated ios/ with app.json (bundle id, plugins, permissions); run:ios only generates it when missing.
+npx expo prebuild -p ios --no-install >/dev/null
 node scripts/production-env.mjs npx expo run:ios --device "$device" --configuration Release
 echo "✔ Installed. First time: on the iPhone open Settings → General → VPN & Device Management → trust your Apple ID."
