@@ -50,3 +50,5 @@ yarn-error.*
 .idea/
 *.log
 coverage/
+.vercel
+.env*
