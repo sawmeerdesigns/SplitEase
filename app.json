@@ -61,7 +61,8 @@
           "microphonePermission": "SplitEase listens while you describe an expense out loud.",
           "speechRecognitionPermission": "SplitEase turns what you say into the expense text."
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "scheme": "splitease",
     "backgroundColor": "#090909"
