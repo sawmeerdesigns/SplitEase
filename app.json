@@ -54,6 +54,13 @@
           "cameraPermission": "SplitEase uses the camera to scan a friend’s QR code.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "SplitEase listens while you describe an expense out loud.",
+          "speechRecognitionPermission": "SplitEase turns what you say into the expense text."
+        }
       ]
     ],
     "scheme": "splitease",

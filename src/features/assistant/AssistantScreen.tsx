@@ -12,19 +12,14 @@ import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Card, Pill, SectionTitle, goBack, Input } from '@/shared/components/ui';
-import { groupIcon } from '@/shared/components/icons';
+import { FriendPicker } from '@/shared/components/RecentPicker';
+import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
 
-const EXAMPLES = [
-  'I had lunch with Rahul and Sita. The total bill was Rs. 1,200.',
-  'We ordered pizza for Rs. 2,500. I had two slices, Rahul had three, and Sita had one.',
-  'I paid Rs. 800 for coffee for me and two friends.',
-  'Yesterday, I bought groceries for Rs. 3,000. Split equally between the roommates.',
-];
 const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Exact amounts', percent: 'Percentages', adjust: 'Adjustments', items: 'By item' };
 
 /**
- * Type a description -> draft expense. Names are matched to your people (or offered as new guests),
+ * Say or type a description -> draft expense. Names are matched to your friends (a new name is offered to add),
  * every amount is recomputed by the split calculator, and nothing is saved before "Confirm & Add Expense".
  */
 export default function AssistantScreen() {
@@ -39,26 +34,25 @@ export default function AssistantScreen() {
   const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {}, friendId: params.friendId });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
 
-  const read = async () => {
-    if (!text.trim()) return;
+  const read = async (t = text) => {
+    if (!t.trim()) return;
     setBusy(true);
-    const r = await parseDescription(text, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name) });
+    const r = await parseDescription(t, { defaultCurrency, knownNames: users.filter((u) => u.id !== me).map((u) => u.name) });
     setBusy(false);
     const hinted = resolveGroupHint(r.parsed.groupHint, groups);
     setChoices({ groupId: params.groupId ?? (!params.friendId && hinted.length === 1 ? hinted[0].id : null), picks: {}, friendId: params.friendId });
-    setResult({ ...r, text });
+    setResult({ ...r, text: t });
   };
 
   const draft = useMemo(() => (result ? buildDraft(result.parsed, ctx, choices) : null), [result, choices, users, groups, me]); // eslint-disable-line react-hooks/exhaustive-deps -- ctx is a new object every render, so its parts (users, groups, me) are listed instead; follow-up: defaultCurrency (also in ctx) isn't listed
   const group = groups.find((g) => g.id === choices.groupId);
-  const hinted = result ? resolveGroupHint(result.parsed.groupHint, groups) : [];
-  const candidates = group ? users.filter((u) => group.memberIds.includes(u.id)) : users;
   const who = (id: string) => (id === me ? 'You' : id.startsWith(GUEST_PREFIX) ? `${id.slice(GUEST_PREFIX.length)} (new guest)` : labelFor(users.find((u) => u.id === id) ?? { id, name: '?', email: '', color: '' }, users, me));
   const setPick = (name: string, pick: string) => setChoices((c) => ({ ...c, picks: { ...c.picks, [name]: pick }, participantIds: undefined }));
-  const toggle = (id: string) => {
-    if (!draft) return;
-    const cur = choices.participantIds ?? draft.participantIds;
-    setChoices({ ...choices, participantIds: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
+  // "You mentioned Samyak, who isn't in your friends. Add them?" Adding is what the person just asked for.
+  const addPerson = (name: string) => {
+    const u = addGuest(name.trim(), 'Added from the assistant');
+    if (group) useStore.getState().addMembers(group.id, [u.id]);
+    setPick(name, u.id);
   };
 
   const confirm = () => {
@@ -97,67 +91,47 @@ export default function AssistantScreen() {
   };
 
   const fmt = (v: number) => (draft ? formatMoney(v, draft.currency) : '');
-  const people = draft ? [...new Set([...candidates.map((u) => u.id), ...draft.participantIds])] : [];
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 bg-canvas">
       <Stack.Screen options={{ title: 'Describe an expense' }} />
       <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
-        <Text className="mt-2 text-sm leading-5 text-muted">
-          Write it the way you’d say it. It’s read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your free online helper, if set up)' : ''}, and you check everything before it’s added.
-        </Text>
+        <View className="mt-4"><VoiceInput onText={setText} onDone={(t) => read(t)} /></View>
         <Input
           value={text}
           onChangeText={setText}
-          placeholder={EXAMPLES[0]}
-          placeholderTextColor="#777777"
+          placeholder="Or type it here"
           multiline
           maxLength={1000}
           accessibilityLabel="Expense description"
-          className="mt-3 min-h-24 rounded-xl border bg-surface p-3 text-[16px] text-ink"
+          className="mt-4 min-h-24 rounded-xl border bg-surface p-3 text-[16px] text-ink"
           style={{ textAlignVertical: 'top' }}
         />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2">
-          {EXAMPLES.map((x, i) => <Pill key={x} label={`Example ${i + 1}`} onPress={() => setText(x)} />)}
-        </ScrollView>
-        <View className="mt-3"><Button title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={read} /></View>
+        <Text className="mt-2 text-xs text-muted">
+          Read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your online helper, if set up)' : ''}. Nothing is added until you confirm.
+        </Text>
+        <View className="mt-3"><Button title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={() => read()} /></View>
         {result && result.text !== text && <Text className="mt-2 text-xs text-muted">You changed the text: tap “Read it” again to update the draft.</Text>}
 
         {draft && result && (
           <View>
             {result.note && <Banner ok={false} text={result.note} />}
 
-            <SectionTitle>Group</SectionTitle>
-            {result.parsed.groupHint && !group && (
-              <Text className="mb-2 text-sm text-owe">
-                “{result.parsed.groupHint}” could be {hinted.length ? hinted.map((g) => g.name).join(' or ') : 'any group'}: pick one.
-              </Text>
-            )}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <Pill icon="person" label="No group" active={!choices.groupId} onPress={() => setChoices({ groupId: null, picks: choices.picks, friendId: params.friendId })} />
-              {[...hinted, ...groups.filter((g) => !hinted.includes(g))].map((g) => (
-                <Pill key={g.id} icon={groupIcon(g.emoji)} label={g.name} active={choices.groupId === g.id} onPress={() => setChoices({ groupId: g.id, picks: choices.picks })} />
-              ))}
-            </ScrollView>
-
-            {draft.resolutions.filter((r) => r.status !== 'unique').map((r) => (
+            {draft.resolutions.filter((r) => r.status !== 'unique').map((r) => r.status === 'unknown' ? (
+              <Card key={r.name} className="mt-4">
+                <Text className="text-[15px] leading-5 text-ink">You mentioned “{r.name}”, but they’re not in your friends. Add {r.name}?</Text>
+                <View className="mt-3"><Button icon="person-add" title={`Add ${r.name}`} onPress={() => addPerson(r.name)} /></View>
+                <Text className="mb-1 mt-4 text-xs text-muted">Or pick who you meant</Text>
+                <FriendPicker selected={choices.picks[r.name] ? [choices.picks[r.name]] : []} onToggle={(id) => setPick(r.name, id)} />
+              </Card>
+            ) : (
               <View key={r.name} className="mt-4">
-                <Text className="mb-2 text-sm text-ink">
-                  {r.status === 'ambiguous' ? `Which ${r.name}?` : `“${r.name}” isn’t ${group ? `in ${group.name}` : 'one of your people'}: pick someone, or add a guest (no account is created)`}
-                </Text>
+                <Text className="mb-2 text-sm text-ink">Which {r.name}?</Text>
                 <View className="flex-row flex-wrap gap-y-2">
-                  {(r.status === 'unknown' ? candidates.filter((u) => u.id !== me).slice(0, 8) : r.matches).map((u) => (
-                    <Pill key={u.id} label={labelFor(u, users, me)} active={choices.picks[r.name] === u.id} onPress={() => setPick(r.name, u.id)} />
-                  ))}
-                  <Pill icon="person-add" label={`Add “${r.name}” as a guest`} active={choices.picks[r.name] === 'guest'} onPress={() => setPick(r.name, 'guest')} />
+                  {r.matches.map((u) => <Pill key={u.id} label={labelFor(u, users, me)} active={choices.picks[r.name] === u.id} onPress={() => setPick(r.name, u.id)} />)}
                 </View>
               </View>
             ))}
-
-            <SectionTitle>Who shares it</SectionTitle>
-            <View className="flex-row flex-wrap gap-y-2">
-              {people.map((id) => <Pill key={id} label={who(id)} active={draft.participantIds.includes(id)} onPress={() => toggle(id)} />)}
-            </View>
 
             <SectionTitle>Paid by</SectionTitle>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -166,7 +140,7 @@ export default function AssistantScreen() {
               ))}
             </ScrollView>
 
-            <SectionTitle right={<Text className="text-xs text-muted">{result.source === 'llm' ? 'Read by your online helper' : 'Read offline'}</Text>}>Draft</SectionTitle>
+            <SectionTitle right={<Text className="text-xs text-muted">{result.source === 'llm' ? 'Read by your online helper' : 'Read offline'}</Text>}>Final draft</SectionTitle>
             <Card>
               <Text className="text-[17px] font-medium text-ink">{draft.title}</Text>
               <Text className="mt-0.5 text-[26px] font-semibold text-ink">{draft.amount > 0 ? fmt(draft.amount) : 'Amount missing'}</Text>
@@ -188,9 +162,9 @@ export default function AssistantScreen() {
             {draft.warnings.map((w) => <Text key={w} className="mt-2 text-xs text-muted">• {w}</Text>)}
 
             <View className="mt-6 gap-3">
-              <Button title="Confirm & Add Expense" disabled={draft.errors.length > 0} onPress={confirm} />
-              <Button variant="secondary" title="Edit Split" disabled={!prefill} onPress={editSplit} />
-              {!prefill && <Text className="text-xs text-muted">Edit Split works with people already in your list. Pick someone instead of a new guest, or confirm here to add the guest.</Text>}
+              <Text className="text-center text-sm text-muted">Is this right?</Text>
+              <Button title="Confirm and add" disabled={draft.errors.length > 0} onPress={confirm} />
+              <Button variant="secondary" icon="create" title="Edit" disabled={!prefill} onPress={editSplit} />
               <Button variant="ghost" title="Cancel" onPress={cancel} />
             </View>
           </View>
