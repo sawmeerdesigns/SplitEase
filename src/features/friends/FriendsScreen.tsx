@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, Share, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
+import { createURL } from 'expo-linking';
 import { useStore, useMe, useFirstLoad } from '@/store';
 import { friendBalances } from '@/core/balances/balances';
 import { formatMoney } from '@/core/money/currency';
@@ -11,7 +12,10 @@ import { Avatar, Card, Empty, LedgerLine, notify, Input } from '@/shared/compone
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
-  const message = `Hi ${u.name.split(' ')[0]}, a reminder from SplitEase: you owe me ${formatMoney(amount, currency)}. Settle up when you can.`;
+  // The link opens Settle up in their SplitEase app on the payment to me, amount filled in.
+  const me = useStore.getState().session?.userId ?? '';
+  const link = createURL('settle', { queryParams: { friendId: me, from: u.id, to: me } });
+  const message = `Hi ${u.name.split(' ')[0]}, a reminder from SplitEase: you owe me ${formatMoney(amount, currency)}. Settle up when you can: ${link}`;
   try {
     const r = await Share.share({ message });
     if (r && r.action !== Share.sharedAction) return; // dismissed: nothing sent, nothing to log (web resolves undefined)
