@@ -7,7 +7,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, BalanceLabel, Button, Card, Empty, LedgerLine, notify, Input } from '@/shared/components/ui';
+import { Avatar, Card, Empty, LedgerLine, notify, Input } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
@@ -85,11 +85,24 @@ export default function FriendsScreen() {
         <Card onPress={() => router.push(`/friend/${f.user.id}`)}>
           <View className="flex-row items-center">
             <Avatar user={f.user} size={44} />
+            {/* The balance is the headline; name and Remind stay quiet */}
             <View className="ml-3 flex-1">
-              <Text className="text-[15px] font-semibold text-ink">{f.user.name}{f.user.guest ? <Text className="text-xs font-normal text-muted">  guest</Text> : null}</Text>
-              <View className="mt-0.5"><BalanceLabel amount={f.total} currency={defaultCurrency} prefix={f.user.name} /></View>
+              <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-xs text-muted">  guest</Text> : null}</Text>
+              {f.total > 0 && (
+                <Pressable onPress={() => sendReminder(f.user, f.total, defaultCurrency, logReminder)} accessibilityRole="button" accessibilityLabel={`Remind ${f.user.name}`} className="h-11 flex-row items-center self-start">
+                  <Icon name="notifications" size={16} />
+                  <Text className="ml-1 text-[13px] text-muted">Remind</Text>
+                </Pressable>
+              )}
             </View>
-            {f.total > 0 && <Button small variant="secondary" title="Remind" onPress={() => sendReminder(f.user, f.total, defaultCurrency, logReminder)} />}
+            <View className="ml-2 items-end">
+              {f.total === 0 ? <Text className="text-sm text-muted">Settled up</Text> : (
+                <>
+                  <Text className={`text-[13px] font-medium ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{f.total > 0 ? 'owes you' : 'you owe'}</Text>
+                  <Text className={`text-[20px] font-semibold tracking-tight ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(f.total), defaultCurrency)}</Text>
+                </>
+              )}
+            </View>
           </View>
           {f.lines.length > 0 && (
             // Indented to the name column (avatar 44 + gap 12), so the ledger lines align under the text

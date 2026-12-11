@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
@@ -12,7 +12,7 @@ import { useDesktop } from '../hooks/useDesktop';
  * The one top app bar for every screen: back (when there's somewhere to go), title, search.
  * `children` replaces the title, e.g. the search field on the search screen.
  */
-export function AppBar({ title, onBack, search: searchProp = true, bell: bellProp = false, children }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; children?: ReactNode }) {
+export function AppBar({ title, onBack, search: searchProp = true, bell: bellProp = false, actions, children }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; actions?: ReactNode; children?: ReactNode }) {
   const insets = useSafeAreaInsets();
   // Desktop web has both in the sidebar (Notifications row, ⌘K search).
   const desktop = useDesktop();
@@ -25,6 +25,7 @@ export function AppBar({ title, onBack, search: searchProp = true, bell: bellPro
         <View className={`flex-1 ${onBack ? 'ml-1' : 'ml-2'} ${search ? '' : 'mr-2'}`}>
           {children ?? <Text numberOfLines={1} className="text-[20px] font-semibold tracking-tight text-ink">{title}</Text>}
         </View>
+        {actions}
         {bell && <Bell />}
         {search && <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />}
       </View>
@@ -57,5 +58,7 @@ interface HeaderProps { navigation: { goBack(): void }; route: { name: string };
 export function appHeader({ navigation, route, options, back }: HeaderProps) {
   // A detail page opened directly (web reload, deep link) has no history: back goes home instead.
   const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) ? undefined : () => router.replace('/');
-  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name)} bell={TAB_ROOTS.has(route.name)} />;
+  // Friends: scan a friend's profile QR to add them (phone only; the camera isn't used on the web).
+  const actions = route.name === 'friends' && Platform.OS !== 'web' ? <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} /> : undefined;
+  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} />;
 }

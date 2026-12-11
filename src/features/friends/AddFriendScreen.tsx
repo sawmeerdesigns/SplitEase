@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
 import { Text } from '@/shared/components/Text';
@@ -9,9 +9,11 @@ import { Banner, Button, Field, Segmented, goBack } from '@/shared/components/ui
 
 export default function AddFriendScreen() {
   const { session, users, hiddenFriendIds, addFriend } = useStore();
-  const [kind, setKind] = useState<'guest' | 'account'>('guest');
+  // A scanned profile QR (or a friend link) opens this screen with their email.
+  const { email: scanned } = useLocalSearchParams<{ email?: string }>();
+  const [kind, setKind] = useState<'guest' | 'account'>(scanned ? 'account' : 'guest');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(scanned ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,6 +47,8 @@ export default function AddFriendScreen() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4" keyboardShouldPersistTaps="handled">
+      <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />
+      <View className="h-4" />
       <Segmented value={kind} onChange={setKind} options={[{ value: 'guest', label: 'Guest (no account)' }, { value: 'account', label: 'Has an account' }]} />
       {kind === 'guest' ? (
         <AddPersonByName cta="Add guest" onPick={(id) => router.replace(`/friend/${id}`)} />

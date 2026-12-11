@@ -43,7 +43,16 @@
         "expo-media-library",
         {
           "savePhotosPermission": "SplitEase saves payment QR codes to your photos when you ask it to.",
-          "granularPermissions": ["photo"]
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SplitEase uses the camera to scan a friend’s QR code.",
+          "recordAudioAndroid": false
         }
       ]
     ],

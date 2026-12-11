@@ -9,6 +9,7 @@ import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/reposito
 import { Text } from '@/shared/components/Text';
 import { Button, Card, SectionTitle, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from './PaymentQrEditor';
+import { ProfileQr } from './ProfileQr';
 import { ChangePassword, ProfileCard } from './ProfileEditor';
 import type { Currency, NotificationPrefs } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
@@ -101,6 +102,9 @@ export default function AccountScreen() {
   return (
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
       <ProfileCard />
+
+      <SectionTitle>Your QR</SectionTitle>
+      <ProfileQr />
 
       <SectionTitle>Your payment QR</SectionTitle>
       <PaymentQrEditor />

@@ -25,6 +25,8 @@ export function PaymentQrEditor() {
   const [resolved, setResolved] = useState<{ from: string; url: string } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Saved details show as friends will see them; the form opens only to edit.
+  const [editing, setEditing] = useState(!current);
 
   const shown = picked ?? (removed ? null : current?.qrUri ?? null);
   const preview = resolved?.from === shown ? resolved.url : null;
@@ -60,6 +62,7 @@ export function PaymentQrEditor() {
       else setPaymentProfile(me, { userId: me, providerName: p, accountDisplayName: d, qrUri: shown, demo: true });
       setPicked(null);
       setRemoved(false);
+      setEditing(false);
       notify('Saved', shown ? 'People who owe you can now open your payment QR.' : 'Your payment details are saved.');
     } catch (e: any) {
       setError(e?.message ?? 'Saving failed. Check your connection and try again.');
@@ -84,6 +87,25 @@ export function PaymentQrEditor() {
       setBusy(false);
     }
   };
+
+  if (current && !editing) {
+    return (
+      <Card>
+        <Text className="text-[13px] text-muted">How friends see it</Text>
+        <View className="mt-3 items-center">
+          <Text className="text-[17px] font-semibold text-ink">{current.providerName}</Text>
+          {!!current.accountDisplayName && <Text className="mt-1 text-sm text-muted">{current.accountDisplayName}</Text>}
+          {current.qrUri ? (
+            <View className="mt-3 rounded-2xl bg-white p-3">
+              {preview ? <Image source={{ uri: preview }} style={{ width: 220, height: 220 }} resizeMode="contain" accessibilityLabel="Your payment QR, as friends see it" /> : <View style={{ width: 220, height: 220 }} />}
+            </View>
+          ) : <Text className="mt-3 text-sm text-muted">No QR image, only the details above</Text>}
+        </View>
+        {!!error && <Banner ok={false} text={error} />}
+        <View className="mt-4"><Button variant="secondary" icon="create" title="Edit payment details" onPress={() => setEditing(true)} /></View>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -124,7 +146,8 @@ export function PaymentQrEditor() {
       )}
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-3"><Button title="Save payment details" pending={busy && 'Saving…'} onPress={save} /></View>
-      {current && <View className="mt-2"><Button small variant="ghost" title="Delete payment details" onPress={deleteAll} /></View>}
+      {current && <View className="mt-2"><Button small variant="ghost" title="Cancel" onPress={() => { setPicked(null); setRemoved(false); setProvider(current.providerName); setDisplay(current.accountDisplayName ?? ''); setEditing(false); }} /></View>}
+      {current && <View className="mt-1"><Button small variant="ghost" title="Delete payment details" onPress={deleteAll} /></View>}
     </Card>
   );
 }

@@ -2,3 +2,4 @@
 export { default as AddFriendScreen } from './AddFriendScreen';
 export { default as FriendDetailScreen } from './FriendDetailScreen';
 export { default as FriendsScreen } from './FriendsScreen';
+export { default as ScanFriendScreen } from './ScanFriendScreen';
