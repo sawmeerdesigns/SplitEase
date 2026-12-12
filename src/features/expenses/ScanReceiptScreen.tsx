@@ -14,7 +14,7 @@ import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Field, Footer, SectionTitle, notify, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Banner, Button, Empty, Field, Footer, SectionTitle, notify, Input, KeyboardScreen } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -100,26 +100,29 @@ export default function ScanReceiptScreen() {
     router.replace({ pathname: '/expense/add', params: { prefill: key, ...scope.params } });
   };
 
+  const demoReceipt = session?.mode === 'demo' && (
+    <Button variant="ghost" title="Try a sample receipt (demo data)" onPress={() => { setDemo(true); fill(DEMO_RECEIPT_TEXT.split('\n'), ['Demo: this is sample receipt text, not a scan of your photo.']); }} />
+  );
+
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: 'Scan a receipt' }} />
-      <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerClassName={`px-4 pt-2 ${stage === 'pick' && !desktop ? 'flex-grow' : 'pb-16'}`} keyboardShouldPersistTaps="handled">
         {stage === 'pick' && (
-          <View className="gap-3">
-            <Text className="mt-4 text-sm leading-5 text-muted">
-              Text is read on your device{Platform.OS === 'web' ? ' (in this browser; the first scan downloads the free open-source reader)' : ''}. You check every item before anything is saved.
-            </Text>
+          <View className={desktop ? 'gap-3' : 'flex-1'}>
             {desktop ? (
-              <Dropzone tall label="Add a photo of the receipt" onPick={(uri) => { setImage(uri); setDemo(false); setStage('preview'); }} />
-            ) : (
               <>
-                <Button icon="camera" title="Take a photo" onPress={() => pick(true)} />
-                <Button variant="secondary" icon="images" title="Choose from gallery" onPress={() => pick(false)} />
+                <Text className="mt-4 text-sm leading-5 text-muted">
+                  Text is read in this browser (the first scan downloads the free open-source reader). You check every item before anything is saved.
+                </Text>
+                <Dropzone tall label="Add a photo of the receipt" onPick={(uri) => { setImage(uri); setDemo(false); setStage('preview'); }} />
+                <Button variant="ghost" title="Enter items by hand" onPress={() => fill([], [])} />
+                {demoReceipt}
               </>
-            )}
-            <Button variant="ghost" title="Enter items by hand" onPress={() => fill([], [])} />
-            {session?.mode === 'demo' && (
-              <Button variant="ghost" title="Try a sample receipt (demo data)" onPress={() => { setDemo(true); fill(DEMO_RECEIPT_TEXT.split('\n'), ['Demo: this is sample receipt text, not a scan of your photo.']); }} />
+            ) : (
+              // Phones: a calm explanation in the middle; the three ways in sit together at the bottom, under the thumb
+              <Empty fill icon="receipt" title="Snap the bill, we’ll split it"
+                body={`SplitEase reads each item and price ${Platform.OS === 'web' ? 'in this browser' : 'on your phone'}. You check everything before it’s saved.`} />
             )}
           </View>
         )}
@@ -160,6 +163,16 @@ export default function ScanReceiptScreen() {
           </View>
         )}
       </ScrollView>
+      {stage === 'pick' && !desktop && (
+        <Footer>
+          <View className="gap-2">
+            <Button icon="camera" title="Take a photo" onPress={() => pick(true)} />
+            <Button variant="secondary" icon="images" title="Choose from gallery" onPress={() => pick(false)} />
+            <Button variant="ghost" title="Enter items by hand" onPress={() => fill([], [])} />
+            {demoReceipt}
+          </View>
+        </Footer>
+      )}
       {stage === 'review' && <Footer><Button title="Next: who had what" onPress={next} /></Footer>}
     </KeyboardScreen>
   );

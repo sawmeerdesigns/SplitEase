@@ -52,8 +52,8 @@ export default function SearchScreen() {
       </AppBar>
 
       <ScrollView contentContainerClassName="px-4 pb-16" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {!term && <Empty icon="search" title="Find any group, friend or expense" body="Results show as you type. Expenses match on description, notes, category or group" />}
-        {none && <Empty icon="search" title={`Nothing matches “${q.trim()}”`} body="Try a name, a description or a category like Travel" action={{ label: 'Clear search', onPress: () => setQ('') }} />}
+        {!term && <Empty icon="search" title="Find anything" body="Groups, friends and expenses show up as you type" />}
+        {none && <Empty icon="search" title="No luck there" body={`Nothing matches “${q.trim()}”. Try a name or a category like Travel`} action={{ label: 'Clear search', onPress: () => setQ('') }} />}
 
         {gs.length > 0 && <SectionTitle>Groups</SectionTitle>}
         <View className="gap-2">

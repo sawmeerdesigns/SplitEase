@@ -63,7 +63,7 @@ export function FirstLoad({ state, skeleton, what }: { state: 'loading' | 'faile
   return (
     <View className="flex-1 bg-canvas p-4">
       {state === 'loading' ? skeleton : (
-        <Empty icon="cloud-offline" title="Couldn’t reach the server" body={`${what} will show here once SplitEase syncs. It keeps retrying on its own`} action={{ label: 'Try again', onPress: () => void syncNow().catch(() => {}) }} />
+        <Empty icon="cloud-offline" title="Can’t connect right now" body={`${what} will appear once we’re back online. We’ll keep trying`} action={{ label: 'Try again', onPress: () => void syncNow().catch(() => {}) }} />
       )}
     </View>
   );

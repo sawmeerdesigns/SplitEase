@@ -197,7 +197,7 @@ export default function AddExpenseScreen() {
   if (!groups.length && !users.some((u) => u.id !== me)) {
     return (
       <View className="flex-1 items-center justify-center bg-canvas p-8">
-        <Empty icon="people" title="Expenses need someone to split with" body="Start a group or add a friend first, then come back to add the expense" action={{ label: 'Start a group', onPress: () => router.replace('/group/new') }} />
+        <Empty icon="people" title="Who are you splitting with?" body="Start a group or add a friend first, then add the expense" action={{ label: 'Start a group', onPress: () => router.replace('/group/new') }} />
       </View>
     );
   }

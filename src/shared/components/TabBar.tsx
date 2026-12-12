@@ -4,6 +4,7 @@ import { router, type Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { Icon } from './icons';
+import { haptics } from '@/infrastructure/haptics';
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -38,7 +39,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
           const focused = state.index === i;
           const onPress = () => {
             const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !e.defaultPrevented) navigateToTab(route.key);
+            if (!focused && !e.defaultPrevented) { haptics.select(); navigateToTab(route.key); }
           };
           return (
             <Pressable
@@ -56,7 +57,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
         })}
       </View>
       <Pressable
-        onPress={() => router.push('/expense/add')}
+        onPress={() => { haptics.tap(); router.push('/expense/add'); }}
         accessibilityRole="button"
         accessibilityLabel="Add expense"
         className="ml-2.5 h-16 flex-row items-center rounded-full bg-ink px-5 active:opacity-80"

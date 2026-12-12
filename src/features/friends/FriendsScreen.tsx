@@ -77,10 +77,10 @@ export default function FriendsScreen() {
         ) : undefined
       }
       ListEmptyComponent={
-        needle && friends.length ? <Empty icon="search" title={`No friend matches “${q.trim()}”`} body="To find someone new with a SplitEase account, add them by their email" action={{ label: 'Add a friend', onPress: () => router.push('/friend/new') }} /> : <Empty
+        needle && friends.length ? <Empty icon="search" title="No luck there" body={`No friend called “${q.trim()}”. Add them by email instead`} action={{ label: 'Add a friend', onPress: () => router.push('/friend/new') }} /> : <Empty
           icon="person-add"
-          title="People you split with will show here"
-          body="Add a friend to split costs one-on-one or to bring them into a group"
+          title="No friends here yet"
+          body="Add someone to split costs one-on-one or bring them into a group"
           action={{ label: 'Add a friend', onPress: () => router.push('/friend/new') }}
         />
       }

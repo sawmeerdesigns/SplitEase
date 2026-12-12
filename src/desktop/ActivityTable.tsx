@@ -97,9 +97,9 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         onOpen={(a) => { const href = hrefOf(a); if (href) router.push(href as never); }}
         canOpen={(a) => !!hrefOf(a)}
         empty={f.filtered ? (
-          <Empty icon="search" title="No activity matches these filters" body="Entries that match your search, group, category and dates will show here" action={{ label: 'Clear filters', onPress: f.clear }} />
+          <Empty icon="search" title="No luck there" body="Nothing matches these filters. Try loosening them" action={{ label: 'Clear filters', onPress: f.clear }} />
         ) : (
-          <Empty icon="time" title="Everything that happens will show here" body="Every expense, edit, comment and payment by you and your friends, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
+          <Empty icon="time" title="Quiet so far" body="Expenses, edits and payments from you and your friends will appear here" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
         )}
       />
     </div>

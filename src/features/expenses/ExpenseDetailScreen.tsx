@@ -29,7 +29,7 @@ export default function ExpenseDetailScreen() {
     if (uri) receiptUrl(uri).then((url) => setSigned({ uri, url }), () => setSigned(null));
   }, [e?.receiptUri]);
 
-  if (!e) return <Empty icon="receipt" title="This expense isn’t on this device" body="It may have been removed, or hasn’t synced yet" action={{ label: 'Go back', onPress: () => goBack() }} />;
+  if (!e) return <Empty icon="receipt" title="We can’t find this expense" body="It may have been deleted, or it hasn’t synced yet" action={{ label: 'Go back', onPress: () => goBack() }} />;
   const user = (uid: string) => users.find((u) => u.id === uid);
   const nm = (uid: string) => (uid === me ? 'You' : user(uid)?.name ?? '?');
   const money = (v: number) => formatMoney(v, e.currency);

@@ -79,8 +79,8 @@ export default function GroupsScreen() {
       ListEmptyComponent={
         <Empty
           icon="people"
-          title="Your groups will show here"
-          body="A group keeps its own balances, like a shared flat, a trip or an office lunch club"
+          title="No groups yet"
+          body="Make one for a flat, a trip or a lunch crew and split costs in seconds"
           action={{ label: 'Start a group', onPress: () => router.push('/group/new') }}
         />
       }

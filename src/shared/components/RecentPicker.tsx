@@ -132,7 +132,6 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
               </Pressable>
             );
           })}
-          {!hits.length && <Text className="py-8 text-center text-sm text-muted">Nothing matches “{q.trim()}”</Text>}
         </ScrollView>
       </View>
     </Modal>

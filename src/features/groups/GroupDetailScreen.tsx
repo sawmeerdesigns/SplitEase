@@ -34,7 +34,7 @@ export default function GroupDetailScreen() {
   const [tab, setTab] = useState<Tab>('expenses');
   const desktop = useDesktop();
   const g = groups.find((x) => x.id === id);
-  if (!g) return <Empty icon="people" title="This group isn’t on this device" body="It may have been removed, or hasn’t synced yet" action={{ label: 'Back to groups', onPress: () => router.replace('/') }} />;
+  if (!g) return <Empty icon="people" title="We can’t find this group" body="It may have been deleted, or it hasn’t synced yet" action={{ label: 'Back to groups', onPress: () => router.replace('/') }} />;
 
   const data = { expenses, settlements };
   const bal = groupBalances(data, g.id);
@@ -121,7 +121,7 @@ export default function GroupDetailScreen() {
                   const owes = f.e.splits.find((x) => x.userId === me)?.amount ?? 0;
                   return { kind: 'e' as const, e: f.e, net: paid - owes, involved: paid > 0 || owes > 0 };
                 })}
-                empty={<Empty icon="receipt" title="Expenses in this group will show here" body="Each one updates everyone’s balance straight away" action={{ label: 'Add the first expense', onPress: addExpense }} />}
+                empty={<Empty inline icon="receipt" title="No expenses yet" body="Add the first one and everyone’s balance updates instantly" action={{ label: 'Add the first expense', onPress: addExpense }} />}
               />
             </View>
           )}
@@ -129,7 +129,7 @@ export default function GroupDetailScreen() {
           {tab === 'expenses' && !desktop && (
             <View className="mt-4">
               {feed.length === 0 && (
-                <Empty icon="receipt" title="Expenses in this group will show here" body="Each one updates everyone’s balance straight away" action={{ label: 'Add the first expense', onPress: addExpense }} />
+                <Empty inline icon="receipt" title="No expenses yet" body="Add the first one and everyone’s balance updates instantly" action={{ label: 'Add the first expense', onPress: addExpense }} />
               )}
               {feed.map((f) => (f.kind === 'e' ? <ExpenseRow key={f.e.id} e={f.e} me={me} first={first} /> : <SettlementCard key={f.s.id} s={f.s} showGroup={false} />))}
             </View>
@@ -145,7 +145,7 @@ export default function GroupDetailScreen() {
                 <Toggle value={g.simplifyDebts} onValueChange={(v) => updateGroup(g.id, { simplifyDebts: v })} accessibilityLabel="Simplify debts" />
               </Card>
               {transfers.length === 0 && (
-                <Empty icon="checkmark-circle" title="Nobody owes anything here" body="Payments needed to settle the group will show here after the next expense" action={{ label: 'Add an expense', onPress: addExpense }} />
+                <Empty inline icon="checkmark-circle" title="You’re all square" body="Nobody owes anything in this group" action={{ label: 'Add an expense', onPress: addExpense }} />
               )}
               {transfers.map((t, i) => (
                 <Card key={i} className="mb-2 flex-row items-center p-3" onPress={() => router.push({ pathname: '/settle', params: { groupId: g.id, from: t.from, to: t.to } })}>

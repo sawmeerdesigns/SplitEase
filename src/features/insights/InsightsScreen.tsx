@@ -29,7 +29,7 @@ export default function InsightsScreen() {
   if (!currencies.length) {
     return (
       <View className="flex-1 bg-canvas">
-        <Empty icon="pie-chart" title="Your spending insights will show here" body="Totals, categories, months, groups and balances, once you add your first expense" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
+        <Empty icon="pie-chart" title="Nothing to crunch yet" body="Add your first expense and we’ll show where the money goes" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
       </View>
     );
   }

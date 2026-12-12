@@ -25,7 +25,7 @@ export default function FriendDetailScreen() {
   const { users, groups, expenses, settlements, defaultCurrency, hiddenFriendIds, logReminder, removeFriend } = useStore();
   const desktop = useDesktop();
   const friend = users.find((u) => u.id === id);
-  if (!friend) return <Empty icon="person" title="This friend isn’t on this device" body="They may have been removed, or haven’t synced yet" action={{ label: 'Back to friends', onPress: () => router.replace('/(tabs)/friends') }} />;
+  if (!friend) return <Empty icon="person" title="We can’t find this friend" body="They may have been removed, or haven’t synced yet" action={{ label: 'Back to friends', onPress: () => router.replace('/(tabs)/friends') }} />;
 
   const bal = friendBalances({ expenses, settlements }, groups, me, defaultCurrency)[friend.id] ?? { total: 0, lines: [] };
   const first = friend.name.split(' ')[0];
@@ -108,7 +108,7 @@ export default function FriendDetailScreen() {
             showGroup
             title={items.length ? `Full history, ${items.length} ${items.length === 1 ? 'entry' : 'entries'}, nothing hidden` : undefined}
             items={items.map((it) => (it.kind === 'e' ? { kind: 'e' as const, e: it.e, net: it.net, involved: true } : { kind: 's' as const, s: it.s }))}
-            empty={<Empty icon="receipt" title={`Expenses you share with ${first} will show here`} body="Every one of them, in any group, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />}
+            empty={<Empty inline icon="receipt" title="Nothing shared yet" body={`Expenses with ${first}, in any group, will appear here`} action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />}
           />
         </View>
       )}
@@ -116,7 +116,7 @@ export default function FriendDetailScreen() {
       {!desktop && <View className="px-4 pt-2">
         {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}
         {items.length === 0 && (
-          <Empty icon="receipt" title={`Expenses you share with ${first} will show here`} body="Every one of them, in any group, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
+          <Empty inline icon="receipt" title="Nothing shared yet" body={`Expenses with ${first}, in any group, will appear here`} action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
         )}
         {items.map((it, i) => {
           const showMonth = i === 0 || monthOf(items[i - 1].date) !== monthOf(it.date);

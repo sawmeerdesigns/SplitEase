@@ -48,7 +48,7 @@ export default function SettleUpScreen() {
   const nm = (id: string) => (id === me ? 'You' : user(id)?.name.split(' ')[0] ?? '?');
   const amount = parseMoney(amountText);
 
-  if (!candidates.length) return <Empty icon="checkmark-circle" title="Nothing to settle" body="When someone owes money here, the payments to make will show up on this screen" action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
+  if (!candidates.length) return <Empty icon="checkmark-circle" title="You’re all square" body="Nobody owes anything here. Nice." action={{ label: 'Done', onPress: () => goBack(group ? `/group/${group.id}` : '/') }} />;
 
   const choose = (c: Candidate) => {
     const next = picked.includes(c.key) ? picked.filter((k) => k !== c.key) : [...picked, c.key];

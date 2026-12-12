@@ -39,8 +39,8 @@ export default function NotificationsScreen() {
       ListEmptyComponent={
         <Empty
           icon="notifications"
-          title="Notifications will show here"
-          body={`New and edited expenses you're part of, groups you're added to or removed from, and payments to confirm${muted ? '. Some kinds are turned off in Account' : ''}`}
+          title="You’re all caught up"
+          body={`New expenses, group changes and payments to confirm will land here${muted ? '. Some kinds are turned off in Account' : ''}`}
           action={muted ? { label: 'Notification settings', onPress: () => router.push('/(tabs)/account') } : undefined}
         />
       }

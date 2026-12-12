@@ -1,13 +1,23 @@
-import { ReactNode, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { ReactNode, useEffect, useState } from 'react';
+import { Alert, Image, Keyboard, LayoutAnimation, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { Currency, User } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
+import { haptics } from '@/infrastructure/haptics';
+
+/** Quick and settled, no wobble: a press dips and comes back like something physical. */
+const SPRING = { damping: 18, stiffness: 420, mass: 0.6 };
+
+/** Press feedback: the whole control dips slightly while a finger is on it. */
+function usePressScale(to: number) {
+  const s = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
+  return { style, onPressIn: () => s.set(withSpring(to, SPRING)), onPressOut: () => s.set(withSpring(1, SPRING)) };
+}
 
 export const initials = (name: string) =>
   name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -76,9 +86,13 @@ export function LedgerLine({ amount, children }: { amount: number; children: Rea
 
 export function Card({ children, className = '', onPress }: { children: ReactNode; className?: string; onPress?: () => void }) {
   const cls = `rounded-2xl border border-line bg-surface p-4 ${className}`;
+  const press = usePressScale(0.985);
   return onPress ? (
     // A tappable card opens a page: a link, which (unlike a button) may hold its own buttons and switches on the web
-    <Pressable onPress={onPress} accessibilityRole="link" className={`${cls} active:bg-surface-2`}>{children}</Pressable>
+    <Animated.View style={press.style}>
+      <Pressable onPress={() => { haptics.select(); onPress(); }} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
+        accessibilityRole="link" className={`${cls} active:bg-surface-2`}>{children}</Pressable>
+    </Animated.View>
   ) : (
     <View className={cls}>{children}</View>
   );
@@ -96,9 +110,13 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
   const fg = { primary: 'text-canvas', secondary: 'text-ink', danger: 'text-owe', ghost: 'text-brand' }[variant];
   const color = { primary: '#191919', secondary: '#d4d4d4', danger: '#be524b', ghost: '#447acb' }[variant];
   const off = disabled || !!pending;
+  const press = usePressScale(0.97);
   return (
+    <Animated.View style={press.style}>
     <Pressable
-      onPress={onPress}
+      onPress={() => { haptics.tap(); onPress(); }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={off}
       hitSlop={4}
       accessibilityRole="button"
@@ -108,20 +126,23 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       {icon && !pending && <View className="mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
       <Text className={`${small ? 'text-sm' : 'text-[15px]'} font-semibold ${fg}`} numberOfLines={1}>{pending || title}</Text>
     </Pressable>
+    </Animated.View>
   );
 }
 
 export function Pill({ label, active, onPress, icon }: { label: string; active?: boolean; onPress: () => void; icon?: string }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => { haptics.select(); onPress(); }}
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       // Selected = blue tint + blue border + check; not selected = plain grey surface. Never colour alone.
       className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}
     >
-      {(active || icon) && <View className="mr-1.5"><Icon name={active ? 'checkmark' : icon!} size={16} color={active ? '#447acb' : '#9b9b9b'} /></View>}
+      {/* The check pops in when chosen, so the change reads as a response to the tap */}
+      {active ? <Animated.View key="on" entering={ZoomIn.springify().damping(14)} style={{ marginRight: 6 }}><Icon name="checkmark" size={16} color="#447acb" /></Animated.View>
+        : icon ? <View className="mr-1.5"><Icon name={icon} size={16} color="#9b9b9b" /></View> : null}
       <Text className={`text-sm font-medium ${active ? 'text-ink' : 'text-muted'}`}>{label}</Text>
     </Pressable>
   );
@@ -173,7 +194,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
 /** Icon-only button: 24px icon, 44px tap area. */
 export function IconButton({ icon, label, onPress, color = '#d4d4d4', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface">
+    <Pressable onPress={() => { haptics.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface">
       <Icon name={icon} size={24} color={color} filled={filled} />
     </Pressable>
   );
@@ -189,14 +210,28 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
   );
 }
 
-/** Empty state: what will appear here, and the one next step. */
-export function Empty({ icon, title, body, action }: { icon: string; title: string; body?: string; action?: { label: string; onPress: () => void } }) {
+/**
+ * Empty state, centred in the screen: an icon, a human sentence about what will be here, and the one
+ * next step. It fades up gently so an empty screen reads as calm, not broken.
+ */
+export function Empty({ icon, title, body, action, fill, inline }: {
+  icon: string; title: string; body?: string; action?: { label: string; onPress: () => void };
+  /** Centre in the space the parent gives it (flex-1), e.g. above a pinned footer, instead of in the window */
+  fill?: boolean;
+  /** Under other content (a tab of a detail page): same look, no screen-height spacer */
+  inline?: boolean;
+}) {
+  const { height } = useWindowDimensions();
   return (
-    <View className="items-center px-8 py-12">
-      <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={22} /></View>
-      <Text className="mt-4 text-center text-[17px] font-semibold text-ink">{title}</Text>
-      {body && <Text className="mt-1.5 text-center text-sm leading-5 text-muted">{body}</Text>}
-      {action && <View className="mt-5"><Button small variant="secondary" title={action.label} onPress={action.onPress} /></View>}
+    // By default most of the window minus the app bar and tab bar, so the block sits in the visual centre
+    <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - 200) }}>
+      {/* Classes on a plain View: NativeWind doesn't style reanimated's Animated.View */}
+      <Animated.View entering={FadeInDown.duration(260)}><View className="items-center">
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#d4d4d4" /></View>
+        <Text className="mt-5 text-center text-[20px] font-semibold tracking-tight text-ink">{title}</Text>
+        {body && <Text className="mt-2 max-w-xs text-center text-[15px] leading-[22px] text-muted">{body}</Text>}
+        {action && <View className="mt-6"><Button variant="secondary" title={action.label} onPress={action.onPress} /></View>}
+      </View></Animated.View>
     </View>
   );
 }
@@ -225,7 +260,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
       {options.map((o) => (
         <Pressable
           key={o.value}
-          onPress={() => onChange(o.value)}
+          onPress={() => { if (o.value !== value) haptics.select(); onChange(o.value); }}
           hitSlop={4}
           accessibilityRole="tab"
           accessibilityState={{ selected: value === o.value }}
@@ -242,7 +277,8 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
  * Brand switch with a 48px tap area (the bare switch is ~31px tall): tapping beside it flips it too.
  * activeThumbColor is react-native-web only (its default "on" thumb is Material teal).
  */
-export function Toggle(props: SwitchProps) {
+export function Toggle({ onValueChange, ...rest }: SwitchProps) {
+  const props: SwitchProps = { ...rest, onValueChange: onValueChange && ((v: boolean) => { haptics.select(); onValueChange(v); }) };
   return (
     // Web: the switch is a checkbox whose click also reaches this Pressable, so only native gets the wider tap area
     <Pressable onPress={Platform.OS === 'web' ? undefined : () => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
@@ -296,10 +332,32 @@ export const relDate = (iso: string) => {
 };
 
 /** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */
+/**
+ * The iOS keyboard's height while it is up (0 otherwise), set at the moment it starts moving and
+ * animated with the keyboard's own curve, so whatever sits on it travels with it as one piece.
+ * Android resizes the window itself (adjustResize), so it stays 0 there.
+ */
+function useKeyboardHeight(animate = false) {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const move = (to: number) => (e: { duration?: number }) => {
+      if (animate) LayoutAnimation.configureNext({ duration: e.duration || 250, update: { type: LayoutAnimation.Types.keyboard } });
+      setH(to);
+    };
+    const show = Keyboard.addListener('keyboardWillShow', (e) => move(e.endCoordinates.height)(e));
+    const hide = Keyboard.addListener('keyboardWillHide', move(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [animate]);
+  return h;
+}
+
+/** The screen's main button, pinned to the bottom; with the keyboard up it rides right on top of it. */
 export function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight() > 0;
   return (
-    <View className="bg-canvas px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom - 4, 12) }}>
+    <View className="bg-canvas px-4 pt-2" style={{ paddingBottom: keyboard ? 8 : Math.max(insets.bottom - 4, 12) }}>
       {/* Content scrolls under a soft fade instead of being cut by a hard line */}
       <View pointerEvents="none" className="absolute inset-x-0 -top-6 h-6">
         {[0.15, 0.35, 0.6, 0.85].map((o) => <View key={o} className="flex-1 bg-canvas" style={{ opacity: o }} />)}
@@ -310,14 +368,10 @@ export function Footer({ children }: { children: ReactNode }) {
 }
 
 /**
- * A screen under the app bar whose fields raise the keyboard: content (and a pinned Footer) moves up above it.
- * Offset by the measured header height; without it the bottom ~100px stays under the keyboard.
+ * A screen whose fields raise the keyboard: it gives up exactly the keyboard's height at the bottom,
+ * in step with it, so a pinned Footer sits on the keyboard with no gap and nothing hides under it.
  */
 export function KeyboardScreen({ children }: { children: ReactNode }) {
-  const header = useHeaderHeight();
-  return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={header} className="flex-1 bg-canvas">
-      {children}
-    </KeyboardAvoidingView>
-  );
+  const keyboard = useKeyboardHeight(true);
+  return <View className="flex-1 bg-canvas" style={{ paddingBottom: keyboard }}>{children}</View>;
 }

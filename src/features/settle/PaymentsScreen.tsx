@@ -24,7 +24,7 @@ export default function PaymentsScreen() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-24">
-      {!settlements.length && <Empty icon="cash" title="Payments will show here" body="When you or a friend record a payment, you’ll see it here with its status" />}
+      {!settlements.length && <Empty icon="cash" title="No payments yet" body="When you or a friend settle up, it’ll show here" />}
       {toConfirm.length > 0 && (
         <>
           <SectionTitle>Needs your confirmation ({toConfirm.length})</SectionTitle>

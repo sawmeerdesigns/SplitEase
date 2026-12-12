@@ -86,9 +86,9 @@ export default function ActivityScreen() {
       }
       ListEmptyComponent={
         filtered ? (
-          <Empty icon="search" title={`No activity matches “${q.trim()}”`} action={{ label: 'Clear search', onPress: clear }} />
+          <Empty icon="search" title="No luck there" body={`Nothing in your activity matches “${q.trim()}”`} action={{ label: 'Clear search', onPress: clear }} />
         ) : (
-          <Empty icon="time" title="Everything that happens will show here" body="Every expense, edit, comment and payment by you and your friends, with nothing hidden" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
+          <Empty icon="time" title="Quiet so far" body="Expenses, edits and payments from you and your friends will appear here" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
         )
       }
       ItemSeparatorComponent={() => <View className="h-2" />}
