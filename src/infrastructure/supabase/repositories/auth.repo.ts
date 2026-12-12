@@ -1,7 +1,9 @@
 import { supabase } from '../client';
 import { useStore } from '@/store';
 import * as Linking from 'expo-linking';
-import type { Recovery } from '@/core/auth/recovery';
+import type { User as AuthUser } from '@supabase/supabase-js';
+import { parseSignInUrl, type Recovery } from '@/core/auth/recovery';
+import { openAuthSession } from '@/infrastructure/browser';
 import type { User } from '@/core/types';
 import { db, check } from './db';
 import { colorFor, syncNow } from './sync.repo';
@@ -16,9 +18,40 @@ export async function signIn(email: string, password: string, isSignUp: boolean,
     : await auth.signInWithPassword({ email, password });
   if (error) throw error;
   if (!data.session) throw new Error('Check your inbox to confirm your email, then sign in.');
-  const id = data.user!.id;
-  email = data.user!.email ?? email;
-  const profile: User = { id, email, name: name || data.user!.user_metadata?.name || email.split('@')[0], color: colorFor(id) };
+  await startCloudSession(data.user!, name);
+}
+
+/**
+ * Google, through Supabase. Native: an in-app browser sheet hands the return link straight back.
+ * Web: the page goes to Google and comes back to /auth-callback, which calls finishGoogleSignIn.
+ */
+export async function signInWithGoogle(): Promise<boolean> {
+  const redirectTo = Linking.createURL('/auth-callback');
+  const { data, error } = await db().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
+  if (error) throw error;
+  const back = await openAuthSession(data.url, redirectTo);
+  if (!back) return false; // closed the sheet (native) or left the page (web)
+  await finishGoogleSignIn(back);
+  return true;
+}
+
+export async function finishGoogleSignIn(url: string) {
+  const r = parseSignInUrl(url);
+  if (!r) throw new Error('Google didn’t send a sign-in back. Try again');
+  if (r.kind === 'error') throw new Error(r.message);
+  const auth = db().auth;
+  const { data, error } = r.kind === 'code'
+    ? await auth.exchangeCodeForSession(r.code)
+    : await auth.setSession({ access_token: r.accessToken, refresh_token: r.refreshToken });
+  if (error) throw error;
+  await startCloudSession(data.user!);
+}
+
+async function startCloudSession(user: AuthUser, name?: string) {
+  const id = user.id;
+  const email = user.email ?? '';
+  const meta = user.user_metadata ?? {};
+  const profile: User = { id, email, name: name || meta.name || meta.full_name || email.split('@')[0], color: colorFor(id) };
   check(await db().from('profiles').upsert({ id, email, name: profile.name, color: profile.color }, { onConflict: 'id', ignoreDuplicates: true }));
   useStore.getState().startSession({ userId: id, mode: 'cloud' }, { users: [profile] });
   // Signed in either way: a failed first sync shows its retry on the lists (syncState 'error'), not on the login screen.

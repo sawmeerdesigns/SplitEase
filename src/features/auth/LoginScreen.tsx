@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useStore } from '@/store';
 // eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
-import { requestPasswordReset, signIn } from '@/infrastructure/supabase/repositories/auth.repo';
+import { requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/shared/components/Text';
 import { Button, Field } from '@/shared/components/ui';
 
@@ -53,6 +53,19 @@ export default function LoginScreen() {
     }
   };
 
+  const google = async () => {
+    setError('');
+    if (!supabase) return setError('Google sign-in needs Supabase keys in .env, see the README');
+    setBusy(true);
+    try {
+      if (await signInWithGoogle()) router.replace('/');
+      else if (Platform.OS !== 'web') setBusy(false); // closed the sheet; web is leaving for Google
+    } catch (e: any) {
+      setError(e?.message ?? 'Google sign-in failed');
+      setBusy(false);
+    }
+  };
+
   const demo = () => {
     loginDemo();
     router.replace('/');
@@ -75,6 +88,12 @@ export default function LoginScreen() {
 
           <View className="rounded-2xl border border-line bg-surface p-5">
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
+            <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
+            <View className="my-4 flex-row items-center gap-3">
+              <View className="h-px flex-1 bg-line" />
+              <Text className="text-xs text-muted">or with email</Text>
+              <View className="h-px flex-1 bg-line" />
+            </View>
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" />}
             <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             <Field label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" onSubmitEditing={submit} />

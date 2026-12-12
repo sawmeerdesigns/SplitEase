@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRecoveryUrl } from './recovery.ts';
+import { parseRecoveryUrl, parseSignInUrl } from './recovery.ts';
 
 test('implicit-flow recovery link (fragment)', () => {
   assert.deepEqual(parseRecoveryUrl('splitease://reset-password#access_token=eyJhbGciOi.abc.def&expires_in=3600&refresh_token=r3fr3shT0k&token_type=bearer&type=recovery'),
@@ -22,4 +22,12 @@ test('errors and junk', () => {
   assert.equal(parseRecoveryUrl('x://r#access_token=aaaaaaaaaa&refresh_token=bbbbbbbbbb&type=signup')?.kind, 'error');
   assert.equal(parseRecoveryUrl('x://r#access_token=<script>alert(1)</script>&refresh_token=bbbbbbbbbb&type=recovery')?.kind, 'error');
   assert.equal(parseRecoveryUrl('x://r?code=a"b')?.kind, 'error');
+});
+
+test('Google sign-in return link: tokens without a recovery type', () => {
+  assert.deepEqual(parseSignInUrl('splitease://auth-callback#access_token=eyJhbGciOi.abc.def&expires_in=3600&provider_token=ya29x&refresh_token=r3fr3shT0k&token_type=bearer'),
+    { kind: 'tokens', accessToken: 'eyJhbGciOi.abc.def', refreshToken: 'r3fr3shT0k' });
+  assert.deepEqual(parseSignInUrl('https://app.example/auth-callback#error=access_denied&error_description=User+cancelled'), { kind: 'error', message: 'User cancelled' });
+  assert.equal(parseSignInUrl('x://c#access_token=<b>&refresh_token=bbbbbbbbbb')?.kind, 'error');
+  assert.equal(parseSignInUrl('https://app.example/auth-callback'), null);
 });

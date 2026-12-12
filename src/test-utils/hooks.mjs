@@ -6,7 +6,7 @@ import path from 'node:path';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, '..') + '/';
 const STUB = pathToFileURL(path.join(here, 'stubs.mjs')).href;
-const PACKAGES = new Set(['react-native', 'expo-linking', '@react-native-async-storage/async-storage']);
+const PACKAGES = new Set(['react-native', 'expo-linking', 'expo-web-browser', '@react-native-async-storage/async-storage']);
 export function resolve(spec, ctx, next) {
   if (PACKAGES.has(spec)) return { url: STUB, shortCircuit: true };
   // '@/x' is the tsconfig alias for src/x (see tsconfig.json "paths"); relative specifiers only inside src/.

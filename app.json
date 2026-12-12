@@ -62,7 +62,8 @@
           "speechRecognitionPermission": "SplitEase turns what you say into the expense text."
         }
       ],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-web-browser"
     ],
     "scheme": "splitease",
     "backgroundColor": "#191919"

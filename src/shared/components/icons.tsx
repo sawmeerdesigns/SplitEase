@@ -8,7 +8,7 @@ export const MUTED = '#9b9b9b';
 
 /** One icon set (Ionicons outline), one stroke, muted by default. */
 export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
-  return <Ionicons name={(filled ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={color} />;
+  return <Ionicons name={(filled || name.startsWith('logo-') ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={color} />;
 }
 
 export const GROUP_ICONS = ['home', 'airplane', 'compass', 'umbrella', 'restaurant', 'briefcase', 'car', 'football', 'gift', 'people'];
