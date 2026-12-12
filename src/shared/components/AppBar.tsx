@@ -12,17 +12,20 @@ import { useDesktop } from '../hooks/useDesktop';
  * The one top app bar for every screen: back (when there's somewhere to go), title, search.
  * `children` replaces the title, e.g. the search field on the search screen.
  */
-export function AppBar({ title, onBack, search: searchProp = true, bell: bellProp = false, actions, children }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; actions?: ReactNode; children?: ReactNode }) {
+export function AppBar({ title, onBack: onBackProp, search: searchProp = true, bell: bellProp = false, actions, children, sidebarPage }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; actions?: ReactNode; children?: ReactNode; sidebarPage?: boolean }) {
   const insets = useSafeAreaInsets();
   // Desktop web has both in the sidebar (Notifications row, ⌘K search).
   const desktop = useDesktop();
   const search = searchProp && !desktop;
   const bell = bellProp && !desktop;
+  // Desktop: pages in the sidebar are destinations, not steps, so no back arrow (like Groups and Friends).
+  const onBack = desktop && sidebarPage ? undefined : onBackProp;
   return (
     <View style={{ paddingTop: insets.top }} className="bg-canvas">
-      <View className="h-14 flex-row items-center px-2">
-        {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : <View className="w-2" />}
-        <View className={`flex-1 ${onBack ? 'ml-1' : 'ml-2'} ${search ? '' : 'mr-2'}`}>
+      {/* Desktop: the title starts 16px in, on the search bar's left edge and the page content's */}
+      <View className={`h-14 flex-row items-center ${desktop ? (onBack ? 'pl-1.5 pr-4' : 'px-4') : 'px-2'}`}>
+        {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : !desktop && <View className="w-2" />}
+        <View className={`flex-1 ${onBack ? 'ml-1' : desktop ? '' : 'ml-2'} ${search ? '' : 'mr-2'}`}>
           {children ?? <Text numberOfLines={1} className="text-[20px] font-semibold tracking-tight text-ink">{title}</Text>}
         </View>
         {actions}
@@ -51,6 +54,7 @@ function Bell() {
 // Screens where search would throw away a half-filled form, plus search itself.
 const NO_SEARCH = new Set(['expense/add', 'settle', 'group/new', 'friend/new', 'search', 'reset-password']);
 const TAB_ROOTS = new Set(['index', 'groups', 'friends', 'account']);
+const SIDEBAR_PAGES = new Set(['activity', 'insights', 'payments', 'notifications']);
 
 interface HeaderProps { navigation: { goBack(): void }; route: { name: string }; options: { title?: string }; back?: unknown }
 
@@ -60,5 +64,5 @@ export function appHeader({ navigation, route, options, back }: HeaderProps) {
   const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) ? undefined : () => router.replace('/');
   // Friends: scan a friend's profile QR to add them (phone only; the camera isn't used on the web).
   const actions = route.name === 'friends' && Platform.OS !== 'web' ? <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} /> : undefined;
-  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} />;
+  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
 }

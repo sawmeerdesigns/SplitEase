@@ -52,9 +52,6 @@ export default function PaymentsScreen() {
           )}
         </>
       )}
-      <Text className="mt-4 text-xs leading-4 text-muted">
-        Only confirmed payments change balances. A payment to someone with an account waits for them to confirm it; a payment to a guest is confirmed when you record it, since guests can’t confirm.
-      </Text>
     </ScrollView>
   );
 }

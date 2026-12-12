@@ -154,7 +154,6 @@ export default function AccountScreen() {
         </View>
       )}
       <Button variant="danger" title="Log out" onPress={logout} />
-      <Text className="mt-8 text-center text-xs text-muted">fracX 1.0, no ads, no limits</Text>
     </ScrollView>
   );
 }

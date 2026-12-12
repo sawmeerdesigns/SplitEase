@@ -70,7 +70,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <Sidebar />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar onSearch={() => setPaletteOpen(true)} />
-        <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl ${wide ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>{children}</div>
+        <div className={`flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl ${wide ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>{children}</div>
       </main>
       <ConfirmDialog request={request} onDone={answer} />
       <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />

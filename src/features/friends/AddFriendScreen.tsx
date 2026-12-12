@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { scanFromURLAsync } from 'expo-camera';
+import { launchImageLibraryAsync } from 'expo-image-picker';
+import { parseFriendLink } from '@/core/sharing/friendLink';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
@@ -17,6 +20,22 @@ export default function AddFriendScreen() {
   const [email, setEmail] = useState(scanned ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Web has no camera scanner: read the friend's profile QR from a screenshot or photo instead.
+  const uploadQr = async () => {
+    setError('');
+    const r = await launchImageLibraryAsync({ mediaTypes: ['images'] });
+    if (r.canceled) return;
+    setKind('account'); // a profile QR is always an account; errors show in that tab
+    try {
+      const [hit] = await scanFromURLAsync(r.assets[0].uri, ['qr']);
+      const found = hit && parseFriendLink(hit.data);
+      if (!found) return setError(hit ? 'That isn’t a fracX profile QR. Ask your friend for the QR in their Settings → Your QR' : 'No QR code found in that image');
+      setEmail(found);
+    } catch {
+      setError('Couldn’t read that image. Try a clearer screenshot of the QR');
+    }
+  };
 
   const save = async () => {
     setError('');
@@ -51,7 +70,9 @@ export default function AddFriendScreen() {
   return (
     <KeyboardScreen>
     <KeyboardScroll contentContainerClassName="p-4">
-      <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />
+      {Platform.OS === 'web'
+        ? <Button variant="secondary" icon="qr-code" title="Upload their QR code" onPress={uploadQr} />
+        : <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />}
       <View className="h-4" />
       <Segmented value={kind} onChange={setKind} options={[{ value: 'guest', label: 'Guest (no account)' }, { value: 'account', label: 'Has an account' }]} />
       {kind === 'guest' ? (

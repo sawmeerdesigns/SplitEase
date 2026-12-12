@@ -187,8 +187,9 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
 
       onFocus={(e) => { setFocused(true); onFocus?.(e); }}
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
-      className={`${focused ? 'border-brand' : 'border-transparent'} ${className}`}
-      style={{ paddingVertical: 0, textAlignVertical: props.multiline ? 'top' : 'center' }}
+      className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
+      // Bordered fields (the class has `border`) get a soft brand ring on focus; inline inputs inside a search pill don't.
+      style={{ paddingVertical: 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
       {...props}
     />
   );

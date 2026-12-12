@@ -5,6 +5,9 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useStore } from '@/store';
 import { useScheme } from '@/shared/theme';
 import { visibleNotifications } from '@/core/notifications/notifications';
+import { friendBalances } from '@/core/balances/balances';
+import { totalsByCurrency } from '@/core/insights/insightsCalculator';
+import { formatMoney } from '@/core/money/currency';
 import { Icon } from '@/shared/components/icons';
 import { Avatar } from '@/shared/components/ui';
 import { Logo } from '@/shared/components/Logo';
@@ -32,6 +35,10 @@ export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-brand
 export const go = (href: string) => {
   if (router.canDismiss()) router.dismissAll();
   router.navigate(href as Href);
+  // Tabs stay mounted and keep their scroll: a sidebar click always lands at the top of the page.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll('main *').forEach((el) => { if (el.scrollTop) el.scrollTop = 0; });
+  }));
 };
 
 const ROW = `flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors ${FOCUS}`;
@@ -90,8 +97,17 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   const setTheme = useStore((s) => s.setTheme);
   const dark = useScheme() === 'dark';
   const onAccount = path === '/account';
+  const expenses = useStore((s) => s.expenses);
+  const settlements = useStore((s) => s.settlements);
+  const groups = useStore((s) => s.groups);
+  const currency = useStore((s) => s.defaultCurrency);
+  const totals = totalsByCurrency(friendBalances({ expenses, settlements }, groups, me?.id ?? '', currency));
+  const t = totals.find((x) => x.currency === currency) ?? totals[0];
+  const balance = !t || t.net === 0 ? { text: 'Settled up', cls: 'text-muted' }
+    : t.net > 0 ? { text: `You’re owed ${formatMoney(t.net, t.currency)}`, cls: 'text-owed' }
+    : { text: `You owe ${formatMoney(-t.net, t.currency)}`, cls: 'text-owe' };
   return (
-    <header className="flex h-16 shrink-0 items-center gap-2 px-1">
+    <header className="flex h-16 shrink-0 items-center gap-2 px-4">
       <button type="button" onClick={onSearch}
         className={`flex h-10 w-full max-w-[360px] cursor-pointer items-center gap-2 rounded-full bg-surface pl-3.5 pr-2 text-left text-sm text-muted hover:bg-surface-2 ${FOCUS}`}>
         <Icon name="search" size={16} />
@@ -112,9 +128,12 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-canvas">{unread > 99 ? '99+' : unread}</span>}
       </NotificationPopover>
       <a href="/account" aria-label={`${me?.name ?? 'Your'} profile`} onClick={inApp(() => go('/account'))}
-        className={`ml-1 flex h-10 items-center gap-2 rounded-full pl-1 pr-3 hover:bg-surface-2 ${FOCUS}`}>
-        <Avatar user={me} size={32} />
-        <span className="max-w-[160px] truncate text-sm font-medium text-ink">{me?.name?.split(' ')[0] ?? 'Account'}</span>
+        className={`ml-1 flex h-12 items-center gap-2.5 rounded-full pl-1 pr-4 hover:bg-surface-2 ${FOCUS}`}>
+        <Avatar user={me} size={36} />
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="max-w-[180px] truncate text-sm font-medium text-ink">{me?.name?.split(' ')[0] ?? 'Account'}</span>
+          <span className={`whitespace-nowrap text-xs font-medium tabular-nums ${balance.cls}`}>{balance.text}</span>
+        </span>
       </a>
     </header>
   );

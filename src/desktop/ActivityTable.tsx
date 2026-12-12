@@ -73,7 +73,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         onChange={(e) => f.setQ(e.target.value)}
         placeholder="Filter activity"
         aria-label="Filter activity"
-        className="h-9 w-48 rounded-full border border-transparent bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
+        className="h-9 w-48 rounded-full border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/25"
       />
       <Select label="Group" value={f.groupId ?? ''} onChange={(v) => f.setGroupId(v || null)} options={[{ value: '', label: 'All groups' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} />
       <Select<string> label="Category" value={f.category ?? ''} onChange={(v) => f.setCategory((v || null) as Category | null)} options={[{ value: '', label: 'All categories' }, ...(Object.keys(CATEGORIES) as Category[]).map((c) => ({ value: c, label: CATEGORIES[c].label }))]} />

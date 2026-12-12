@@ -33,17 +33,16 @@ function Panel({ title, sub, link, className = '', children }: { title: string; 
 }
 
 const QUICK: { icon: string; label: string; href: Href }[] = [
-  { icon: 'add-circle', label: 'Add an expense', href: '/expense/add' },
-  { icon: 'scan', label: 'Scan a receipt', href: '/expense/scan' },
-  { icon: 'chatbubble-ellipses', label: 'Describe an expense', href: '/expense/assistant' },
+  { icon: 'add-circle', label: 'Add expense', href: '/expense/add' },
+  { icon: 'scan', label: 'Scan receipt', href: '/expense/scan' },
+  { icon: 'chatbubble-ellipses', label: 'Assistant', href: '/expense/assistant' },
   { icon: 'cash', label: 'Settle up', href: '/settle' },
-  { icon: 'people', label: 'Start a group', href: '/group/new' },
+  { icon: 'people', label: 'New group', href: '/group/new' },
 ];
 
 /**
  * Desktop Home: the figures first (one card per currency, never added across currencies), then three panels
- * (where the money goes over time, by category, who it sits with), then what happened recently beside the
- * things you can do next. Same numbers as the mobile Home and Insights.
+ * (where the money goes over time, by category, who it sits with), then what happened recently. Quick actions sit at the top. Same numbers as the mobile Home and Insights.
  */
 export function Dashboard() {
   const me = useMe();
@@ -64,6 +63,16 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-3 p-4 pb-10">
+      <nav aria-label="Quick actions" className="grid grid-cols-5 gap-3">
+        {QUICK.map((q) => (
+          <a key={q.label} href={String(q.href)} onClick={inApp(() => router.push(q.href))}
+            className={`flex items-center gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={18} color="#d4d4d4" /></span>
+            <span className="min-w-0 truncate text-sm font-medium text-ink">{q.label}</span>
+          </a>
+        ))}
+      </nav>
+
       <StatCards totals={totals} active={active} />
 
       <div className="grid grid-cols-3 gap-3">
@@ -98,26 +107,10 @@ export function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <Panel title="Recent activity" sub="The latest from you and your friends" link={{ label: 'All activity', href: '/activity' }} className="col-span-2">
-          {recent.length ? <div className="flex flex-col gap-2">{recent.map((a) => <ActivityRow key={a.id} a={a} />)}</div>
-            : <Empty inline icon="time" title="Quiet so far" body="Expenses, edits and payments will appear here" />}
-        </Panel>
-        <Panel title="Quick actions" sub="Start something new">
-          <ul className="-mx-2 flex flex-col">
-            {QUICK.map((q) => (
-              <li key={q.label}>
-                <a href={String(q.href)} onClick={inApp(() => router.push(q.href))}
-                  className={`flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-2 ${FOCUS}`}>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={18} color="#d4d4d4" /></span>
-                  <span className="flex-1 text-sm font-medium text-ink">{q.label}</span>
-                  <Icon name="chevron-forward" size={16} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+      <Panel title="Recent activity" sub="The latest from you and your friends" link={{ label: 'All activity', href: '/activity' }}>
+        {recent.length ? <div className="flex flex-col gap-2">{recent.map((a) => <ActivityRow key={a.id} a={a} />)}</div>
+          : <Empty inline icon="time" title="Quiet so far" body="Expenses, edits and payments will appear here" />}
+      </Panel>
     </div>
   );
 }

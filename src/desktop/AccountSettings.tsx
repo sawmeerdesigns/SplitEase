@@ -5,7 +5,7 @@ import { useStore } from '@/store';
 import { CURRENCIES } from '@/core/money/currency';
 import { Icon } from '@/shared/components/icons';
 import { Toggle } from '@/shared/components/ui';
-import { ChangePassword, PaymentQrEditor, PREFS, ProfileCard } from '@/features/profile';
+import { ChangePassword, PaymentQrEditor, PREFS, ProfileCard, ProfileQr } from '@/features/profile';
 import type { Currency, NotificationPrefs } from '@/core/types';
 import { Select } from './DataTable';
 import { FOCUS } from './Sidebar';
@@ -20,7 +20,7 @@ export interface AccountActions {
   logout: () => void;
 }
 
-type Page = 'profile' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
+type Page = 'profile' | 'myqr' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
 
 function Card({ children }: { children: ReactNode }) {
   return <div className="flex w-full flex-col rounded-2xl bg-surface pl-3">{children}</div>;
@@ -57,7 +57,8 @@ export function AccountSettings({ a }: { a: AccountActions }) {
   const [page, setPage] = useState<Page>('profile');
   const nav: { page: Page; label: string; icon: string }[] = [
     { page: 'profile', label: 'Profile', icon: 'person-circle' },
-    { page: 'qr', label: 'Payment QR', icon: 'qr-code' },
+    { page: 'myqr', label: 'Your QR', icon: 'qr-code' },
+    { page: 'qr', label: 'Payment QR', icon: 'wallet' },
     { page: 'preferences', label: 'Currency and notifications', icon: 'options' },
     ...(cloud ? [{ page: 'password' as const, label: 'Password', icon: 'key' }] : []),
     { page: 'data', label: cloud ? 'Export and sync' : 'Export', icon: 'download' },
@@ -83,7 +84,6 @@ export function AccountSettings({ a }: { a: AccountActions }) {
             </button>
           );
         })}
-        <p className="mt-auto px-2 pt-6 text-xs text-muted">fracX 1.0, no ads, no limits</p>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -91,6 +91,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
         <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
           <div className="max-w-[640px]">
             {current.page === 'profile' && <ProfileCard />}
+            {current.page === 'myqr' && <ProfileQr />}
             {current.page === 'qr' && <PaymentQrEditor />}
             {current.page === 'password' && <ChangePassword />}
 

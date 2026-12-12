@@ -108,7 +108,7 @@ export function DateInput({ value, onChange, label }: { value: string; onChange:
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="mb-3 h-12 w-full rounded-xl border border-transparent bg-surface px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-brand"
+      className="mb-3 h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-brand focus:ring-2 focus:ring-brand/25"
     />
   );
 }
