@@ -94,7 +94,7 @@ export function TopBar() {
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
   const path = usePathname();
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
+    <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl bg-surface p-3">
       <a href="/" aria-label="SplitEase, go to Home" className="block cursor-pointer rounded-lg px-2 pt-1 text-xl font-semibold tracking-tight text-ink hover:opacity-80"
         onClick={inApp(() => go('/'))}>SplitEase</a>
       <a

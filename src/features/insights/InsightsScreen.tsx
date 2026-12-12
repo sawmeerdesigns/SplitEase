@@ -63,7 +63,7 @@ export default function InsightsScreen() {
       <Card>
         <Text className="text-[13px] text-muted">Your share</Text>
         <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{money(r.yourShare)}</Text>
-        <Text className="mt-0.5 text-xs text-muted">You paid {money(r.youPaid)} · {note}</Text>
+        <Text className="mt-0.5 text-xs text-muted">You paid {money(r.youPaid)}, {note}</Text>
       </Card>
 
       <SectionTitle>Outstanding</SectionTitle>

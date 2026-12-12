@@ -60,7 +60,7 @@ export default function NotificationsScreen() {
                 {!n.readAt && <View className="ml-2 h-2 w-2 rounded-full bg-brand" accessibilityLabel="Unread" />}
               </View>
               {!!n.message && <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">{n.message}</Text>}
-              <Text className="mt-1 text-xs text-muted">{relDate(n.at)}{n.demo ? ' · demo' : ''}</Text>
+              <Text className="mt-1 text-xs text-muted">{relDate(n.at)}{n.demo ? ', demo' : ''}</Text>
             </View>
           </Card>
         );

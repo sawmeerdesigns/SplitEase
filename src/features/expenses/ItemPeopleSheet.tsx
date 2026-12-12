@@ -51,7 +51,7 @@ export function ItemPeopleSheet({ row, title, people, name, onChange, onAddPerso
             return (
               <Pressable key={id} onPress={custom ? undefined : () => set(id, on ? 0 : 1)} disabled={custom}
                 accessibilityRole={custom ? undefined : 'checkbox'} accessibilityState={custom ? undefined : { checked: on }}
-                className="min-h-14 flex-row items-center border-b border-line py-2">
+                className="min-h-14 flex-row items-center py-2">
                 <Avatar user={user(id)} size={32} />
                 <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{name(id)}</Text>
                 {custom ? (
@@ -70,19 +70,19 @@ export function ItemPeopleSheet({ row, title, people, name, onChange, onAddPerso
           {onAddPerson && (
             <>
               <Text className="mb-2 mt-6 text-xs text-muted">Add someone else to this item</Text>
-              <View className="mb-2 h-12 flex-row items-center rounded-xl border border-line bg-surface pl-3.5">
+              <View className="mb-2 h-12 flex-row items-center rounded-xl bg-surface pl-3.5">
                 <Icon name="search" size={16} />
                 <Input value={q} onChangeText={setQ} placeholder="Search friends" autoCapitalize="none" accessibilityLabel="Search friends" className="ml-2 h-full flex-1 text-[16px] text-ink" />
               </View>
               {others.map((u) => (
-                <Pressable key={u.id} onPress={() => add(u.id)} accessibilityRole="button" accessibilityLabel={`Add ${u.name}`} className="min-h-14 flex-row items-center border-b border-line py-2 active:bg-surface">
+                <Pressable key={u.id} onPress={() => add(u.id)} accessibilityRole="button" accessibilityLabel={`Add ${u.name}`} className="min-h-14 flex-row items-center py-2 active:bg-surface">
                   <Avatar user={u} size={32} />
                   <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{u.name}</Text>
                   <Icon name="add-circle" size={24} color="#447acb" />
                 </Pressable>
               ))}
               {adding ? (
-                <View className="mt-3 rounded-2xl border border-line bg-surface p-3">
+                <View className="mt-3 rounded-2xl bg-surface p-3">
                   <AddPersonByName showNote={false} cta="Add friend" exclude={people} onPick={add} />
                 </View>
               ) : (

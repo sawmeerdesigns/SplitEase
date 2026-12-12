@@ -70,7 +70,7 @@ export default function ActivityScreen() {
         <Inbox />
         {activity.length ? (
           <View className="px-4 pt-4">
-            <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
+            <View className="mb-4 h-12 flex-row items-center rounded-xl bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input
                 value={q}
@@ -120,7 +120,7 @@ export function ActivityRow({ a }: { a: Activity }) {
             {net > 0 ? `You get back ${formatMoney(net, e.currency)}` : net < 0 ? `You owe ${formatMoney(-net, e.currency)}` : 'You don’t owe anything'}
           </Text>
         )}
-        <Text className="mt-1 text-xs text-muted">{relDate(a.at)} · {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+        <Text className="mt-1 text-xs text-muted">{relDate(a.at)}, {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
       </View>
       {href && <View className="ml-2 self-center"><Icon name="chevron-forward" size={16} /></View>}
     </Card>

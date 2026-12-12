@@ -85,7 +85,7 @@ export function ShareExpense({ e }: { e: Expense }) {
       {msg && <Banner ok={msg.ok} text={msg.text} />}
 
       {/* The image card: a plain view with solid colours so the capture matches on every platform */}
-      <View ref={card} collapsable={false} style={{ backgroundColor: '#191919' }} className="mt-3 rounded-2xl border border-line p-5">
+      <View ref={card} collapsable={false} style={{ backgroundColor: '#191919' }} className="mt-3 rounded-2xl bg-surface p-5">
         <View className="mb-4 flex-row items-center">
           <View className="h-6 w-6 flex-row overflow-hidden rounded-full">
             <View className="flex-1 bg-owed" />
@@ -95,13 +95,13 @@ export function ShareExpense({ e }: { e: Expense }) {
           <Text className="ml-2 text-[15px] font-semibold text-ink">SplitEase</Text>
           <Text className="ml-auto text-xs text-muted">{localDate(e.date)}</Text>
         </View>
-        <Text className="text-[13px] text-muted">{CATEGORIES[e.category].label} · {group?.name ?? 'Non-group expense'}</Text>
+        <Text className="text-[13px] text-muted">{CATEGORIES[e.category].label}, {group?.name ?? 'Non-group expense'}</Text>
         <Text className="mt-1 text-[17px] font-semibold text-ink">{e.description}</Text>
         <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{money(e.amount)} <Text className="text-sm font-normal text-muted">{e.currency}</Text></Text>
         {e.originalCurrency !== e.currency && <Text className="text-xs text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} {e.originalCurrency}</Text>}
         <Text className="mt-2 text-sm text-muted">Paid by <Text className="text-ink">{e.payers.filter((p) => p.amount).map((p) => nm(p.userId)).join(', ')}</Text></Text>
 
-        <View className="mt-4 border-t border-line pt-3">
+        <View className="mt-5">
           {e.splits.map((s) => (
             <View key={s.userId} className="flex-row justify-between py-0.5">
               <Text className="text-sm text-ink">{nm(s.userId)}</Text>
@@ -109,7 +109,7 @@ export function ShareExpense({ e }: { e: Expense }) {
             </View>
           ))}
         </View>
-        <View className="mt-3 border-t border-line pt-3">
+        <View className="mt-4">
           {pairwiseDebts([e]).map((t) => (
             <Text key={`${t.from}-${t.to}`} className="py-0.5 text-[13px] text-muted">{nm(t.from)} owes {nm(t.to)} <Text className="text-ink">{money(t.amount)}</Text></Text>
           ))}

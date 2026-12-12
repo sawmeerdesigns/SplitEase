@@ -86,7 +86,7 @@ export default function LoginScreen() {
             <Text className="mt-3 text-base leading-6 text-muted">SplitEase keeps a running ledger with your flatmates, trips and friends, down to the last paisa</Text>
           </View>
 
-          <View className="rounded-2xl border border-line bg-surface p-5">
+          <View className="rounded-2xl bg-surface p-5">
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
             <View className="my-4 flex-row items-center gap-3">

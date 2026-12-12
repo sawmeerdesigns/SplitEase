@@ -7,7 +7,7 @@ import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, LedgerLine, confirm, notify } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, confirm, notify } from '@/shared/components/ui';
 import { SettlementCard } from '@/shared/components/SettlementCard';
 import { distinguishing } from '@/core/people/people';
 import { findProfileByEmail, linkGuestRemote } from '@/infrastructure/supabase/repositories/friends.repo';
@@ -56,7 +56,7 @@ export default function FriendDetailScreen() {
             <Text className="mt-0.5 text-[13px] text-muted">{distinguishing(friend, me)}</Text>
           </View>
         </View>
-        <View className="mt-5 rounded-2xl border border-line bg-surface p-5">
+        <View className="mt-5 rounded-2xl bg-surface p-5">
           <Text className="text-[13px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
           <Text className={`mt-1 text-[28px] font-semibold tracking-tight ${bal.total > 0 ? 'text-owed' : bal.total < 0 ? 'text-owe' : 'text-ink'}`}>
             {bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}
@@ -64,12 +64,12 @@ export default function FriendDetailScreen() {
           {bal.lines.length > 0 && (
             <View className="mt-3 gap-1">
               {bal.lines.map((l, i) => (
-                <LedgerLine key={i} amount={l.amount}>
+                <View key={i}>
                   <Text className="text-[13px] text-muted">
                     <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>{formatMoney(Math.abs(l.amount), l.currency)}</Text>
                     {l.groupId ? ` in ${groupName(l.groupId)}` : ' in non-group expenses'}
                   </Text>
-                </LedgerLine>
+                </View>
               ))}
             </View>
           )}
@@ -106,7 +106,7 @@ export default function FriendDetailScreen() {
           <LedgerTable
             label={`History with ${friend.name}`}
             showGroup
-            title={items.length ? `Full history, ${items.length} ${items.length === 1 ? 'entry' : 'entries'}, nothing hidden` : undefined}
+            title={items.length ? `${items.length} ${items.length === 1 ? 'entry' : 'entries'}` : undefined}
             items={items.map((it) => (it.kind === 'e' ? { kind: 'e' as const, e: it.e, net: it.net, involved: true } : { kind: 's' as const, s: it.s }))}
             empty={<Empty inline icon="receipt" title="Nothing shared yet" body={`Expenses with ${first}, in any group, will appear here`} action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />}
           />
@@ -114,7 +114,7 @@ export default function FriendDetailScreen() {
       )}
 
       {!desktop && <View className="px-4 pt-2">
-        {items.length > 0 && <Text className="mt-3 text-xs text-muted">Full history, {items.length} {items.length === 1 ? 'entry' : 'entries'}, nothing hidden</Text>}
+        {items.length > 0 && <Text className="mt-3 text-xs text-muted">{items.length} {items.length === 1 ? 'entry' : 'entries'}</Text>}
         {items.length === 0 && (
           <Empty inline icon="receipt" title="Nothing shared yet" body={`Expenses with ${first}, in any group, will appear here`} action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
         )}
@@ -133,7 +133,7 @@ export default function FriendDetailScreen() {
                     {/* Only the names truncate; the amount always shows in full */}
                     <View className="mt-0.5 flex-row">
                       <Text className="shrink text-xs text-muted" numberOfLines={1}>
-                        {groupName(it.e.groupId)} · {it.e.payers.length > 1 ? `${it.e.payers.length} paid` : `${it.e.payers[0]?.userId === me ? 'You' : users.find((u) => u.id === it.e.payers[0]?.userId)?.name.split(' ')[0]} paid`}
+                        {groupName(it.e.groupId)}, {it.e.payers.length > 1 ? `${it.e.payers.length} paid` : `${it.e.payers[0]?.userId === me ? 'You' : users.find((u) => u.id === it.e.payers[0]?.userId)?.name.split(' ')[0]} paid`}
                       </Text>
                       <Text className="ml-1 shrink-0 text-xs text-muted">{formatMoney(it.e.amount, it.e.currency)}</Text>
                     </View>

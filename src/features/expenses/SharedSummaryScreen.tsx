@@ -23,12 +23,12 @@ export default function SharedSummaryScreen() {
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4 pb-16">
       <Stack.Screen options={{ title: 'Shared expense' }} />
-      <View className="rounded-2xl border border-line bg-surface p-5">
-        <Text className="text-[13px] text-muted">{s.category} · {s.group ?? 'Non-group expense'} · {s.date}</Text>
+      <View className="rounded-2xl bg-surface p-5">
+        <Text className="text-[13px] text-muted">{s.category}, {s.group ?? 'Non-group expense'}, {s.date}</Text>
         <Text className="mt-1 text-[20px] font-semibold text-ink">{s.title}</Text>
         <Text className="mt-1 text-[32px] font-semibold tracking-tight text-ink">{money(s.amount)}</Text>
         <Text className="mt-2 text-sm text-muted">Paid by <Text className="text-ink">{s.paidBy.map((p) => p.name).join(', ')}</Text></Text>
-        <View className="mt-4 border-t border-line pt-3">
+        <View className="mt-5">
           {s.shares.map((x, i) => (
             <View key={i} className="flex-row justify-between py-1">
               <Text className="text-[15px] text-ink">{x.name}</Text>
@@ -36,12 +36,12 @@ export default function SharedSummaryScreen() {
             </View>
           ))}
         </View>
-        <View className="mt-3 border-t border-line pt-3">
+        <View className="mt-4">
           {s.owes.map((t, i) => <Text key={i} className="py-0.5 text-sm text-muted">{t.from} owes {t.to} <Text className="font-semibold text-owe">{money(t.amount)}</Text></Text>)}
           <Text className={`mt-2 text-sm font-medium ${s.settled ? 'text-owed' : 'text-brand'}`}>{s.settled ? 'Settled up' : 'Not settled yet'}</Text>
         </View>
       </View>
-      <Text className="mt-4 text-center text-xs text-muted">Shared from SplitEase · a snapshot from when it was shared</Text>
+      <Text className="mt-4 text-center text-xs text-muted">Shared from SplitEase</Text>
     </ScrollView>
   );
 }

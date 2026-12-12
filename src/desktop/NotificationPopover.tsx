@@ -33,7 +33,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       <Button aria-current={selected ? 'page' : undefined} className={`${className} cursor-pointer`}>{children}</Button>
       <Popover placement="bottom end" offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0">
-        <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-2xl border border-line bg-surface outline-none">
+        <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-2xl bg-surface outline-none">
           <div className="flex items-start justify-between gap-4 p-4 pb-2">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading slot="title" className="text-base font-semibold text-ink">Notifications</Heading>
@@ -76,7 +76,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
                           <span className="flex items-start justify-between gap-3">
                             <span className={`min-w-0 text-sm text-ink ${n.readAt ? '' : 'font-semibold'}`}>{n.title}</span>
                             <span className="flex shrink-0 items-center gap-2">
-                              <span className="whitespace-nowrap text-xs text-muted">{relDate(n.at)}{n.demo ? ' · demo' : ''}</span>
+                              <span className="whitespace-nowrap text-xs text-muted">{relDate(n.at)}{n.demo ? ', demo' : ''}</span>
                               {!n.readAt && <span className="h-2 w-2 rounded-full bg-brand" aria-label="Unread" />}
                             </span>
                           </span>
@@ -89,7 +89,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
               </ul>
             )}
           </div>
-          <div className="border-t border-line p-2">
+          <div className="p-2">
             <Button onPress={() => leave('/notifications', true)} className={`h-9 w-full cursor-pointer rounded-xl text-sm font-medium text-ink hover:bg-surface-2 ${FOCUS}`}>
               {items.length > 30 ? `View all ${items.length}` : 'Open notifications page'}
             </Button>

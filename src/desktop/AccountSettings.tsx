@@ -23,7 +23,7 @@ export interface AccountActions {
 type Page = 'profile' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
 
 function Card({ children }: { children: ReactNode }) {
-  return <div className="flex w-full flex-col rounded-2xl border border-line bg-surface pl-3">{children}</div>;
+  return <div className="flex w-full flex-col rounded-2xl bg-surface pl-3">{children}</div>;
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -33,7 +33,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 /** One label + control row; rows divide themselves, the last has no border. */
 function SettingsRow({ label, description, children }: { label: string; description?: string; children?: ReactNode }) {
   return (
-    <div className="flex min-h-[52px] w-full items-center justify-between gap-4 border-b border-line py-2.5 pr-2.5 last:border-b-0">
+    <div className="flex min-h-[52px] w-full items-center justify-between gap-4 py-2.5 pr-2.5">
       <div className="flex min-w-0 flex-col">
         <p className="text-sm text-ink">{label}</p>
         {description && <p className="text-xs text-muted">{description}</p>}
@@ -67,7 +67,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <nav aria-label="Account sections" className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-surface p-2.5">
+      <nav aria-label="Account sections" className="flex w-60 shrink-0 flex-col gap-1 overflow-y-auto bg-surface p-2.5">
         {nav.map((n) => {
           const selected = n.page === current.page;
           return (
@@ -83,7 +83,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
             </button>
           );
         })}
-        <p className="mt-auto px-2 pt-6 text-xs text-muted">SplitEase 1.0 · no ads, no limits</p>
+        <p className="mt-auto px-2 pt-6 text-xs text-muted">SplitEase 1.0, no ads, no limits</p>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">

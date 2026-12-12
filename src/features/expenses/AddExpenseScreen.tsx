@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, type TextInputInstance, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore, useMe } from '@/store';
@@ -12,7 +12,7 @@ import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
@@ -142,6 +142,7 @@ export default function AddExpenseScreen() {
     setReceiptUri(web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri);
   };
 
+  const amountRef = useRef<TextInputInstance>(null);
   const save = () => {
     if (busy.current) return;
     setError('');
@@ -224,12 +225,12 @@ export default function AddExpenseScreen() {
     dayText !== initialDay ? dayText : null,
     recurring !== 'none' ? `repeats ${recurring}` : null,
     receiptUri ? 'receipt' : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: editing ? 'Edit expense' : 'Add expense' }} />
-      <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerClassName="px-4 pb-16 pt-2">
         {!editing && !pf && (
           <View className="mt-2 flex-row gap-2">
             <View className="flex-1"><Button variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: scopeParams })} /></View>
@@ -268,15 +269,20 @@ export default function AddExpenseScreen() {
               autoFocus={!editing}
               maxLength={200}
               accessibilityLabel="Description"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => amountRef.current?.focus()}
               className="h-12 rounded-xl border bg-surface px-3.5 text-[16px] text-ink"
             />
           </View>
         </View>
-        <View className="mt-2 h-16 flex-row items-center rounded-xl border border-line bg-surface px-4">
+        <View className="mt-2 h-16 flex-row items-center rounded-xl bg-surface px-4">
           <Text className="mr-2 text-[22px] text-muted">{symbolOf(currency)}</Text>
           <Input
+            ref={amountRef}
             value={amountText}
             onChangeText={setAmountText}
+            returnKeyType="done"
             keyboardType="decimal-pad"
             placeholder="0.00"
             accessibilityLabel={`Amount in ${currency}`}
@@ -285,7 +291,7 @@ export default function AddExpenseScreen() {
         </View>
         <Text className="mt-1.5 text-xs text-muted">
           {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', from the description' : ''}
-          {currency !== baseCurrency && baseTotal > 0 ? ` · ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
+          {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
         </Text>
 
         {/* 3. Who paid */}
@@ -324,7 +330,7 @@ export default function AddExpenseScreen() {
                 <Text className="text-[13px] font-medium text-muted">Draft: what each person owes</Text>
                 {itemResult!.breakdown.map((b) => (
                   <PersonRow key={b.userId} id={b.userId} name={name(b.userId)}
-                    sub={`items ${fmt(b.items)}${b.tax + b.service ? ` · tax/service ${fmt(b.tax + b.service)}` : ''}${b.discount ? ` · discount −${fmt(b.discount)}` : ''}${b.manual ? ` · extras ${fmt(b.manual)}` : ''}`}>
+                    sub={`items ${fmt(b.items)}${b.tax + b.service ? `, tax/service ${fmt(b.tax + b.service)}` : ''}${b.discount ? `, discount −${fmt(b.discount)}` : ''}${b.manual ? `, extras ${fmt(b.manual)}` : ''}`}>
                     <Text className="text-[15px] font-semibold text-ink">{fmt(b.total)}</Text>
                   </PersonRow>
                 ))}
@@ -396,7 +402,7 @@ export default function AddExpenseScreen() {
           {desktop ? (
             <Dropzone label={receiptUri ? 'Receipt attached' : 'Attach a receipt photo'} image={receiptUri} onPick={setReceiptUri} onRemove={receiptUri ? () => setReceiptUri(null) : undefined} />
           ) : (
-          <Pressable onPress={pickReceipt} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl border border-dashed border-line px-3 active:bg-surface-2">
+          <Pressable onPress={pickReceipt} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl bg-surface px-3 active:bg-surface-2">
             {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
             <Text className="ml-3 flex-1 text-sm text-ink">{receiptUri ? 'Receipt attached' : 'Attach a receipt photo'}</Text>
             {receiptUri && <Pressable onPress={() => setReceiptUri(null)} hitSlop={10}><Text className="text-sm text-owe">Remove</Text></Pressable>}
@@ -408,7 +414,7 @@ export default function AddExpenseScreen() {
           {!!error && <Banner ok={false} text={error} />}
           {pf && <Text className="text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
         </View>
-      </ScrollView>
+      </KeyboardScroll>
       <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} /></Footer>
     </KeyboardScreen>
   );
@@ -416,7 +422,7 @@ export default function AddExpenseScreen() {
 
 function PersonRow({ id, name, sub, children, onPress, dim }: { id: string; name: string; sub?: string; children?: React.ReactNode; onPress?: () => void; dim?: boolean }) {
   const user = useStore((s) => s.users.find((u) => u.id === id));
-  const cls = `min-h-14 flex-row items-center rounded-xl border border-line bg-surface px-3 py-2 ${dim ? 'opacity-50' : ''}`;
+  const cls = `min-h-14 flex-row items-center rounded-xl bg-surface px-3 py-2 ${dim ? 'opacity-50' : ''}`;
   const body = (
     <>
       <Avatar user={user} size={32} />
@@ -441,7 +447,7 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
         keyboardType={numeric ? 'number-pad' : signed ? 'numbers-and-punctuation' : 'decimal-pad'}
         placeholder="0"
         accessibilityLabel={label}
-        className="h-11 w-24 rounded-lg border px-2 text-right text-[16px] text-ink"
+        className="h-11 w-24 rounded-lg border bg-surface-2 px-2 text-right text-[16px] text-ink"
       />
       {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}
     </View>

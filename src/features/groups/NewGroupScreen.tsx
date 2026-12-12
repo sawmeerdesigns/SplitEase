@@ -57,7 +57,7 @@ export default function NewGroupScreen() {
             accessibilityRole="radio"
             accessibilityLabel={i}
             accessibilityState={{ selected: icon === i }}
-            className={`h-12 w-12 items-center justify-center rounded-xl border ${icon === i ? 'border-brand bg-surface-2' : 'border-line bg-surface'}`}
+            className={`h-12 w-12 items-center justify-center rounded-xl border ${icon === i ? 'border-brand bg-surface-2' : 'border-transparent bg-surface'}`}
           >
             <Icon name={i} size={20} color={icon === i ? '#d4d4d4' : '#9b9b9b'} />
           </Pressable>

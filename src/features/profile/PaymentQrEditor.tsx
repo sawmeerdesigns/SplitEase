@@ -117,7 +117,7 @@ export function PaymentQrEditor() {
       </View>
       <View className="mt-3">
         <Field label="Provider" value={provider} onChangeText={setProvider} placeholder="eSewa, Khalti, bank name…" maxLength={40} />
-        <Field label="Name on the account (shown to payers)" value={display} onChangeText={setDisplay} placeholder="e.g. Aarav Shrestha · 98XXXXXXXX" maxLength={80} />
+        <Field label="Name on the account (shown to payers)" value={display} onChangeText={setDisplay} placeholder="e.g. Aarav Shrestha, 98XXXXXXXX" maxLength={80} />
       </View>
       {shown ? (
         <View className="items-center">

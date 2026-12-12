@@ -22,7 +22,7 @@ test('name matches: exact (case/space-insensitive) and first-name, never fuzzy',
 test('labels disambiguate only when names clash', () => {
   assert.equal(labelFor(users[4], users, 'me'), 'Rohan');
   assert.equal(labelFor(users[1], users, 'me'), 'Priya Gurung');
-  assert.equal(labelFor(users[2], users, 'me'), 'Priya (Guest · yoga class · added by you)');
+  assert.equal(labelFor(users[2], users, 'me'), 'Priya (Guest, yoga class, added by you)');
   assert.equal(labelFor(users[3], users, 'me'), 'priya (Guest)');
 });
 

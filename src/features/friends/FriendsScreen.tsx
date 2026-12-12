@@ -8,7 +8,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, Card, Empty, LedgerLine, notify, Input } from '@/shared/components/ui';
+import { Avatar, Card, Empty, notify, Input } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
@@ -69,7 +69,7 @@ export default function FriendsScreen() {
               <Icon name="person-add" color="#d4d4d4" />
               <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
             </Pressable>
-            <View className="mb-4 h-12 flex-row items-center rounded-xl border border-line bg-surface px-3.5">
+            <View className="mb-4 h-12 flex-row items-center rounded-xl bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input value={q} onChangeText={setQ} placeholder="Search your friends" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
             </View>
@@ -112,14 +112,14 @@ export default function FriendsScreen() {
             // Indented to the name column (avatar 44 + gap 12), so the ledger lines align under the text
             <View className="ml-14 mt-3 gap-1">
               {f.lines.map((l, i) => (
-                <LedgerLine key={i} amount={l.amount}>
+                <View key={i}>
                   <Text className="text-[13px] text-muted">
                     {l.groupId ? groups.find((g) => g.id === l.groupId)?.name : 'Non-group'}{'  '}
                     <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>
                       {l.amount > 0 ? 'owes you' : 'you owe'} {formatMoney(Math.abs(l.amount), l.currency)}
                     </Text>
                   </Text>
-                </LedgerLine>
+                </View>
               ))}
             </View>
           )}

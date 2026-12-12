@@ -63,10 +63,10 @@ export function suggestPeople(users: User[], heard: string, limit = 3): User[] {
   return scored.filter((x) => x.best < Infinity).sort((a, b) => a.best - b.best).slice(0, limit).map((x) => x.u);
 }
 
-/** What tells two same-named people apart: email for accounts, "Guest · note" for guests. */
+/** What tells two same-named people apart: email for accounts, "Guest, note" for guests. */
 export function distinguishing(u: User, me: string): string {
   if (u.id === me) return 'You';
-  if (u.guest) return ['Guest', u.guest.note.trim() || null, u.guest.createdBy === me ? 'added by you' : null].filter(Boolean).join(' · ');
+  if (u.guest) return ['Guest', u.guest.note.trim() || null, u.guest.createdBy === me ? 'added by you' : null].filter(Boolean).join(', ');
   return u.email;
 }
 

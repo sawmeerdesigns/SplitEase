@@ -37,7 +37,7 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
   const cellCls = (c: Col<T>) => `${c.end ? 'text-right' : 'text-left'} ${c.className ?? ''}`;
 
   return (
-    <section className="flex w-full flex-col rounded-2xl border border-line pt-2">
+    <section className="flex w-full flex-col rounded-2xl bg-surface pt-2">
       {(title || toolbar) && (
         <div className="flex w-full items-center justify-between gap-3 px-3 pb-2 pt-1">
           <div className="text-sm text-muted">{title}</div>
@@ -59,7 +59,7 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
                 id={c.id}
                 isRowHeader={!!c.rowHeader}
                 allowsSorting={!!c.sort}
-                className={`whitespace-nowrap border-y border-line bg-surface px-3 py-2.5 align-middle text-sm font-medium text-muted outline-none ${cellCls(c)}`}
+                className={`whitespace-nowrap bg-surface px-3 py-2.5 align-middle text-sm font-medium text-muted outline-none ${cellCls(c)}`}
               >
                 {({ sortDirection }) => (
                   <span className={`inline-flex items-center gap-0.5 ${c.sort ? 'cursor-pointer hover:text-ink' : ''}`}>
@@ -79,7 +79,7 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
               <Row
                 key={r.id}
                 id={r.id}
-                className={`border-b border-line outline-none transition-colors duration-150 last:border-b-0 data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand ${onOpen && (canOpen?.(r) ?? true) ? 'cursor-pointer hover:bg-surface-2' : ''}`}
+                className={`outline-none transition-colors duration-150 data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand ${onOpen && (canOpen?.(r) ?? true) ? 'cursor-pointer hover:bg-surface-2' : ''}`}
               >
                 {columns.map((c) => (
                   <Cell key={c.id} className={`px-3 py-2.5 align-middle text-sm text-ink outline-none ${cellCls(c)}`}>{c.cell(r)}</Cell>
@@ -102,7 +102,7 @@ export function Select<V extends string>({ label, value, onChange, options }: {
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as V)}
-      className="h-9 cursor-pointer rounded-full border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
+      className="h-9 cursor-pointer rounded-full border border-transparent bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

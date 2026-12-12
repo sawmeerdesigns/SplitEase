@@ -50,7 +50,7 @@ export function LedgerTable({ label, items, showGroup, title, toolbar, empty }: 
               {r.e.recurring !== 'none' && <Icon name="repeat" size={14} />}
             </div>
             <div className="truncate text-xs text-muted">
-              {showGroup ? `${where(r.e.groupId)} · ` : ''}{r.e.payers.length > 1 ? `${r.e.payers.length} people paid` : `${first(r.e.payers[0]?.userId)} paid`}
+              {showGroup ? `${where(r.e.groupId)}, ` : ''}{r.e.payers.length > 1 ? `${r.e.payers.length} people paid` : `${first(r.e.payers[0]?.userId)} paid`}
             </div>
           </div>
         </div>
@@ -65,7 +65,7 @@ export function LedgerTable({ label, items, showGroup, title, toolbar, empty }: 
             <div className="truncate font-medium">
               {full(r.s.fromId, true)} {statusOf(r.s) === 'pending' ? (r.s.fromId === me ? 'say you paid' : 'says they paid') : 'paid'} {full(r.s.toId, false)}
             </div>
-            <div className="truncate text-xs text-muted">{r.s.method}{showGroup ? ` · ${where(r.s.groupId)}` : ''}{r.s.note ? ` · “${r.s.note}”` : ''}</div>
+            <div className="truncate text-xs text-muted">{r.s.method}{showGroup ? `, ${where(r.s.groupId)}` : ''}{r.s.note ? `, “${r.s.note}”` : ''}</div>
           </div>
         </div>
       ),

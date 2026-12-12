@@ -87,7 +87,7 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
         <span className={`flex min-w-0 flex-col ${tall ? 'items-center text-center' : ''}`}>
           <span className={`text-sm ${error ? 'text-owe' : 'text-ink'}`}>{error || label}</span>
           <span className="text-xs text-muted">
-            Drag and drop {image ? 'to replace' : 'a photo'} or <span className="text-brand">select</span> · JPG, PNG, WebP, HEIC (max 5 MB)
+            Drag and drop {image ? 'to replace' : 'a photo'} or <span className="text-brand">select</span>, JPG, PNG, WebP, HEIC (max 5 MB)
           </span>
         </span>
       </div>
@@ -108,7 +108,7 @@ export function DateInput({ value, onChange, label }: { value: string; onChange:
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="mb-3 h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-brand"
+      className="mb-3 h-12 w-full rounded-xl border border-transparent bg-surface px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-brand"
     />
   );
 }

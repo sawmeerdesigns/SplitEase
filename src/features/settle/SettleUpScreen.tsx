@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
@@ -88,7 +88,7 @@ export default function SettleUpScreen() {
     const on = picked.includes(c.key);
     return (
       <Pressable key={c.key} onPress={() => choose(c)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-        className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}>
+        className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${on ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface'}`}>
         <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#9b9b9b'} /></View>
         <Avatar user={user(c.from)} size={32} />
         <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
@@ -105,10 +105,10 @@ export default function SettleUpScreen() {
 
   return (
     <KeyboardScreen>
-      <ScrollView contentContainerClassName="p-4 pb-8" keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerClassName="p-4 pb-8">
         {/* The amount first: several payments are each settled in full; one payment can be partial */}
         {chosen.length > 1 && (
-          <View className="mb-4 items-center rounded-2xl border border-line bg-surface py-5">
+          <View className="mb-4 items-center rounded-2xl bg-surface py-5">
             <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
             {/* never added across currencies: one total per currency */}
             <Text className="mt-1 text-center text-[28px] font-semibold tracking-tight text-ink">{manyTotals.map(([cur, v]) => formatMoney(v, cur)).join(' + ')}</Text>
@@ -139,7 +139,7 @@ export default function SettleUpScreen() {
             : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on SplitEase, so this counts straight away.`)
             : 'Payments to people on SplitEase count once they confirm; the rest count straight away.'}
         </Text>
-      </ScrollView>
+      </KeyboardScroll>
       <Footer>
         {chosen.length > 1 ? <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
           : <Button title={cta || 'Choose a payment'} onPress={save} disabled={!sel || amount <= 0} />}

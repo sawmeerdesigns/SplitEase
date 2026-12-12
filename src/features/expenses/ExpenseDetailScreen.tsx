@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
@@ -9,7 +9,7 @@ import { receiptUrl } from '@/infrastructure/supabase/repositories/storage.repo'
 import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
 import { ShareExpense } from './ShareExpense';
-import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Button, Card, Empty, SectionTitle, confirm, goBack, relDate, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import { toast } from '@/shared/components/Toast';
 
 const MODE_LABEL = { equal: 'equally', exact: 'by exact amounts', percent: 'by percentages', shares: 'by shares', adjust: 'equally with adjustments', items: 'by item' };
@@ -46,7 +46,7 @@ export default function ExpenseDetailScreen() {
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: 'Expense' }} />
-      <ScrollView contentContainerClassName="p-4 pb-16">
+      <KeyboardScroll contentContainerClassName="p-4 pb-16">
         <Card>
           <View className="flex-row items-center">
             <CategoryTile category={e.category} size={52} />
@@ -59,8 +59,8 @@ export default function ExpenseDetailScreen() {
             <Text className="mt-2 text-sm text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} @ {e.exchangeRate} {e.currency}/{e.originalCurrency}</Text>
           )}
           <Text className="mt-2 text-xs text-muted">
-            {cat.label} · {group ? group.name : 'Non-group'} · {new Date(e.date).toLocaleDateString()} · added by {nm(e.createdBy)}
-            {e.recurring !== 'none' ? ` · repeats ${e.recurring}` : ''}
+            {cat.label}, {group ? group.name : 'Non-group'}, {new Date(e.date).toLocaleDateString()}, added by {nm(e.createdBy)}
+            {e.recurring !== 'none' ? `, repeats ${e.recurring}` : ''}
           </Text>
           {e.deletedAt && <Text className="mt-2 text-sm font-medium text-owe">Deleted {relDate(e.deletedAt)}</Text>}
         </Card>
@@ -99,7 +99,7 @@ export default function ExpenseDetailScreen() {
 
         {e.itemSplit && (
           <>
-            <SectionTitle>Items{e.itemSplit.merchant ? ` · ${e.itemSplit.merchant}` : ''}</SectionTitle>
+            <SectionTitle>Items{e.itemSplit.merchant ? `, ${e.itemSplit.merchant}` : ''}</SectionTitle>
             <Card>
               {e.itemSplit.items.map((it) => (
                 <View key={it.id} className="min-h-10 flex-row items-center py-1.5">
@@ -129,9 +129,9 @@ export default function ExpenseDetailScreen() {
         {e.comments.map((c) => (
           <View key={c.id} className={`mb-2 flex-row ${c.userId === me ? 'flex-row-reverse' : ''}`}>
             <Avatar user={user(c.userId)} size={28} />
-            <View className={`mx-2 max-w-[75%] rounded-2xl px-3 py-2 ${c.userId === me ? 'bg-ink' : 'bg-surface border border-line'}`}>
+            <View className={`mx-2 max-w-[75%] rounded-2xl px-3 py-2 ${c.userId === me ? 'bg-ink' : 'bg-surface'}`}>
               <Text className={c.userId === me ? 'text-canvas' : 'text-ink'}>{c.text}</Text>
-              <Text className={`mt-0.5 text-[11px] ${c.userId === me ? 'text-canvas/60' : 'text-muted'}`}>{nm(c.userId)} · {relDate(c.at)}</Text>
+              <Text className={`mt-0.5 text-[11px] ${c.userId === me ? 'text-canvas/60' : 'text-muted'}`}>{nm(c.userId)}, {relDate(c.at)}</Text>
             </View>
           </View>
         ))}
@@ -157,7 +157,7 @@ export default function ExpenseDetailScreen() {
             <View className="flex-1"><Button variant="danger" icon="trash" title="Delete" onPress={remove} /></View>
           </View>
         )}
-      </ScrollView>
+      </KeyboardScroll>
     </KeyboardScreen>
   );
 }

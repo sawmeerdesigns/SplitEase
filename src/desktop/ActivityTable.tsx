@@ -61,7 +61,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
     },
     {
       id: 'at', label: 'When', end: true, className: 'w-[170px] whitespace-nowrap text-muted', sort: (a, b) => a.at.localeCompare(b.at),
-      cell: (a) => `${relDate(a.at)} · ${new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      cell: (a) => `${relDate(a.at)}, ${new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
     },
   ];
 
@@ -73,7 +73,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         onChange={(e) => f.setQ(e.target.value)}
         placeholder="Filter activity"
         aria-label="Filter activity"
-        className="h-9 w-48 rounded-full border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
+        className="h-9 w-48 rounded-full border border-transparent bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
       />
       <Select label="Group" value={f.groupId ?? ''} onChange={(v) => f.setGroupId(v || null)} options={[{ value: '', label: 'All groups' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} />
       <Select<string> label="Category" value={f.category ?? ''} onChange={(v) => f.setCategory((v || null) as Category | null)} options={[{ value: '', label: 'All categories' }, ...(Object.keys(CATEGORIES) as Category[]).map((c) => ({ value: c, label: CATEGORIES[c].label }))]} />
@@ -116,7 +116,7 @@ function Inbox() {
     <a
       href={href}
       onClick={(e: MouseEvent) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push(href); } }}
-      className={`flex flex-1 items-center gap-3 rounded-2xl border border-line bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}
+      className={`flex flex-1 items-center gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}
     >
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#d4d4d4" /></span>
       <span className="flex-1">

@@ -8,7 +8,7 @@ type Total = { currency: Currency; owed: number; owe: number; net: number };
 
 function Card({ icon, label, value, valueCls = 'text-ink', foot }: { icon: string; label: string; value: string; valueCls?: string; foot?: ReactNode }) {
   return (
-    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl bg-surface p-4">
       <span className="flex items-center rounded-md bg-surface-2 p-1.5"><Icon name={icon} size={20} color="#d4d4d4" /></span>
       <div className="flex w-full flex-col gap-0.5">
         <p className="text-sm text-muted">{label}</p>
@@ -31,7 +31,7 @@ export function StatCards({ totals, active }: { totals: Total[]; active: number 
         <Card
           key={t.currency}
           icon="wallet"
-          label={`${t.currency} · ${t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}`}
+          label={`${t.currency}, ${t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}`}
           value={t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
           valueCls={t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}
           foot={t.owed + t.owe > 0 && (

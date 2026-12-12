@@ -62,7 +62,7 @@ export default function PaymentQrScreen() {
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="items-center p-4 pb-16">
       <Stack.Screen options={{ title: 'Payment QR' }} />
       <Text className="text-[17px] font-semibold text-ink">{view.title}</Text>
-      <Text className="mt-1 text-sm text-muted">{view.providerName}{view.accountDisplayName ? ` · ${view.accountDisplayName}` : ''}</Text>
+      <Text className="mt-1 text-sm text-muted">{view.providerName}{view.accountDisplayName ? `, ${view.accountDisplayName}` : ''}</Text>
       {view.demo && <View className="mt-3 w-full"><Banner ok={false} text="Demo QR: a sample picture, not a real payment code" /></View>}
       <View className="mt-4 rounded-2xl bg-white p-3">
         {url ? (

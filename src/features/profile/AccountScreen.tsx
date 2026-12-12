@@ -112,7 +112,7 @@ export default function AccountScreen() {
       <SectionTitle>Notifications</SectionTitle>
       <Card className="py-1">
         {PREFS.map(([key, label, sub], i) => (
-          <View key={key} className={`min-h-14 flex-row items-center py-2 ${i ? 'border-t border-line' : ''}`}>
+          <View key={key} className="min-h-14 flex-row items-center py-2">
             <View className="flex-1 pr-3">
               <Text className="text-[15px] text-ink">{label}</Text>
               <Text className="mt-0.5 text-xs text-muted">{sub}</Text>
@@ -150,7 +150,7 @@ export default function AccountScreen() {
         </View>
       )}
       <Button variant="danger" title="Log out" onPress={logout} />
-      <Text className="mt-8 text-center text-xs text-muted">SplitEase 1.0 · no ads, no limits</Text>
+      <Text className="mt-8 text-center text-xs text-muted">SplitEase 1.0, no ads, no limits</Text>
     </ScrollView>
   );
 }

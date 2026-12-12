@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Platform, ScrollView, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '@/store';
@@ -14,7 +14,7 @@ import { DEMO_RECEIPT_TEXT } from '@/demo';
 import type { Currency } from '@/core/types';
 import { Text } from '@/shared/components/Text';
 import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
-import { Banner, Button, Empty, Field, Footer, SectionTitle, notify, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Banner, Button, Empty, Field, Footer, SectionTitle, notify, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 
@@ -107,7 +107,7 @@ export default function ScanReceiptScreen() {
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: 'Scan a receipt' }} />
-      <ScrollView contentContainerClassName={`px-4 pt-2 ${stage === 'pick' && !desktop ? 'flex-grow' : 'pb-16'}`} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerClassName={`px-4 pt-2 ${stage === 'pick' && !desktop ? 'flex-grow' : 'pb-16'}`}>
         {stage === 'pick' && (
           <View className={desktop ? 'gap-3' : 'flex-1'}>
             {desktop ? (
@@ -146,7 +146,7 @@ export default function ScanReceiptScreen() {
             <ItemSplitEditor state={items} onChange={setItems} currency={currency} />
 
             <SectionTitle>Total on the receipt</SectionTitle>
-            <View className="h-14 flex-row items-center rounded-xl border border-line bg-surface px-4">
+            <View className="h-14 flex-row items-center rounded-xl bg-surface px-4">
               <Text className="mr-2 text-lg text-muted">{symbolOf(currency)}</Text>
               <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00"
                 accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />
@@ -162,7 +162,7 @@ export default function ScanReceiptScreen() {
             </View>
           </View>
         )}
-      </ScrollView>
+      </KeyboardScroll>
       {stage === 'pick' && !desktop && (
         <Footer>
           <View className="gap-2">

@@ -69,7 +69,7 @@ export function GroupPicker({ selected, onPick }: { selected: string | null; onP
         const on = g.id === selected;
         return (
           <Pressable key={g.id} onPress={() => toggle(g.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g.name}
-            className={`h-14 flex-1 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface active:bg-surface-2'}`}>
+            className={`h-14 flex-1 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface active:bg-surface-2'}`}>
             <GroupTile group={g} size={32} />
             <Text className={`ml-2 flex-1 text-[13px] font-medium leading-4 ${on ? 'text-ink' : 'text-muted'}`} numberOfLines={2}>{g.name}</Text>
             {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
@@ -105,12 +105,12 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
           <IconButton icon="close" label="Close" onPress={onClose} />
         </View>
         <ScrollView contentContainerClassName="px-4 pb-8" keyboardShouldPersistTaps="handled">
-          <View className="mb-3 h-12 flex-row items-center rounded-xl border border-line bg-surface pl-3.5">
+          <View className="mb-3 h-12 flex-row items-center rounded-xl bg-surface pl-3.5">
             <Icon name="search" size={16} />
             <Input value={q} onChangeText={setQ} autoFocus placeholder={placeholder} autoCapitalize="none" accessibilityLabel={placeholder} className="ml-2 h-full flex-1 text-[16px] text-ink" />
           </View>
           {addFriend && (adding ? (
-            <View className="mb-3 rounded-2xl border border-line bg-surface p-3">
+            <View className="mb-3 rounded-2xl bg-surface p-3">
               <AddPersonByName showNote={false} cta="Add friend" exclude={selected} onPick={(id) => { addFriend(id); setAdding(false); }} />
             </View>
           ) : (
@@ -122,7 +122,7 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
           {hits.map((i) => {
             const on = selected.includes(i.id);
             return (
-              <Pressable key={i.id} onPress={() => onPick(i.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} className="min-h-14 flex-row items-center border-b border-line py-2 active:bg-surface">
+              <Pressable key={i.id} onPress={() => onPick(i.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} className="min-h-14 flex-row items-center py-2 active:bg-surface">
                 {i.lead}
                 <View className="ml-3 flex-1">
                   <Text className="text-[15px] text-ink" numberOfLines={1}>{i.label}</Text>

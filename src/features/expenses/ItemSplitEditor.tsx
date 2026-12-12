@@ -39,7 +39,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
   return (
     <View className="gap-2">
       {state.rows.map((r, idx) => (
-        <View key={r.id} className="rounded-xl border border-line bg-surface p-3">
+        <View key={r.id} className="rounded-xl bg-surface p-3">
           {/* Name gets the full width (long dish names); quantity and price sit underneath */}
           <View className="flex-row items-center gap-2">
             <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} maxLength={120}
@@ -77,7 +77,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
       )}
       <Button small variant="secondary" icon="add" title="Add item" onPress={() => onChange({ ...state, rows: [...state.rows, emptyItemRow(people)] })} />
 
-      <View className="mt-2 gap-2 rounded-xl border border-line bg-surface p-3">
+      <View className="mt-2 gap-2 rounded-xl bg-surface p-3">
         {([['Tax / VAT', 'taxText'], ['Service charge / tip', 'serviceText'], ['Discount', 'discountText']] as const).map(([label, key]) => (
           <View key={key} className="flex-row items-center justify-between">
             <Text className="text-sm text-ink">{label}</Text>

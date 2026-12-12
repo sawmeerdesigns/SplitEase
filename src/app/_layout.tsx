@@ -8,6 +8,7 @@ import { useStore } from '@/store';
 import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
 import { ToastHost } from '@/shared/components/Toast';
+import { KeyboardProvider } from '@/infrastructure/keyboard';
 
 // Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
 const theme = {
@@ -30,6 +31,7 @@ export default function RootLayout() {
   }
 
   return (
+    <KeyboardProvider>
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
       <DesktopShell>
@@ -68,5 +70,6 @@ export default function RootLayout() {
         <ToastHost />
       </DesktopShell>
     </ThemeProvider>
+    </KeyboardProvider>
   );
 }

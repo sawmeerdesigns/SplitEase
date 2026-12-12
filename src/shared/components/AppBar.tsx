@@ -19,7 +19,7 @@ export function AppBar({ title, onBack, search: searchProp = true, bell: bellPro
   const search = searchProp && !desktop;
   const bell = bellProp && !desktop;
   return (
-    <View style={{ paddingTop: insets.top }} className="border-b border-surface bg-canvas">
+    <View style={{ paddingTop: insets.top }} className="bg-canvas">
       <View className="h-14 flex-row items-center px-2">
         {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : <View className="w-2" />}
         <View className={`flex-1 ${onBack ? 'ml-1' : 'ml-2'} ${search ? '' : 'mr-2'}`}>

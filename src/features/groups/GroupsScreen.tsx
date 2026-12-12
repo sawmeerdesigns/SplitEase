@@ -8,7 +8,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { GroupTile, Icon } from '@/shared/components/icons';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
-import { AvatarStack, BalanceLabel, Card, Empty, LedgerLine, Toggle } from '@/shared/components/ui';
+import { AvatarStack, BalanceLabel, Card, Empty, Toggle } from '@/shared/components/ui';
 
 export default function GroupsScreen() {
   const me = useMe();
@@ -25,12 +25,12 @@ export default function GroupsScreen() {
   const lines = (ls: { friend: string; amount: number; currency: Currency }[]) => (
     <View className="mt-3 gap-1">
       {ls.slice(0, 2).map((l, i) => (
-        <LedgerLine key={i} amount={l.amount}>
+        <View key={i}>
           <Text className="text-[13px] text-muted" numberOfLines={1}>
             {l.amount > 0 ? `${short(l.friend)} owes you ` : `You owe ${short(l.friend)} `}
             <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>{formatMoney(Math.abs(l.amount), l.currency)}</Text>
           </Text>
-        </LedgerLine>
+        </View>
       ))}
       {ls.length > 2 && <Text className="pl-3 text-[13px] text-muted">Plus {ls.length - 2} more balance{ls.length > 3 ? 's' : ''}</Text>}
     </View>
@@ -51,7 +51,7 @@ export default function GroupsScreen() {
       ListHeaderComponent={
         groups.length ? (
           <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-[13px] font-medium text-muted">Groups · {groups.length}</Text>
+            <Text className="text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
             <Pressable onPress={() => router.push('/group/new')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
               <Icon name="add" size={16} color="#447acb" />
               <Text className="ml-0.5 text-[13px] font-medium text-brand">New group</Text>
@@ -101,8 +101,8 @@ export default function GroupsScreen() {
               <AvatarStack users={g.memberIds.map((id) => users.find((u) => u.id === id))} />
             </View>
             {mine.length > 0 && lines(mine)}
-            <View className="mt-4 flex-row items-center justify-between border-t border-line pt-3">
-              <Text className="text-[13px] text-muted">{g.currency} · {g.memberIds.length} members</Text>
+            <View className="mt-4 flex-row items-center justify-between">
+              <Text className="text-[13px] text-muted">{g.currency}, {g.memberIds.length} members</Text>
               <View className="flex-row items-center">
                 <Text className="mr-2 text-[13px] text-muted">Simplify debts</Text>
                 {/* Own press target: on web the switch's click would otherwise also open the group */}

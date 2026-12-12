@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 import { findProfileByEmail } from '@/infrastructure/supabase/repositories/friends.repo';
 import { Text } from '@/shared/components/Text';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
-import { Banner, Button, Field, Footer, KeyboardScreen, Segmented, goBack } from '@/shared/components/ui';
+import { Banner, Button, Field, Footer, KeyboardScreen, KeyboardScroll, Segmented, goBack } from '@/shared/components/ui';
 import { toast } from '@/shared/components/Toast';
 
 export default function AddFriendScreen() {
@@ -50,7 +50,7 @@ export default function AddFriendScreen() {
 
   return (
     <KeyboardScreen>
-    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4" keyboardShouldPersistTaps="handled">
+    <KeyboardScroll contentContainerClassName="p-4">
       <Button variant="secondary" icon="qr-code" title="Scan their QR code" onPress={() => router.push('/friend/scan')} />
       <View className="h-4" />
       <Segmented value={kind} onChange={setKind} options={[{ value: 'guest', label: 'Guest (no account)' }, { value: 'account', label: 'Has an account' }]} />
@@ -58,13 +58,13 @@ export default function AddFriendScreen() {
         <AddPersonByName cta="Add guest" onPick={(id) => router.replace(`/friend/${id}`)} />
       ) : (
         <View className="mt-4">
-          {session?.mode !== 'cloud' && <Field label="Name" value={name} onChangeText={setName} placeholder="Friend's name" autoFocus />}
-          <Field label="Email" value={email} onChangeText={setEmail} placeholder="friend@example.com" autoCapitalize="none" keyboardType="email-address" />
+          {session?.mode !== 'cloud' && <Field label="Name" value={name} onChangeText={setName} placeholder="Friend's name" autoFocus returnKeyType="next" />}
+          <Field label="Email" value={email} onChangeText={setEmail} placeholder="friend@example.com" autoCapitalize="none" keyboardType="email-address" returnKeyType="done" onSubmitEditing={save} />
           {session?.mode === 'cloud' && <Text className="mb-3 text-xs text-muted">They need a SplitEase account so expenses sync to them. No account? Add them as a guest.</Text>}
           {!!error && <Banner ok={false} text={error} />}
         </View>
       )}
-    </ScrollView>
+    </KeyboardScroll>
     {kind === 'account' && <Footer><Button title="Add friend" pending={busy && 'Finding account…'} onPress={save} /></Footer>}
     </KeyboardScreen>
   );

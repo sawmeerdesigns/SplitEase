@@ -154,7 +154,7 @@ export function buildDemoWorkspace() {
       message: 'Rohan Mehta added you to "Goa Weekend". (demo)' },
   ];
   const paymentProfiles: PaymentProfile[] = [
-    { userId: priya, providerName: 'eSewa (demo)', accountDisplayName: 'Priya Gurung · 98XXXXXXXX', qrUri: DEMO_QR_DATA_URI, demo: true },
+    { userId: priya, providerName: 'eSewa (demo)', accountDisplayName: 'Priya Gurung, 98XXXXXXXX', qrUri: DEMO_QR_DATA_URI, demo: true },
     { userId: rohan, providerName: 'Khalti (demo)', accountDisplayName: 'Rohan Mehta', qrUri: null, demo: true },
   ];
 

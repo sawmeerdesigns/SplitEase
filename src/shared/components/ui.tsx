@@ -1,5 +1,5 @@
-import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Image, Keyboard, LayoutAnimation, Platform, Pressable, Switch, SwitchProps, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
+import { createContext, ReactNode, useContext, useState } from 'react';
+import { Alert, Image, Platform, Pressable, type TextInputInstance, Switch, SwitchProps, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,8 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
 import { haptics } from '@/infrastructure/haptics';
+import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/infrastructure/keyboard';
+import { cssInterop } from 'nativewind';
 
 /** Quick and settled, no wobble: a press dips and comes back like something physical. */
 const SPRING = { damping: 18, stiffness: 420, mass: 0.6 };
@@ -75,17 +77,8 @@ export function BalanceLabel({ amount, currency, size = 'sm', prefix = 'You' }: 
   );
 }
 
-/** Signature detail: a thin green/coral ledger rule beside each balance line. */
-export function LedgerLine({ amount, children }: { amount: number; children: ReactNode }) {
-  return (
-    <View className={`border-l-2 pl-2.5 ${amount > 0 ? 'border-owed' : amount < 0 ? 'border-owe' : 'border-line'}`}>
-      {children}
-    </View>
-  );
-}
-
 export function Card({ children, className = '', onPress }: { children: ReactNode; className?: string; onPress?: () => void }) {
-  const cls = `rounded-2xl border border-line bg-surface p-4 ${className}`;
+  const cls = `rounded-2xl bg-surface p-4 ${className}`;
   const press = usePressScale(0.985);
   return onPress ? (
     // A tappable card opens a page: a link, which (unlike a button) may hold its own buttons and switches on the web
@@ -111,6 +104,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
   const color = { primary: '#191919', secondary: '#d4d4d4', danger: '#be524b', ghost: '#447acb' }[variant];
   const off = disabled || !!pending;
   const press = usePressScale(0.97);
+  const docked = useContext(Docked);
   return (
     <Animated.View style={press.style}>
     <Pressable
@@ -121,7 +115,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: !!pending }}
-      className={`flex-row items-center justify-center rounded-full ${small ? 'h-11 px-4' : 'h-[52px] px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
+      className={`flex-row items-center justify-center ${docked ? 'rounded-none' : 'rounded-full'} ${small ? 'h-11 px-4' : 'h-[52px] px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
     >
       {icon && !pending && <View className="mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
       <Text className={`${small ? 'text-sm' : 'text-[15px]'} font-semibold ${fg}`} numberOfLines={1}>{pending || title}</Text>
@@ -138,7 +132,7 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       // Selected = blue tint + blue border + check; not selected = plain grey surface. Never colour alone.
-      className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-line bg-surface'}`}
+      className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface'}`}
     >
       {/* The check pops in when chosen, so the change reads as a response to the tap */}
       {active ? <Animated.View key="on" entering={ZoomIn.springify().damping(14)} style={{ marginRight: 6 }}><Icon name="checkmark" size={16} color="#447acb" /></Animated.View>
@@ -163,14 +157,14 @@ export function Banner({ ok, text }: { ok: boolean; text: string }) {
  * (Tailwind's text-base adds one) or fontVariant, so neither is set: font size only, height does the rest.
  * Focus is tracked in state: NativeWind's focus: variant re-renders the input mid-edit.
  */
-export function Input({ className = '', onFocus, onBlur, ...props }: TextInputProps & { className?: string }) {
+export function Input({ className = '', onFocus, onBlur, ...props }: TextInputProps & { className?: string; ref?: React.Ref<TextInputInstance> }) {
   const [focused, setFocused] = useState(false);
   return (
     <TextInput
 
       onFocus={(e) => { setFocused(true); onFocus?.(e); }}
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
-      className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
+      className={`${focused ? 'border-brand' : 'border-transparent'} ${className}`}
       style={{ paddingVertical: 0, textAlignVertical: props.multiline ? 'top' : 'center' }}
       {...props}
     />
@@ -240,7 +234,7 @@ export function Empty({ icon, title, body, action, fill, inline }: {
 export function Disclosure({ title, summary, initiallyOpen = false, children }: { title: string; summary?: string; initiallyOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
-    <View className="mt-6 rounded-2xl border border-line bg-surface">
+    <View className="mt-6 rounded-2xl bg-surface">
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} className="min-h-14 flex-row items-center px-4 py-3 active:bg-surface-2">
         <View className="flex-1">
           <Text className="text-[15px] font-medium text-ink">{title}</Text>
@@ -249,7 +243,7 @@ export function Disclosure({ title, summary, initiallyOpen = false, children }: 
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" /></View>
       </Pressable>
       {/* NativeWind doesn't style reanimated's Animated.View, so the classes sit on a plain View inside */}
-      {open && <Animated.View entering={FadeIn.duration(160)}><View className="border-t border-line px-4 pb-4">{children}</View></Animated.View>}
+      {open && <Animated.View entering={FadeIn.duration(160)}><View className="px-4 pb-4">{children}</View></Animated.View>}
     </View>
   );
 }
@@ -332,46 +326,65 @@ export const relDate = (iso: string) => {
 };
 
 /** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */
-/**
- * The iOS keyboard's height while it is up (0 otherwise), set at the moment it starts moving and
- * animated with the keyboard's own curve, so whatever sits on it travels with it as one piece.
- * Android resizes the window itself (adjustResize), so it stays 0 there.
- */
-function useKeyboardHeight(animate = false) {
-  const [h, setH] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const move = (to: number) => (e: { duration?: number }) => {
-      if (animate) LayoutAnimation.configureNext({ duration: e.duration || 250, update: { type: LayoutAnimation.Types.keyboard } });
-      setH(to);
-    };
-    const show = Keyboard.addListener('keyboardWillShow', (e) => move(e.endCoordinates.height)(e));
-    const hide = Keyboard.addListener('keyboardWillHide', move(0));
-    return () => { show.remove(); hide.remove(); };
-  }, [animate]);
-  return h;
-}
+/** True inside a Footer that is riding the keyboard: its buttons drop their rounding and go edge to edge. */
+const Docked = createContext(false);
+/** The Footer's height, so the scroll area above it knows how far up to lift a focused field. */
+const BarHeight = createContext<{ h: number; set: (h: number) => void }>({ h: 0, set: () => {} });
 
-/** The screen's main button, pinned to the bottom; with the keyboard up it rides right on top of it. */
+/**
+ * The screen's main action, in a bar under the content. At rest it sits above the home indicator with
+ * rounded, inset buttons. With the keyboard up it moves on the keyboard's own animation, touching its top
+ * edge: no gap, no safe-area padding, flat full-width buttons.
+ */
 export function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight() > 0;
+  const open = useKeyboardOpen();
+  const bar = useContext(BarHeight);
   return (
-    <View className="bg-canvas px-4 pt-2" style={{ paddingBottom: keyboard ? 8 : Math.max(insets.bottom - 4, 12) }}>
-      {/* Content scrolls under a soft fade instead of being cut by a hard line */}
-      <View pointerEvents="none" className="absolute inset-x-0 -top-6 h-6">
-        {[0.15, 0.35, 0.6, 0.85].map((o) => <View key={o} className="flex-1 bg-canvas" style={{ opacity: o }} />)}
+    <KeyboardStickyView>
+      <View
+        onLayout={(e) => bar.set(e.nativeEvent.layout.height)}
+        className={`bg-canvas ${open ? '' : 'px-4 pt-2'}`}
+        style={{ paddingBottom: open ? 0 : Math.max(insets.bottom - 4, 12) }}
+      >
+        {/* At rest, content scrolls under a soft fade instead of being cut by a hard line */}
+        {!open && (
+          <View pointerEvents="none" className="absolute inset-x-0 -top-6 h-6">
+            {[0.15, 0.35, 0.6, 0.85].map((o) => <View key={o} className="flex-1 bg-canvas" style={{ opacity: o }} />)}
+          </View>
+        )}
+        <Docked.Provider value={open}>{children}</Docked.Provider>
       </View>
-      {children}
-    </View>
+    </KeyboardStickyView>
   );
 }
 
-/**
- * A screen whose fields raise the keyboard: it gives up exactly the keyboard's height at the bottom,
- * in step with it, so a pinned Footer sits on the keyboard with no gap and nothing hides under it.
- */
+/** A screen with fields and (often) a Footer: put the content in a KeyboardScroll, then the Footer. */
 export function KeyboardScreen({ children }: { children: ReactNode }) {
-  const keyboard = useKeyboardHeight(true);
-  return <View className="flex-1 bg-canvas" style={{ paddingBottom: keyboard }}>{children}</View>;
+  const [h, set] = useState(0);
+  return (
+    <BarHeight.Provider value={{ h, set }}>
+      <View className="flex-1 bg-canvas">{children}</View>
+    </BarHeight.Provider>
+  );
+}
+
+cssInterop(KeyboardAwareScrollView, { className: 'style', contentContainerClassName: 'contentContainerStyle' });
+
+/**
+ * The scrolling part of a KeyboardScreen. It grows by the keyboard's height while the keyboard is up and
+ * scrolls the focused field to sit just above the docked Footer, so every input stays reachable on short phones.
+ */
+export function KeyboardScroll({ children, contentContainerClassName }: { children: ReactNode; contentContainerClassName?: string }) {
+  const bar = useContext(BarHeight);
+  return (
+    <KeyboardAwareScrollView
+      className="flex-1"
+      contentContainerClassName={contentContainerClassName}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={bar.h + 16}
+    >
+      {children}
+    </KeyboardAwareScrollView>
+  );
 }

@@ -71,9 +71,9 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/60 px-4 pt-[12vh] transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
       <Modal className="flex max-h-[min(520px,76vh)] w-full max-w-[560px] flex-col outline-none">
-        <Dialog aria-label="Search and commands" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface outline-none">
+        <Dialog aria-label="Search and commands" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface outline-none">
           <Autocomplete inputValue={q} onInputChange={setQ}>
-            <SearchField aria-label="Search groups, friends, expenses and pages" autoFocus className="flex h-11 shrink-0 items-center gap-2.5 border-b border-line pl-3.5 pr-2.5">
+            <SearchField aria-label="Search groups, friends, expenses and pages" autoFocus className="flex h-11 shrink-0 items-center gap-2.5 pl-3.5 pr-2.5">
               <Icon name="search" size={16} />
               <Input
                 placeholder="Search or jump to…"
@@ -116,13 +116,13 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
               {es.length > 0 && (
                 <Section title="Expenses">
                   {es.map((e) => (
-                    <Item key={e.id} id={`/expense/${e.id}`} icon="receipt" label={e.description} detail={`${groupName(e.groupId)} · ${formatMoney(e.amount, e.currency)}`} />
+                    <Item key={e.id} id={`/expense/${e.id}`} icon="receipt" label={e.description} detail={`${groupName(e.groupId)}, ${formatMoney(e.amount, e.currency)}`} />
                   ))}
                 </Section>
               )}
             </Menu>
           </Autocomplete>
-          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-line px-3.5 text-xs text-muted">
+          <div className="flex h-9 shrink-0 items-center gap-4 px-3.5 text-xs text-muted">
             <span className="flex items-center gap-1.5"><Kbd label="Arrow up">↑</Kbd><Kbd label="Arrow down">↓</Kbd>Navigate</span>
             <span className="flex items-center gap-1.5"><Kbd label="Enter">↵</Kbd>Open</span>
             <span className="flex items-center gap-1.5"><Kbd label="Escape">Esc</Kbd>Close</span>

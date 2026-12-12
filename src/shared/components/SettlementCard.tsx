@@ -54,7 +54,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
   const answer = (accept: boolean) => answerSettlement(s, nm(s.fromId, true), accept, respondSettlement);
 
   return (
-    <View className="mb-2 rounded-2xl border border-line p-3">
+    <View className="mb-2 rounded-2xl bg-surface p-3">
       <View className="flex-row items-center">
         <Avatar user={user(s.fromId)} size={28} />
         <View className="mx-1"><Icon name="arrow-forward" size={12} /></View>
@@ -63,7 +63,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
           <Text className="text-[15px] font-medium text-ink" numberOfLines={2}>
             {nm(s.fromId, true)} {status === 'pending' ? (s.fromId === me ? 'say you paid' : 'says they paid') : 'paid'} {nm(s.toId, false)}
           </Text>
-          <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{when} · {s.method}{showGroup ? ` · ${where}` : ''}</Text>
+          <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{when}, {s.method}{showGroup ? `, ${where}` : ''}</Text>
         </View>
         <View className="ml-2 items-end">
           <Text className="text-sm font-semibold text-ink">{formatMoney(s.amount, s.currency)}</Text>

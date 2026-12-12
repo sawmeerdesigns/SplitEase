@@ -23,7 +23,7 @@ function Pulse({ children }: { children: React.ReactNode }) {
 export function GroupsSkeleton() {
   return (
     <Pulse>
-      <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
+      <View className="mb-3 rounded-2xl bg-surface p-5">
         <Bone className="h-3 w-24" />
         <Bone className="mt-3 h-8 w-48" />
         <Bone className="mt-5 h-1.5 w-full rounded-full" />
@@ -31,7 +31,7 @@ export function GroupsSkeleton() {
       </View>
       <Bone className="mb-6 h-12 w-full rounded-full bg-surface" />
       {[0, 1, 2].map((i) => (
-        <View key={i} className="mb-3 rounded-2xl border border-line bg-surface p-4">
+        <View key={i} className="mb-3 rounded-2xl bg-surface p-4">
           <View className="flex-row items-center">
             <Bone className="h-12 w-12 rounded-xl" />
             <View className="ml-3 flex-1"><Bone className="h-4 w-32" /><Bone className="mt-2 h-3 w-40" /></View>
@@ -48,7 +48,7 @@ export function RowsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <Pulse>
       {Array.from({ length: rows }, (_, i) => (
-        <View key={i} className="mb-3 flex-row items-center rounded-2xl border border-line bg-surface p-4">
+        <View key={i} className="mb-3 flex-row items-center rounded-2xl bg-surface p-4">
           <Bone className="h-10 w-10 rounded-full" />
           <View className="ml-3 flex-1"><Bone className="h-4 w-36" /><Bone className="mt-2 h-3 w-24" /></View>
           <Bone className="h-4 w-16" />

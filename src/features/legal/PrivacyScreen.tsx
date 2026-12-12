@@ -15,7 +15,7 @@ export default function PrivacyScreen() {
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-2xl px-5 py-6">
       <Text className="text-[28px] font-semibold tracking-tight text-ink">Privacy policy</Text>
-      <Text className="mt-1 text-sm text-muted">SplitEase · updated 12 December 2026</Text>
+      <Text className="mt-1 text-sm text-muted">SplitEase, updated 12 December 2026</Text>
       {SECTIONS.map(([title, body]) => (
         <View key={title} className="mt-6">
           <Text className="text-[17px] font-semibold text-ink">{title}</Text>

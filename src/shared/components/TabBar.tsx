@@ -32,7 +32,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 8 }} className="flex-row items-center px-3">
-      <View className="flex-1 flex-row rounded-full border border-line bg-surface-2 p-1.5" accessibilityRole="tablist">
+      <View className="flex-1 flex-row rounded-full bg-surface-2 p-1.5" accessibilityRole="tablist">
         {state.routes.map((route, i) => {
           const tab = TABS[route.name];
           if (!tab) return null;

@@ -46,7 +46,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
-      {desktop ? <StatCards totals={totals} active={active} /> : <View className="mb-3 rounded-2xl border border-line bg-surface p-5">
+      {desktop ? <StatCards totals={totals} active={active} /> : <View className="mb-3 rounded-2xl bg-surface p-5">
         <View className="flex-row items-center justify-between">
           <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
           <Pressable onPress={() => router.push('/insights')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
@@ -56,12 +56,12 @@ export default function HomeScreen() {
         </View>
         {!totals.length && <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">Settled up</Text>}
         {totals.map((t, i) => (
-          <View key={t.currency} className={i ? 'mt-4 border-t border-line pt-4' : 'mt-1'}>
+          <View key={t.currency} className={i ? 'mt-6' : 'mt-1'}>
             <View className="flex-row items-baseline justify-between">
               <Text className={`text-[26px] font-semibold tracking-tight ${t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}`}>
                 {t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
               </Text>
-              <Text className="text-xs text-muted">{t.currency} · {t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}</Text>
+              <Text className="text-xs text-muted">{t.currency}, {t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}</Text>
             </View>
             {t.owed + t.owe > 0 && (
               <>
@@ -97,9 +97,9 @@ export default function HomeScreen() {
               <Text className="text-[13px] font-medium text-brand">View more</Text>
             </Pressable>
           </View>
-          <View className="mb-3 overflow-hidden rounded-2xl border border-line bg-surface">
+          <View className="mb-3 overflow-hidden rounded-2xl bg-surface">
             {top.map((f, i) => (
-              <Pressable key={f.user.id} onPress={() => router.push(`/friend/${f.user.id}`)} accessibilityRole="button" accessibilityLabel={`${f.user.name}, ${f.total > 0 ? 'owes you' : 'you owe'} ${formatMoney(Math.abs(f.total), defaultCurrency)}`} className={`min-h-[60px] flex-row items-center px-4 py-2.5 active:bg-surface-2 ${i ? 'border-t border-line' : ''}`}>
+              <Pressable key={f.user.id} onPress={() => router.push(`/friend/${f.user.id}`)} accessibilityRole="button" accessibilityLabel={`${f.user.name}, ${f.total > 0 ? 'owes you' : 'you owe'} ${formatMoney(Math.abs(f.total), defaultCurrency)}`} className="min-h-[60px] flex-row items-center px-4 py-2.5 active:bg-surface-2">
                 <Avatar user={f.user} size={36} />
                 <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{f.user.name}</Text>
                 <View className="ml-2 items-end">

@@ -11,7 +11,7 @@ import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Avatar, Banner, Button, Card, Pill, SectionTitle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, Pill, SectionTitle, goBack, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import { Icon } from '@/shared/components/icons';
 import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
@@ -103,7 +103,7 @@ export default function AssistantScreen() {
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: 'Describe an expense' }} />
-      <ScrollView contentContainerClassName="px-4 pb-16 pt-2" keyboardShouldPersistTaps="handled">
+      <KeyboardScroll contentContainerClassName="px-4 pb-16 pt-2">
         <View className="mt-4"><VoiceInput onText={setText} onDone={(t) => read(t)} hints={voiceHints} /></View>
         <Input
           value={text}
@@ -118,7 +118,7 @@ export default function AssistantScreen() {
         <Text className="mt-2 text-xs text-muted">
           Read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your online helper, if set up)' : ''}. Nothing is added until you confirm.
         </Text>
-        <View className="mt-3"><Button title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={() => read()} /></View>
+        <View className="mt-3"><Button variant={draft ? 'secondary' : 'primary'} title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={() => read()} /></View>
         {result && result.text !== text && <Text className="mt-2 text-xs text-muted">You changed the text: tap “Read it” again to update the draft.</Text>}
 
         {draft && result && (
@@ -136,7 +136,7 @@ export default function AssistantScreen() {
                       const on = choices.picks[r.name] === u.id;
                       return (
                         <Pressable key={u.id} onPress={() => setPick(r.name, u.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Did you mean ${labelFor(u, users, me)}`}
-                          className={`h-14 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2 active:bg-surface'}`}>
+                          className={`h-14 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface-2 active:bg-surface'}`}>
                           <Avatar user={u} size={32} />
                           <Text className="ml-2.5 flex-1 text-[15px] font-medium text-ink" numberOfLines={1}>{labelFor(u, users, me)}</Text>
                           {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
@@ -170,12 +170,12 @@ export default function AssistantScreen() {
               <Text className="text-[17px] font-medium text-ink">{draft.title}</Text>
               <Text className="mt-0.5 text-[26px] font-semibold text-ink">{draft.amount > 0 ? fmt(draft.amount) : 'Amount missing'}</Text>
               <Text className="mt-1 text-xs text-muted">
-                {CATEGORIES[draft.category].label} · {draft.date} · {METHOD[draft.mode]} · paid by {who(draft.payerId)}{group ? ` · ${group.name}` : ''}
+                {CATEGORIES[draft.category].label}, {draft.date}, {METHOD[draft.mode]}, paid by {who(draft.payerId)}{group ? `, ${group.name}` : ''}
               </Text>
               <View className="mt-3 gap-1.5">
                 {draft.splits.map((s) => (
                   <View key={s.userId} className="flex-row justify-between">
-                    <Text className="text-[15px] text-ink">{who(s.userId)}{draft.mode === 'shares' ? ` · ${draft.inputs.find((i) => i.userId === s.userId)?.value ?? 0} portions` : ''}</Text>
+                    <Text className="text-[15px] text-ink">{who(s.userId)}{draft.mode === 'shares' ? `, ${draft.inputs.find((i) => i.userId === s.userId)?.value ?? 0} portions` : ''}</Text>
                     <Text className="text-[15px] font-medium text-ink">{fmt(s.amount)}</Text>
                   </View>
                 ))}
@@ -187,7 +187,6 @@ export default function AssistantScreen() {
             {draft.warnings.map((w) => <Text key={w} className="mt-2 text-xs text-muted">• {w}</Text>)}
 
             <View className="mt-6 gap-3">
-              <Text className="text-center text-sm text-muted">Is this right?</Text>
               <Button title="Confirm and add" disabled={draft.errors.length > 0} onPress={confirm} />
               <Button variant="secondary" icon="create" title="Edit" disabled={!prefill} onPress={editSplit} />
               <Button variant="ghost" title="Cancel" onPress={cancel} />
@@ -195,7 +194,7 @@ export default function AssistantScreen() {
           </View>
         )}
         {!draft && <View className="mt-6"><Button variant="ghost" title="Cancel" onPress={cancel} /></View>}
-      </ScrollView>
+      </KeyboardScroll>
     </KeyboardScreen>
   );
 }
