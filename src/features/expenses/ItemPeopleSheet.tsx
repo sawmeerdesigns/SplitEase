@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '@/store';
 import type { ItemRow } from '@/core/splitting/itemSplit';
@@ -19,6 +20,7 @@ export function ItemPeopleSheet({ row, title, people, name, onChange, onAddPerso
   onAddPerson?: (id: string) => void;
   onClose: () => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const users = useStore((s) => s.users);
   const friends = useRecentFriends();
@@ -33,7 +35,7 @@ export function ItemPeopleSheet({ row, title, people, name, onChange, onAddPerso
   const user = (id: string) => users.find((u) => u.id === id);
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible animationType={reducedMotion ? 'fade' : 'slide'} presentationStyle="pageSheet" onRequestClose={onClose}>
       <View className="flex-1 bg-canvas" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
         <View className="h-14 flex-row items-center px-2">
           <Text className="ml-2 flex-1 text-[20px] font-semibold text-ink" numberOfLines={1}>{title}</Text>

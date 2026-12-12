@@ -9,6 +9,7 @@ import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { Avatar } from '@/shared/components/ui';
+import { RollingNumber } from '@/shared/components/RollingNumber';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
 import { StatCards } from '@/shared/components/DesktopViews';
 import { ActivityRow } from '@/features/activity';
@@ -57,10 +58,10 @@ export default function HomeScreen() {
         {!totals.length && <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">Settled up</Text>}
         {totals.map((t, i) => (
           <View key={t.currency} className={i ? 'mt-6' : 'mt-1'}>
-            <View className="flex-row items-baseline justify-between">
-              <Text className={`text-[26px] font-semibold tracking-tight ${t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}`}>
-                {t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
-              </Text>
+            <View className="flex-row items-end justify-between">
+              {/* Each digit rolls to its new value when the balance changes */}
+              <RollingNumber size={32} value={t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
+                className={`text-[26px] font-semibold tracking-tight ${t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}`} />
               <Text className="text-xs text-muted">{t.currency}, {t.net > 0 ? 'net owed to you' : t.net < 0 ? 'net you owe' : 'net'}</Text>
             </View>
             {t.owed + t.owe > 0 && (

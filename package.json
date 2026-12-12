@@ -70,5 +70,10 @@
     "android:install": "bash scripts/android-install.sh",
     "ios:install": "bash scripts/ios-install.sh"
   },
-  "private": true
+  "private": true,
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
+    }
+  }
 }

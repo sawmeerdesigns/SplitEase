@@ -32,7 +32,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       <Button aria-current={selected ? 'page' : undefined} className={`${className} cursor-pointer`}>{children}</Button>
-      <Popover placement="bottom end" offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0">
+      <Popover placement="bottom end" offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-[opacity,transform] origin-top-right duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
         <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-2xl bg-surface outline-none">
           <div className="flex items-start justify-between gap-4 p-4 pb-2">
             <div className="flex min-w-0 flex-col gap-0.5">

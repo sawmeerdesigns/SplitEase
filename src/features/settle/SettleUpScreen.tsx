@@ -6,7 +6,7 @@ import { friendBalances, groupTransfers } from '@/core/balances/balances';
 import { formatMoney, minorToInput, parseMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBack, KeyboardScreen, KeyboardScroll, useSuccess } from '@/shared/components/ui';
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
@@ -42,7 +42,8 @@ export default function SettleUpScreen() {
   const chosen = candidates.filter((c) => picked.includes(c.key));
   const sel = chosen.length === 1 ? chosen[0] : undefined;
   const [amountText, setAmountText] = useState(initial ? minorToInput(initial.amount) : '');
-  const busy = useRef(false); // a double tap must not record twice or land on the next screen
+  const busy = useRef(false);
+  const [done, finish] = useSuccess(); // a double tap must not record twice or land on the next screen
 
   const user = (id: string) => users.find((u) => u.id === id);
   const nm = (id: string) => (id === me ? 'You' : user(id)?.name.split(' ')[0] ?? '?');
@@ -70,7 +71,7 @@ export default function SettleUpScreen() {
     chosen.forEach((c) => settle(c));
     const asked = chosen.filter((c) => initialStatus(me, c.to, isGuest(c.to)) === 'pending').length;
     toast(`${chosen.length} payments recorded`, 'success', asked ? `${asked} need the recipient to confirm before balances update` : '');
-    goBack(group ? `/group/${group.id}` : '/');
+    finish(() => goBack(group ? `/group/${group.id}` : '/'));
   };
   const manyTotals = [...chosen.reduce((m, c) => m.set(c.currency, (m.get(c.currency) ?? 0) + c.amount), new Map<Currency, number>())];
   const save = () => {
@@ -79,7 +80,7 @@ export default function SettleUpScreen() {
     settle(sel, amount);
     const asking = willBe === 'pending';
     toast(asking ? 'Marked as paid' : 'Payment recorded', 'success', asking ? `${nm(sel.to)} will be asked to confirm` : '');
-    goBack(group ? `/group/${group.id}` : '/');
+    finish(() => goBack(group ? `/group/${group.id}` : '/'));
   };
   const cta = !sel ? '' : sel.to === me ? `Record ${formatMoney(amount, sel.currency)} received`
     : sel.from === me ? `I’ve paid ${formatMoney(amount, sel.currency)}` : `Mark ${formatMoney(amount, sel.currency)} as paid`;
@@ -141,8 +142,8 @@ export default function SettleUpScreen() {
         </Text>
       </KeyboardScroll>
       <Footer>
-        {chosen.length > 1 ? <Button title={`Record ${chosen.length} payments`} onPress={saveMany} />
-          : <Button title={cta || 'Choose a payment'} onPress={save} disabled={!sel || amount <= 0} />}
+        {chosen.length > 1 ? <Button title={`Record ${chosen.length} payments`} onPress={saveMany} done={done} />
+          : <Button title={cta || 'Choose a payment'} onPress={save} disabled={!sel || amount <= 0} done={done} />}
       </Footer>
     </KeyboardScreen>
   );

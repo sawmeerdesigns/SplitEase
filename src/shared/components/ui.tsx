@@ -1,6 +1,6 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
-import { Alert, Image, Platform, Pressable, type TextInputInstance, Switch, SwitchProps, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { Alert, PanResponder, Platform, Pressable, type TextInputInstance, TextInput, TextInputProps, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeIn, interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Currency, User } from '@/core/types';
@@ -10,45 +10,52 @@ import { Icon } from './icons';
 import { haptics } from '@/infrastructure/haptics';
 import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/infrastructure/keyboard';
 import { cssInterop } from 'nativewind';
-
-/** Quick and settled, no wobble: a press dips and comes back like something physical. */
-const SPRING = { damping: 18, stiffness: 420, mass: 0.6 };
+import { SPRING, useMotion } from './motion';
 
 /** Press feedback: the whole control dips slightly while a finger is on it. */
 function usePressScale(to: number) {
+  const { reduced } = useMotion();
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  return { style, onPressIn: () => s.set(withSpring(to, SPRING)), onPressOut: () => s.set(withSpring(1, SPRING)) };
+  return { style, onPressIn: () => s.set(withSpring(reduced ? 1 : to, SPRING)), // reduced motion: no zoom, the pressed colour remains
+    onPressOut: () => s.set(withSpring(1, SPRING)) };
 }
 
 export const initials = (name: string) =>
   name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
-export function Avatar({ user, size = 36 }: { user?: User; size?: number }) {
+/**
+ * `tag` names the avatar for a shared element transition: the same tag on the next screen makes this
+ * one grow into it (native only; the web keeps its normal page transition).
+ */
+export function Avatar({ user, size = 36, tag }: { user?: User; size?: number; tag?: string }) {
   // The uri that failed (expired signed URL, offline, deleted file): initials until a pull brings a new one.
   const [failed, setFailed] = useState<string>();
+  const shared = Platform.OS === 'web' ? undefined : tag;
+  // Inline styles: NativeWind doesn't style reanimated's animated components
+  const frame = { width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: '#191919' };
   if (user?.avatar && user.avatar !== failed) {
     return (
-      <Image
+      <Animated.Image
+        sharedTransitionTag={shared}
         source={{ uri: user.avatar }}
         onError={() => setFailed(user.avatar)}
-        style={{ width: size, height: size, borderRadius: size / 2 }}
-        className="border-2 border-canvas bg-surface-2"
+        style={[frame, { backgroundColor: '#2f2f2f' }]}
         accessibilityLabel={user.name}
       />
     );
   }
   return (
-    <View
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: user?.color ?? '#373737' }}
-      className="items-center justify-center border-2 border-canvas"
+    <Animated.View
+      sharedTransitionTag={shared}
+      style={[frame, { backgroundColor: user?.color ?? '#373737', alignItems: 'center', justifyContent: 'center' }]}
       accessibilityLabel={user?.name}
     >
       {/* includeFontPadding off + explicit line height keeps initials optically centred on Android */}
       <Text style={{ fontSize: size * 0.36, lineHeight: size * 0.44, includeFontPadding: false }} className="font-semibold text-white">
         {initials(user?.name ?? '?')}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -95,18 +102,31 @@ export function Card({ children, className = '', onPress }: { children: ReactNod
  * White pill = the one primary action on a screen; charcoal pill = secondary. `pending` swaps the label
  * in place (same size, no spinner) while a request runs, so nothing shifts.
  */
-export function Button({ title, onPress, variant = 'primary', disabled, small, icon, pending }: {
+export function Button({ title, onPress, variant = 'primary', disabled, small, icon, pending, done }: {
   title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   disabled?: boolean; small?: boolean; icon?: string; pending?: string | false;
+  /** Pass it (false, then true once saved) on a button that finishes a task: it morphs into a green tick. */
+  done?: boolean;
 }) {
   const bg = { primary: 'bg-ink', secondary: 'bg-surface-2', danger: 'bg-owe/10', ghost: 'bg-transparent' }[variant];
   const fg = { primary: 'text-canvas', secondary: 'text-ink', danger: 'text-owe', ghost: 'text-brand' }[variant];
   const color = { primary: '#191919', secondary: '#d4d4d4', danger: '#be524b', ghost: '#447acb' }[variant];
-  const off = disabled || !!pending;
+  const off = disabled || !!pending || !!done;
   const press = usePressScale(0.97);
   const docked = useContext(Docked);
+  const m = useMotion();
+  if (done) {
+    // The pill draws in to a circle around a tick: the action visibly lands before the screen moves on
+    return (
+      <Animated.View layout={m.layout} style={{ width: 52, height: 52, alignSelf: 'center' }} accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${title}, done`}>
+        <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-owed">
+          <Animated.View entering={m.pop}><Icon name="checkmark" filled size={26} color="#191919" /></Animated.View>
+        </View>
+      </Animated.View>
+    );
+  }
   return (
-    <Animated.View style={press.style}>
+    <Animated.View style={press.style} layout={done === undefined ? undefined : m.layout}>
     <Pressable
       onPress={() => { haptics.tap(); onPress(); }}
       onPressIn={press.onPressIn}
@@ -125,6 +145,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
 }
 
 export function Pill({ label, active, onPress, icon }: { label: string; active?: boolean; onPress: () => void; icon?: string }) {
+  const m = useMotion();
   return (
     <Pressable
       onPress={() => { haptics.select(); onPress(); }}
@@ -135,7 +156,7 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
       className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface'}`}
     >
       {/* The check pops in when chosen, so the change reads as a response to the tap */}
-      {active ? <Animated.View key="on" entering={ZoomIn.springify().damping(14)} style={{ marginRight: 6 }}><Icon name="checkmark" size={16} color="#447acb" /></Animated.View>
+      {active ? <Animated.View key="on" entering={m.pop} style={{ marginRight: 6 }}><Icon name="checkmark" size={16} color="#447acb" /></Animated.View>
         : icon ? <View className="mr-1.5"><Icon name={icon} size={16} color="#9b9b9b" /></View> : null}
       <Text className={`text-sm font-medium ${active ? 'text-ink' : 'text-muted'}`}>{label}</Text>
     </Pressable>
@@ -216,11 +237,12 @@ export function Empty({ icon, title, body, action, fill, inline }: {
   inline?: boolean;
 }) {
   const { height } = useWindowDimensions();
+  const m = useMotion();
   return (
     // By default most of the window minus the app bar and tab bar, so the block sits in the visual centre
     <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - 200) }}>
       {/* Classes on a plain View: NativeWind doesn't style reanimated's Animated.View */}
-      <Animated.View entering={FadeInDown.duration(260)}><View className="items-center">
+      <Animated.View entering={m.reduced ? m.fade : m.enter(0)}><View className="items-center">
         <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#d4d4d4" /></View>
         <Text className="mt-5 text-center text-[20px] font-semibold tracking-tight text-ink">{title}</Text>
         {body && <Text className="mt-2 max-w-xs text-center text-[15px] leading-[22px] text-muted">{body}</Text>}
@@ -267,18 +289,73 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
   );
 }
 
+const TRACK = { w: 51, h: 31 };
+const THUMB = 27;
+const TRAVEL = TRACK.w - THUMB - 4;
+
 /**
- * Brand switch with a 48px tap area (the bare switch is ~31px tall): tapping beside it flips it too.
- * activeThumbColor is react-native-web only (its default "on" thumb is Material teal).
+ * Brand switch in a 48px tap area. Tap to flip, or drag the thumb: it follows the finger and springs to
+ * whichever side it is let go nearer (the same spring as every other moving part). Announced as a switch.
  */
-export function Toggle({ onValueChange, ...rest }: SwitchProps) {
-  const props: SwitchProps = { ...rest, onValueChange: onValueChange && ((v: boolean) => { haptics.select(); onValueChange(v); }) };
+export function Toggle({ value = false, onValueChange, disabled, accessibilityLabel }: {
+  value?: boolean; onValueChange?: (v: boolean) => void; disabled?: boolean; accessibilityLabel?: string;
+}) {
+  const x = useSharedValue(value ? TRAVEL : 0);
+  useEffect(() => { x.set(withSpring(value ? TRAVEL : 0, SPRING)); }, [value, x]);
+  // Drag state lives in shared values (not refs): the handlers are built during render
+  const start = useSharedValue(0);
+  const moved = useSharedValue(false);
+  const pan = useMemo(() => {
+    const settle = (on: boolean) => {
+      if (disabled || on === value) { x.set(withSpring(value ? TRAVEL : 0, SPRING)); return; }
+      haptics.select();
+      onValueChange?.(on);
+    };
+    return {
+      settle,
+      handlers: PanResponder.create({
+        onStartShouldSetPanResponder: () => !disabled,
+        // A vertical swipe that starts here still scrolls the page
+        onPanResponderTerminationRequest: () => !moved.get(),
+        onPanResponderGrant: () => { start.set(x.get()); moved.set(false); },
+        onPanResponderMove: (_, g) => {
+          if (Math.abs(g.dx) > 4) moved.set(true);
+          if (moved.get()) x.set(Math.min(TRAVEL, Math.max(0, start.get() + g.dx)));
+        },
+        onPanResponderRelease: () => settle(moved.get() ? x.get() > TRAVEL / 2 : !value),
+        onPanResponderTerminate: () => x.set(withSpring(value ? TRAVEL : 0, SPRING)),
+      }).panHandlers,
+    };
+  }, [disabled, value, onValueChange, x, start, moved]);
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(x.get(), [0, TRAVEL], ['#373737', '#447acb']) }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
-    // Web: the switch is a checkbox whose click also reaches this Pressable, so only native gets the wider tap area
-    <Pressable onPress={Platform.OS === 'web' ? undefined : () => !props.disabled && props.onValueChange?.(!props.value)} accessible={false} hitSlop={4} className="min-h-12 min-w-14 items-center justify-center">
-      <Switch trackColor={{ true: '#447acb', false: '#373737' }} thumbColor="#d4d4d4" {...({ activeThumbColor: '#d4d4d4' } as object)} {...props} />
-    </Pressable>
+    <View
+      {...pan.handlers}
+      accessible
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      accessibilityActions={[{ name: 'activate' }]}
+      onAccessibilityAction={() => pan.settle(!value)}
+      focusable={!disabled}
+      {...((Platform.OS === 'web' ? { onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pan.settle(!value); } } } : {}) as object)}
+      className={`min-h-12 min-w-14 items-center justify-center ${disabled ? 'opacity-40' : ''}`}
+    >
+      <Animated.View style={[{ width: TRACK.w, height: TRACK.h, borderRadius: TRACK.h / 2, padding: 2, justifyContent: 'center' }, track]}>
+        <Animated.View style={[{ width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: '#d4d4d4' }, thumb]} />
+      </Animated.View>
+    </View>
   );
+}
+
+/** A finishing button's morph: show the tick, then move on once it has landed. */
+export function useSuccess() {
+  const [done, setDone] = useState(false);
+  const { reduced } = useMotion();
+  const finish = (then: () => void) => { setDone(true); setTimeout(then, reduced ? 300 : 650); };
+  return [done, finish] as const;
 }
 
 /** Fixed-width date column so every row's icon and text start on the same line. */
@@ -388,3 +465,16 @@ export function KeyboardScroll({ children, contentContainerClassName }: { childr
     </KeyboardAwareScrollView>
   );
 }
+
+/**
+ * One row of a list: cascades in 40ms after the row above (first screenful only), fades out when removed,
+ * and slides to its new place when a row above it comes or goes. Plain fades under reduced motion.
+ */
+export function Row({ index = 0, children }: { index?: number; children: ReactNode }) {
+  const m = useMotion();
+  return <Animated.View entering={m.enter(index)} exiting={m.exit} layout={m.layout}>{children}</Animated.View>;
+}
+
+/** Wraps a FlatList renderItem so every row is a Row (use with Animated.FlatList + itemLayoutAnimation). */
+export const rowed = <T,>(render: (info: { item: T; index: number }) => ReactNode) =>
+  function RowItem(info: { item: T; index: number }) { return <Row index={info.index}>{render(info)}</Row>; };

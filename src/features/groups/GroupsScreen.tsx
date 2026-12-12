@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useMotion } from '@/shared/components/motion';
 import { router, useScrollToTop } from 'expo-router';
 import { useStore, useMe, useFirstLoad } from '@/store';
 import { friendBalances, groupBalances, groupTransfers } from '@/core/balances/balances';
@@ -8,9 +10,10 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { GroupTile, Icon } from '@/shared/components/icons';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
-import { AvatarStack, BalanceLabel, Card, Empty, Toggle } from '@/shared/components/ui';
+import { AvatarStack, BalanceLabel, Card, Empty, Toggle, rowed } from '@/shared/components/ui';
 
 export default function GroupsScreen() {
+  const motion = useMotion();
   const me = useMe();
   const loading = useFirstLoad();
   const { groups, users, expenses, settlements, defaultCurrency, updateGroup } = useStore();
@@ -42,7 +45,8 @@ export default function GroupsScreen() {
   if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your groups" />;
 
   return (
-    <FlatList
+    <Animated.FlatList
+      itemLayoutAnimation={motion.layout}
       ref={list}
       className="flex-1 bg-canvas"
       contentContainerClassName="p-4 pb-32"
@@ -85,7 +89,7 @@ export default function GroupsScreen() {
         />
       }
       ItemSeparatorComponent={() => <View className="h-3" />}
-      renderItem={({ item: g }) => {
+      renderItem={rowed(({ item: g }) => {
         const mineNet = groupBalances(data, g.id)[me] ?? 0;
         const mine = groupTransfers(data, g)
           .filter((t) => t.from === me || t.to === me)
@@ -93,7 +97,7 @@ export default function GroupsScreen() {
         return (
           <Card onPress={() => router.push(`/group/${g.id}`)}>
             <View className="flex-row items-center">
-              <GroupTile group={g} />
+              <GroupTile group={g} tag={`group-${g.id}`} />
               <View className="ml-3 flex-1">
                 <Text className="text-[15px] font-semibold text-ink" numberOfLines={2}>{g.name}</Text>
                 <View className="mt-0.5"><BalanceLabel amount={mineNet} currency={g.currency} /></View>
@@ -117,7 +121,7 @@ export default function GroupsScreen() {
             </View>
           </Card>
         );
-      }}
+      })}
     />
   );
 }

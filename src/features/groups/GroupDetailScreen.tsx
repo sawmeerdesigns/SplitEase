@@ -7,7 +7,8 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, GroupTile, Icon } from '@/shared/components/icons';
-import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm } from '@/shared/components/ui';
+import { Avatar, AvatarStack, Banner, Button, Card, DateStamp, Empty, Pill, SectionTitle, Segmented, Toggle, confirm, Row } from '@/shared/components/ui';
+import { RollingNumber } from '@/shared/components/RollingNumber';
 import { RankList } from '@/shared/components/charts/Charts';
 import type { Category, Expense, Group } from '@/core/types';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
@@ -66,7 +67,7 @@ export default function GroupDetailScreen() {
         <View className="mx-4 mt-2 rounded-2xl bg-surface p-5">
           <View className="flex-row items-center">
             <Pressable onPress={() => changePhoto(g.id)} accessibilityRole="button" accessibilityLabel={g.photo ? 'Change group photo' : 'Add group photo'}>
-              <GroupTile group={g} size={44} />
+              <GroupTile group={g} size={64} tag={`group-${g.id}`} />
             </Pressable>
             <View className="ml-3 flex-1">
               <Text className="text-[17px] font-semibold text-ink" numberOfLines={1}>{g.name}</Text>
@@ -75,9 +76,10 @@ export default function GroupDetailScreen() {
             <AvatarStack users={g.memberIds.map(user)} size={24} max={4} />
           </View>
           <Text className="mt-5 text-[13px] text-muted">{mine === 0 ? 'Your balance' : mine > 0 ? 'You are owed' : 'You owe'}</Text>
-          <Text className={`mt-1 text-[28px] font-semibold tracking-tight ${mine > 0 ? 'text-owed' : mine < 0 ? 'text-owe' : 'text-ink'}`}>
-            {mine === 0 ? 'Settled up' : money(Math.abs(mine))}
-          </Text>
+          <View className="mt-1">
+            <RollingNumber size={34} value={mine === 0 ? 'Settled up' : money(Math.abs(mine))}
+              className={`text-[28px] font-semibold tracking-tight ${mine > 0 ? 'text-owed' : mine < 0 ? 'text-owe' : 'text-ink'}`} />
+          </View>
           <Text className="mt-0.5 text-xs text-muted">Group spend {money(total)}</Text>
           <View className="mt-5 flex-row gap-2">
             <View className="flex-1">
@@ -131,7 +133,7 @@ export default function GroupDetailScreen() {
               {feed.length === 0 && (
                 <Empty inline icon="receipt" title="No expenses yet" body="Add the first one and everyone’s balance updates instantly" action={{ label: 'Add the first expense', onPress: addExpense }} />
               )}
-              {feed.map((f) => (f.kind === 'e' ? <ExpenseRow key={f.e.id} e={f.e} me={me} first={first} /> : <SettlementCard key={f.s.id} s={f.s} showGroup={false} />))}
+              {feed.map((f, i) => <Row key={f.kind === 'e' ? f.e.id : f.s.id} index={i}>{f.kind === 'e' ? <ExpenseRow e={f.e} me={me} first={first} /> : <SettlementCard s={f.s} showGroup={false} />}</Row>)}
             </View>
           )}
 
@@ -148,14 +150,14 @@ export default function GroupDetailScreen() {
                 <Empty inline icon="checkmark-circle" title="You’re all square" body="Nobody owes anything in this group" action={{ label: 'Add an expense', onPress: addExpense }} />
               )}
               {transfers.map((t, i) => (
-                <Card key={i} className="mb-2 flex-row items-center p-3" onPress={() => router.push({ pathname: '/settle', params: { groupId: g.id, from: t.from, to: t.to } })}>
+                <Row key={`${t.from}-${t.to}`} index={i}><Card className="mb-2 flex-row items-center p-3" onPress={() => router.push({ pathname: '/settle', params: { groupId: g.id, from: t.from, to: t.to } })}>
                   <Avatar user={user(t.from)} size={32} />
                   <Text className="mx-3 flex-1 text-sm text-ink">
                     <Text className="font-medium">{first(t.from)}</Text> {t.from === me ? 'owe' : 'owes'} <Text className="font-medium">{t.to === me ? 'you' : first(t.to)}</Text>
                   </Text>
                   <Text className={`text-sm font-semibold ${t.to === me ? 'text-owed' : t.from === me ? 'text-owe' : 'text-ink'}`}>{money(t.amount)}</Text>
                   <View className="ml-2"><Icon name="chevron-forward" size={16} /></View>
-                </Card>
+                </Card></Row>
               ))}
               {transfers.length > 0 && <Text className="mt-2 text-xs text-muted">{transfers.length} payment{transfers.length === 1 ? ' settles' : 's settle'} the group. Tap one to record it.</Text>}
             </View>

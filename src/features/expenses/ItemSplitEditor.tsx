@@ -5,7 +5,7 @@ import type { ItemEditorState, ItemRow } from '@/core/splitting/itemSplit';
 import { symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { AvatarStack, Button, IconButton, Input, Segmented } from '@/shared/components/ui';
+import { AvatarStack, Button, IconButton, Input, Segmented, Row } from '@/shared/components/ui';
 import { Icon } from '@/shared/components/icons';
 import { useStore } from '@/store';
 import { ItemPeopleSheet } from './ItemPeopleSheet';
@@ -39,7 +39,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
   return (
     <View className="gap-2">
       {state.rows.map((r, idx) => (
-        <View key={r.id} className="rounded-xl bg-surface p-3">
+        <Row key={r.id} index={idx}><View className="rounded-xl bg-surface p-3">
           {/* Name gets the full width (long dish names); quantity and price sit underneath */}
           <View className="flex-row items-center gap-2">
             <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} maxLength={120}
@@ -69,7 +69,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
               </Pressable>
             );
           })()}
-        </View>
+        </View></Row>
       ))}
       {sheetRow && people && name && (
         <ItemPeopleSheet row={sheetRow} title={sheetRow.name.trim() || 'Item'} people={people} name={name} onAddPerson={onAddPerson}

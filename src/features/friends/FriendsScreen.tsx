@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, Share, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useMotion } from '@/shared/components/motion';
 import { router, useScrollToTop } from 'expo-router';
 import { createURL } from 'expo-linking';
 import { useStore, useMe, useFirstLoad } from '@/store';
@@ -8,7 +10,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, Card, Empty, notify, Input } from '@/shared/components/ui';
+import { Avatar, Card, Empty, notify, Input, rowed } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
@@ -32,6 +34,7 @@ export async function sendReminder(u: User, amount: number, currency: Currency, 
 }
 
 export default function FriendsScreen() {
+  const motion = useMotion();
   const me = useMe();
   const scroll = useRef<FlatList<(typeof shown)[number]>>(null);
   useScrollToTop(scroll);
@@ -52,7 +55,8 @@ export default function FriendsScreen() {
   if (loading) return <FirstLoad state={loading} skeleton={<RowsSkeleton />} what="Your friends" />;
 
   return (
-    <FlatList
+    <Animated.FlatList
+      itemLayoutAnimation={motion.layout}
       ref={scroll}
       className="flex-1 bg-canvas"
       contentContainerClassName="p-4 pb-32"
@@ -85,10 +89,10 @@ export default function FriendsScreen() {
         />
       }
       ItemSeparatorComponent={() => <View className="h-3" />}
-      renderItem={({ item: f }) => (
+      renderItem={rowed(({ item: f }) => (
         <Card onPress={() => router.push(`/friend/${f.user.id}`)}>
           <View className="flex-row items-center">
-            <Avatar user={f.user} size={44} />
+            <Avatar user={f.user} size={44} tag={`friend-${f.user.id}`} />
             {/* The balance is the headline; name and Remind stay quiet */}
             <View className="ml-3 flex-1">
               <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-xs text-muted">  guest</Text> : null}</Text>
@@ -124,7 +128,7 @@ export default function FriendsScreen() {
             </View>
           )}
         </Card>
-      )}
+      ))}
     />
   );
 }

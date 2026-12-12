@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import { useMotion } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { Icon } from './icons';
@@ -28,6 +29,7 @@ export function toast(title: string, kind: Kind = 'success', message = '') {
 
 /** Mount once, above the navigator (root layout). */
 export function ToastHost() {
+  const m = useMotion();
   const insets = useSafeAreaInsets();
   const [t, setT] = useState<Item | null>(current);
   useEffect(() => {
@@ -44,7 +46,7 @@ export function ToastHost() {
   const error = t.kind === 'error';
   return (
     <View pointerEvents="box-none" className="absolute left-0 right-0 items-center px-4" style={{ top: insets.top + 8 }}>
-      <Animated.View key={t.id} entering={FadeInUp.springify().damping(16).stiffness(220)} exiting={FadeOutUp.duration(150)} className="w-full max-w-md">
+      <Animated.View key={t.id} entering={m.reduced ? m.fade : FadeInUp.springify().damping(16).stiffness(220)} exiting={m.reduced ? m.exit : FadeOutUp.duration(150)} className="w-full max-w-md">
         <Pressable onPress={() => show(null)} accessibilityRole="alert" accessibilityLiveRegion="polite"
           className={`min-h-12 flex-row items-center rounded-2xl border px-3.5 py-2.5 ${error ? 'border-owe bg-owe-soft' : 'border-owed bg-owed-soft'}`}>
           <Icon name={error ? 'alert-circle' : 'checkmark-circle'} filled size={22} color={error ? '#be524b' : '#4f9768'} />

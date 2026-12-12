@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMe, useStore } from '@/store';
 import { labelFor } from '@/core/people/people';
@@ -7,7 +8,7 @@ import type { Group, User } from '@/core/types';
 import { AddPersonByName } from './AddPersonByName';
 import { Text } from './Text';
 import { GroupTile, Icon } from './icons';
-import { Avatar, IconButton, Input } from './ui';
+import { Avatar, IconButton, Input, Row } from './ui';
 
 /** Friends, most recently split with first (people never in an expense keep their list order, after). */
 export function useRecentFriends(): User[] {
@@ -39,12 +40,12 @@ export function FriendPicker({ selected, onToggle }: { selected: string[]; onTog
   return (
     <View className="flex-row flex-wrap items-center gap-y-2">
       {chosen.map((u) => (
-        <Pressable key={u.id} onPress={() => onToggle(u.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
+<Row key={u.id}>        <Pressable onPress={() => onToggle(u.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
           className="mr-2 h-9 flex-row items-center rounded-full border border-brand bg-brand-soft pl-1 pr-2.5">
           <Avatar user={u} size={26} />
           <Text className="ml-1.5 text-sm font-medium text-ink">{labelFor(u, users, me)}</Text>
           <View className="ml-1"><Icon name="close" size={14} /></View>
-        </Pressable>
+        </Pressable></Row>
       ))}
       <Pressable onPress={() => setOpen(true)} accessibilityRole="button" className="h-11 flex-row items-center rounded-xl bg-surface px-3.5 active:bg-surface-2">
         <Icon name="person-add" size={20} color="#447acb" />
@@ -92,13 +93,14 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
   items: { id: string; label: string; sub?: string; lead: ReactNode }[];
   selected: string[]; onPick: (id: string) => void; addFriend?: (id: string) => void;
 }) {
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
   const needle = q.trim().toLowerCase();
   const hits = needle ? items.filter((i) => i.label.toLowerCase().includes(needle) || i.sub?.toLowerCase().includes(needle)) : items;
   return (
-    <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={open} animationType={reducedMotion ? 'fade' : 'slide'} presentationStyle="pageSheet" onRequestClose={onClose}>
       <View className="flex-1 bg-canvas" style={{ paddingBottom: insets.bottom }}>
         <View className="h-14 flex-row items-center px-2">
           <Text className="ml-2 flex-1 text-[20px] font-semibold text-ink">{title}</Text>

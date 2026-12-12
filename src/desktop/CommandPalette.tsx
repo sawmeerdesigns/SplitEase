@@ -70,7 +70,7 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       isDismissable
       className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/60 px-4 pt-[12vh] transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
-      <Modal className="flex max-h-[min(520px,76vh)] w-full max-w-[560px] flex-col outline-none">
+      <Modal className="flex max-h-[min(520px,76vh)] w-full max-w-[560px] flex-col outline-none transition-[opacity,transform] duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
         <Dialog aria-label="Search and commands" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface outline-none">
           <Autocomplete inputValue={q} onInputChange={setQ}>
             <SearchField aria-label="Search groups, friends, expenses and pages" autoFocus className="flex h-11 shrink-0 items-center gap-2.5 pl-3.5 pr-2.5">

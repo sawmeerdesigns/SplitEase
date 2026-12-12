@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
@@ -16,18 +17,23 @@ export const GROUP_ICONS = ['home', 'airplane', 'compass', 'umbrella', 'restaura
 const LEGACY: Record<string, string> = { '🏠': 'home', '✈️': 'airplane', '🏔️': 'compass', '🏖️': 'umbrella', '🍱': 'restaurant', '🎉': 'gift', '💼': 'briefcase', '🚗': 'car', '⚽': 'football', '👥': 'people' };
 export const groupIcon = (v: string) => (GROUP_ICONS.includes(v) ? v : LEGACY[v] ?? 'people');
 
-/** Square tile with the group's photo, else its icon, neutral like CategoryTile (brand blue is the only accent; green/red mean money). */
-export function GroupTile({ group, size = 48 }: { group: Pick<Group, 'emoji' | 'photo'>; size?: number }) {
+/**
+ * Square tile with the group's photo, else its icon, neutral like CategoryTile (brand blue is the only accent;
+ * green/red mean money). `tag` names it for a shared element transition into the group's own header (native).
+ */
+export function GroupTile({ group, size = 48, tag }: { group: Pick<Group, 'emoji' | 'photo'>; size?: number; tag?: string }) {
   // The uri that failed (expired signed URL, offline, deleted file): the icon until a pull brings a new one.
   const [failed, setFailed] = useState<string>();
-  const style = { width: size, height: size, borderRadius: size * 0.28 };
+  const shared = Platform.OS === 'web' ? undefined : tag;
+  // Inline styles: NativeWind doesn't style reanimated's animated components
+  const style = { width: size, height: size, borderRadius: size * 0.28, backgroundColor: '#2f2f2f' };
   if (group.photo && group.photo !== failed) {
-    return <Image source={{ uri: group.photo }} onError={() => setFailed(group.photo!)} style={style} className="bg-surface-2" />;
+    return <Animated.Image sharedTransitionTag={shared} source={{ uri: group.photo }} onError={() => setFailed(group.photo!)} style={style} />;
   }
   return (
-    <View style={style} className="items-center justify-center bg-surface-2">
+    <Animated.View sharedTransitionTag={shared} style={[style, { alignItems: 'center', justifyContent: 'center' }]}>
       <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#d4d4d4" />
-    </View>
+    </Animated.View>
   );
 }
 

@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useMotion } from '@/shared/components/motion';
 import { router } from 'expo-router';
 import { useMe, useStore, useFirstLoad } from '@/store';
 import { formatMoney } from '@/core/money/currency';
@@ -7,7 +9,7 @@ import { CATEGORIES } from '@/core/categories/categories';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Avatar, Card, Empty, relDate, Input } from '@/shared/components/ui';
+import { Avatar, Card, Empty, relDate, Input, rowed } from '@/shared/components/ui';
 import { activityHref } from '@/core/notifications/notifications';
 import { canRespond } from '@/core/settlements/settlements';
 import type { Activity, ActivityType, Category, User } from '@/core/types';
@@ -28,6 +30,7 @@ export const renderActivity = (text: string, me: string, users: User[]) =>
 const cutoff = (days: number) => (days ? new Date(Date.now() - days * 86400000).toISOString() : '');
 
 export default function ActivityScreen() {
+  const motion = useMotion();
   const { activity, users } = useStore();
   const me = useMe();
   const loading = useFirstLoad();
@@ -60,7 +63,8 @@ export default function ActivityScreen() {
   if (desktop) return <ActivityTable items={items} total={activity.length} f={{ q, setQ, groupId, setGroupId, category, setCategory, days, pickDays, filtered, clear }} />;
 
   return (
-    <FlatList
+    <Animated.FlatList
+      itemLayoutAnimation={motion.layout}
       className="flex-1 bg-canvas"
       contentContainerClassName="pb-32"
       data={items}
@@ -92,7 +96,7 @@ export default function ActivityScreen() {
         )
       }
       ItemSeparatorComponent={() => <View className="h-2" />}
-      renderItem={({ item: a }) => <View className="px-4"><ActivityRow a={a} /></View>}
+      renderItem={rowed(({ item: a }) => <View className="px-4"><ActivityRow a={a} /></View>)}
     />
   );
 }

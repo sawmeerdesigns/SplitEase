@@ -22,9 +22,9 @@ export function ConfirmDialog({ request, onDone }: { request: ConfirmRequest | n
     <ModalOverlay
       isOpen={!!request}
       onOpenChange={(open) => !open && onDone(false)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 p-6 transition-opacity duration-200 data-[entering]:opacity-0 data-[exiting]:opacity-0"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 p-6 transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
-      <Modal className="w-full max-w-[400px] outline-none">
+      <Modal className="w-full max-w-[400px] outline-none transition-[opacity,transform] duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
         <Dialog role="alertdialog" aria-describedby={shown?.message ? 'confirm-message' : undefined} className="flex flex-col gap-2 rounded-2xl bg-surface p-4 outline-none">
           <span className={`mb-1 flex h-10 w-10 items-center justify-center rounded-full ${danger ? 'bg-owe/10' : 'bg-brand/10'}`}>
             <Icon name={danger ? 'alert-circle' : 'help-circle'} size={20} color={danger ? '#be524b' : '#447acb'} />

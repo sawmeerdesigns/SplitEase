@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
@@ -7,7 +7,8 @@ import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, confirm, notify } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, DateStamp, Disclosure, Empty, Field, confirm, notify, Row } from '@/shared/components/ui';
+import { RollingNumber } from '@/shared/components/RollingNumber';
 import { SettlementCard } from '@/shared/components/SettlementCard';
 import { distinguishing } from '@/core/people/people';
 import { findProfileByEmail, linkGuestRemote } from '@/infrastructure/supabase/repositories/friends.repo';
@@ -50,7 +51,7 @@ export default function FriendDetailScreen() {
       <Stack.Screen options={{ title: friend.name }} />
       <View className="px-4 pb-2 pt-4">
         <View className="flex-row items-center">
-          <Avatar user={friend} size={64} />
+          <Avatar user={friend} size={64} tag={`friend-${friend.id}`} />
           <View className="ml-4 flex-1">
             <Text className="text-[22px] font-semibold tracking-tight text-ink">{friend.name}</Text>
             <Text className="mt-0.5 text-[13px] text-muted">{distinguishing(friend, me)}</Text>
@@ -58,9 +59,10 @@ export default function FriendDetailScreen() {
         </View>
         <View className="mt-5 rounded-2xl bg-surface p-5">
           <Text className="text-[13px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
-          <Text className={`mt-1 text-[28px] font-semibold tracking-tight ${bal.total > 0 ? 'text-owed' : bal.total < 0 ? 'text-owe' : 'text-ink'}`}>
-            {bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}
-          </Text>
+          <View className="mt-1">
+            <RollingNumber size={34} value={bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}
+              className={`text-[28px] font-semibold tracking-tight ${bal.total > 0 ? 'text-owed' : bal.total < 0 ? 'text-owe' : 'text-ink'}`} />
+          </View>
           {bal.lines.length > 0 && (
             <View className="mt-3 gap-1">
               {bal.lines.map((l, i) => (
@@ -122,7 +124,7 @@ export default function FriendDetailScreen() {
           const showMonth = i === 0 || monthOf(items[i - 1].date) !== monthOf(it.date);
           const d = new Date(it.date);
           return (
-            <Fragment key={it.kind === 'e' ? it.e.id : it.s.id}>
+            <Row key={it.kind === 'e' ? it.e.id : it.s.id} index={i}>
               {showMonth && <Text className="mb-2 mt-6 text-[15px] font-semibold text-ink">{monthOf(it.date)}</Text>}
               {it.kind === 'e' ? (
                 <Card className={`mb-2 flex-row items-center p-3 ${it.e.deletedAt ? 'opacity-50' : ''}`} onPress={() => router.push(`/expense/${it.e.id}`)}>
@@ -148,7 +150,7 @@ export default function FriendDetailScreen() {
               ) : (
                 <SettlementCard s={it.s} />
               )}
-            </Fragment>
+            </Row>
           );
         })}
       </View>}

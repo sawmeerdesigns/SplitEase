@@ -12,7 +12,7 @@ import { formatMoney, fxRate, minorToInput, parseMoney, symbolOf } from '@/core/
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
 import { CategoryTile, Icon } from '@/shared/components/icons';
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Footer, Pill, SectionTitle, Toggle, goBack, Input, KeyboardScreen, KeyboardScroll, useSuccess } from '@/shared/components/ui';
 import type { Category, Currency, Expense, Recurrence, SplitInput, SplitMode } from '@/core/types';
 import { labelFor } from '@/core/people/people';
 import { currencyOnScope, isIncluded } from '@/core/splitting/expenseForm';
@@ -92,7 +92,8 @@ export default function AddExpenseScreen() {
   const [recurring, setRecurring] = useState<Recurrence>(editing?.recurring ?? 'none');
   const initialDay = localDay(editing ? new Date(editing.date) : new Date());
   const [dayText, setDayText] = useState(pf?.day && /^\d{4}-\d{2}-\d{2}$/.test(pf.day) ? pf.day : initialDay); // YYYY-MM-DD
-  const busy = useRef(false); // a double tap must not save twice or land on the next screen
+  const busy = useRef(false);
+  const [done, finish] = useSuccess(); // a double tap must not save twice or land on the next screen
   const [error, setError] = useState('');
 
   // ----- derived -----
@@ -192,7 +193,7 @@ export default function AddExpenseScreen() {
     busy.current = true;
     saveExpense(e, { fromReceipt: pf?.source === 'receipt' });
     toast(editing ? 'Expense updated' : 'Expense added');
-    goBack();
+    finish(() => goBack());
   };
 
   if (!groups.length && !users.some((u) => u.id !== me)) {
@@ -415,7 +416,7 @@ export default function AddExpenseScreen() {
           {pf && <Text className="text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
         </View>
       </KeyboardScroll>
-      <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} /></Footer>
+      <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} done={done} /></Footer>
     </KeyboardScreen>
   );
 }

@@ -1,11 +1,13 @@
-import { FlatList, View } from 'react-native';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useMotion } from '@/shared/components/motion';
 import { router } from 'expo-router';
 import { useStore, useFirstLoad } from '@/store';
 import { notificationHref, visibleNotifications } from '@/core/notifications/notifications';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
-import { Button, Card, Empty, relDate } from '@/shared/components/ui';
+import { Button, Card, Empty, relDate, rowed } from '@/shared/components/ui';
 
 export const ICON: Record<string, string> = {
   expense_created: 'add-circle', expense_updated: 'create', expense_deleted: 'trash', member_added: 'person-add', member_removed: 'person-remove',
@@ -14,6 +16,7 @@ export const ICON: Record<string, string> = {
 
 /** Everything sent to you: unread first in bold, tap to open what it is about (and mark it read). */
 export default function NotificationsScreen() {
+  const motion = useMotion();
   const loading = useFirstLoad();
   const { notifications, notificationPrefs, expenses, groups, markNotificationsRead } = useStore();
   const items = visibleNotifications(notifications, notificationPrefs);
@@ -23,7 +26,8 @@ export default function NotificationsScreen() {
   if (loading) return <FirstLoad state={loading} skeleton={<RowsSkeleton rows={5} />} what="Your notifications" />;
 
   return (
-    <FlatList
+    <Animated.FlatList
+      itemLayoutAnimation={motion.layout}
       className="flex-1 bg-canvas"
       contentContainerClassName="p-4 pb-16"
       data={items}
@@ -45,7 +49,7 @@ export default function NotificationsScreen() {
         />
       }
       ItemSeparatorComponent={() => <View className="h-2" />}
-      renderItem={({ item: n }) => {
+      renderItem={rowed(({ item: n }) => {
         const href = notificationHref(n, { expense: (id) => expenses.some((e) => e.id === id), group: (id) => groups.some((g) => g.id === id) });
         const open = () => {
           markNotificationsRead([n.id]);
@@ -64,7 +68,7 @@ export default function NotificationsScreen() {
             </View>
           </Card>
         );
-      }}
+      })}
     />
   );
 }
