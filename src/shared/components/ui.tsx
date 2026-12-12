@@ -11,6 +11,7 @@ import { haptics } from '@/infrastructure/haptics';
 import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/infrastructure/keyboard';
 import { cssInterop } from 'nativewind';
 import { SPRING, useMotion } from './motion';
+import { useColors } from '@/shared/theme';
 
 /** Press feedback: the whole control dips slightly while a finger is on it. */
 function usePressScale(to: number) {
@@ -32,15 +33,16 @@ export function Avatar({ user, size = 36, tag }: { user?: User; size?: number; t
   // The uri that failed (expired signed URL, offline, deleted file): initials until a pull brings a new one.
   const [failed, setFailed] = useState<string>();
   const shared = Platform.OS === 'web' ? undefined : tag;
+  const c = useColors();
   // Inline styles: NativeWind doesn't style reanimated's animated components
-  const frame = { width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: '#191919' };
+  const frame = { width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.canvas };
   if (user?.avatar && user.avatar !== failed) {
     return (
       <Animated.Image
         sharedTransitionTag={shared}
         source={{ uri: user.avatar }}
         onError={() => setFailed(user.avatar)}
-        style={[frame, { backgroundColor: '#2f2f2f' }]}
+        style={[frame, { backgroundColor: c['surface-2'] }]}
         accessibilityLabel={user.name}
       />
     );
@@ -48,7 +50,7 @@ export function Avatar({ user, size = 36, tag }: { user?: User; size?: number; t
   return (
     <Animated.View
       sharedTransitionTag={shared}
-      style={[frame, { backgroundColor: user?.color ?? '#373737', alignItems: 'center', justifyContent: 'center' }]}
+      style={[frame, { backgroundColor: user?.color ?? c.line, alignItems: 'center', justifyContent: 'center' }]}
       accessibilityLabel={user?.name}
     >
       {/* includeFontPadding off + explicit line height keeps initials optically centred on Android */}
@@ -327,7 +329,9 @@ export function Toggle({ value = false, onValueChange, disabled, accessibilityLa
       }).panHandlers,
     };
   }, [disabled, value, onValueChange, x, start, moved]);
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(x.get(), [0, TRAVEL], ['#373737', '#447acb']) }));
+  const c = useColors();
+  const off = c.line, on = c.brand;
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(x.get(), [0, TRAVEL], [off, on]) }));
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
     <View
@@ -344,7 +348,7 @@ export function Toggle({ value = false, onValueChange, disabled, accessibilityLa
       className={`min-h-12 min-w-14 items-center justify-center ${disabled ? 'opacity-40' : ''}`}
     >
       <Animated.View style={[{ width: TRACK.w, height: TRACK.h, borderRadius: TRACK.h / 2, padding: 2, justifyContent: 'center' }, track]}>
-        <Animated.View style={[{ width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: '#d4d4d4' }, thumb]} />
+        <Animated.View style={[{ width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: c.canvas === '#ffffff' ? '#ffffff' : c.ink, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } }, thumb]} />
       </Animated.View>
     </View>
   );

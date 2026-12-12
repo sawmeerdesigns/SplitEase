@@ -26,6 +26,8 @@ interface State extends Data {
   session: Session | null;
   defaultCurrency: Currency;
   notificationPrefs: NotificationPrefs;
+  /** Appearance on this device: follow the system, or always light / dark. Kept across sign-outs. */
+  theme: 'system' | 'light' | 'dark';
   /** Friends removed from the Friends list on this device (only allowed when settled up). */
   hiddenFriendIds: string[];
   lastSyncedAt: string | null;
@@ -41,6 +43,7 @@ interface State extends Data {
   replaceData(data: Partial<Data>): void;
   setDefaultCurrency(c: Currency): void;
   setNotificationPrefs(p: NotificationPrefs): void;
+  setTheme(t: 'system' | 'light' | 'dark'): void;
   /** Your own name / picture (cloud: after the server accepted it). */
   updateProfile(patch: Partial<Pick<User, 'name' | 'avatar'>>): void;
   markSynced(): void;
@@ -96,6 +99,7 @@ export const useStore = create<State>()(
         session: null,
         defaultCurrency: 'NPR',
         notificationPrefs: DEFAULT_PREFS,
+        theme: 'system',
         hiddenFriendIds: [],
         lastSyncedAt: null,
         hydrated: false,
@@ -120,6 +124,9 @@ export const useStore = create<State>()(
         },
         setNotificationPrefs(notificationPrefs) {
           set({ notificationPrefs });
+        },
+        setTheme(theme) {
+          set({ theme });
         },
         updateProfile(patch) {
           set((s) => ({ users: s.users.map((u) => (u.id === me() ? { ...u, ...patch } : u)) }));

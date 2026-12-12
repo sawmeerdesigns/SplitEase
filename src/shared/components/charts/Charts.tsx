@@ -3,6 +3,7 @@ import type { Currency } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from '../Text';
 import { Icon } from '../icons';
+import { useColors } from '../../theme';
 
 /** Short bar labels, no symbol (the card header names the currency): 400, 2.7k, 48k. */
 const compact = (minor: number) => {
@@ -12,6 +13,7 @@ const compact = (minor: number) => {
 
 /** Main chart: monthly bars. Only the current (last) month gets the accent; the rest sit in neutral. */
 export function BarChart({ data }: { data: { label: string; value: number }[] }) {
+  const c = useColors();
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <View>
@@ -21,7 +23,7 @@ export function BarChart({ data }: { data: { label: string; value: number }[] })
           return (
             <View key={d.label} className="flex-1 items-center">
               <Text className={`mb-1.5 text-[11px] ${current ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{d.value ? compact(d.value) : ''}</Text>
-              <View style={{ height: Math.max(4, (d.value / max) * 132), backgroundColor: current ? '#447acb' : d.value ? '#373737' : '#2f2f2f' }} className="w-8 rounded-md" />
+              <View style={{ height: Math.max(4, (d.value / max) * 132), backgroundColor: current ? c.brand : d.value ? c.line : c['surface-2'] }} className="w-8 rounded-md" />
             </View>
           );
         })}
@@ -45,6 +47,7 @@ export interface RankItem { label: string; value: number; icon?: string; color?:
 
 /** Ranked list with thin bars, for shares (by category, who paid). The leader is white, the rest grey. */
 export function RankList({ data, currency, empty }: { data: RankItem[]; currency: Currency; empty: string }) {
+  const c = useColors();
   const total = data.reduce((a, d) => a + d.value, 0);
   if (!total) return <Text className="py-4 text-center text-sm text-muted">{empty}</Text>;
   const sorted = [...data].filter((d) => d.value).sort((a, b) => b.value - a.value);
@@ -61,7 +64,7 @@ export function RankList({ data, currency, empty }: { data: RankItem[]; currency
             <Text className="w-28 text-right text-sm font-medium text-ink">{formatMoney(d.value, currency)}</Text>
           </View>
           <View className="mt-1.5 h-1 rounded-full bg-surface-2">
-            <View style={{ width: `${(d.value / max) * 100}%`, backgroundColor: i ? '#9b9b9b' : '#d4d4d4' }} className="h-1 rounded-full" />
+            <View style={{ width: `${(d.value / max) * 100}%`, backgroundColor: i ? c.muted : c.ink }} className="h-1 rounded-full" />
           </View>
         </View>
       ))}

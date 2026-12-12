@@ -8,13 +8,15 @@ type Total = { currency: Currency; owed: number; owe: number; net: number };
 
 function Card({ icon, label, value, valueCls = 'text-ink', foot }: { icon: string; label: string; value: string; valueCls?: string; foot?: ReactNode }) {
   return (
-    <section className="flex min-h-[132px] min-w-0 flex-col items-start justify-between gap-3 rounded-2xl bg-surface p-4">
-      <span className="flex items-center rounded-md bg-surface-2 p-1.5"><Icon name={icon} size={20} color="#d4d4d4" /></span>
-      <div className="flex w-full flex-col gap-0.5">
-        <p className="text-sm text-muted">{label}</p>
-        <p className={`whitespace-nowrap text-2xl font-semibold tracking-tight ${valueCls}`}>{value}</p>
-        {foot}
+    <section className="flex min-h-[124px] min-w-0 flex-col justify-between gap-3 rounded-2xl bg-surface p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] text-muted">{label}</p>
+          <p className={`mt-1 whitespace-nowrap text-2xl font-semibold tracking-tight ${valueCls}`}>{value}</p>
+        </div>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink"><Icon name={icon} filled size={18} color="#191919" /></span>
       </div>
+      {foot}
     </section>
   );
 }
@@ -25,7 +27,7 @@ function Card({ icon, label, value, valueCls = 'text-ink', foot }: { icon: strin
  */
 export function StatCards({ totals, active }: { totals: Total[]; active: number }) {
   return (
-    <div className="mb-3 grid w-full grid-cols-3 gap-3">
+    <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
       {!totals.length && <Card icon="checkmark-circle" label="Overall" value="Settled up" />}
       {totals.map((t) => (
         <Card

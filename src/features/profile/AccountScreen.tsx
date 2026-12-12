@@ -7,7 +7,7 @@ import { localDate } from '@/core/sharing/expenseSummary';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
 import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
 import { Text } from '@/shared/components/Text';
-import { Button, Card, SectionTitle, Toggle, confirm, notify } from '@/shared/components/ui';
+import { Button, Card, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from './PaymentQrEditor';
 import { ProfileQr } from './ProfileQr';
 import { ChangePassword, ProfileCard } from './ProfileEditor';
@@ -102,6 +102,10 @@ export default function AccountScreen() {
   return (
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
       <ProfileCard />
+
+      <SectionTitle>Appearance</SectionTitle>
+      <Segmented value={s.theme} onChange={s.setTheme}
+        options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
 
       <SectionTitle>Your QR</SectionTitle>
       <ProfileQr />

@@ -3,6 +3,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { router, usePathname, type Href } from 'expo-router';
 import { useStore } from '@/store';
+import { useScheme } from '@/shared/theme';
 import { visibleNotifications } from '@/core/notifications/notifications';
 import { Icon } from '@/shared/components/icons';
 import { Avatar } from '@/shared/components/ui';
@@ -47,13 +48,13 @@ function NavItem({ icon, label, href, selected, badge, onPress }: {
   const body = (
     <>
       <span className="flex min-w-0 items-center gap-2">
-        <Icon name={icon} filled={selected} size={20} color={selected ? '#d4d4d4' : '#9b9b9b'} />
-        <span className={`whitespace-nowrap text-sm font-medium ${selected ? 'text-ink' : 'text-muted'}`}>{label}</span>
+        <Icon name={icon} filled={selected} size={20} color={selected ? '#191919' : '#9b9b9b'} />
+        <span className={`whitespace-nowrap text-sm font-medium ${selected ? 'text-canvas' : 'text-muted'}`}>{label}</span>
       </span>
       {badge}
     </>
   );
-  const cls = `${ROW} ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'}`;
+  const cls = `${ROW} ${selected ? 'bg-ink' : 'hover:bg-surface-2'}`;
   if (!href) return <button type="button" onClick={onPress} className={`${cls} cursor-pointer`}>{body}</button>;
   return <a href={href} onClick={inApp(() => go(href))} aria-current={selected ? 'page' : undefined} className={cls}>{body}</a>;
 }
@@ -67,58 +68,80 @@ const NAV: { key: string; label: string; icon: string; href: string; match: (p: 
   { key: 'payments', label: 'Payments', icon: 'wallet', href: '/payments', match: (p) => p.startsWith('/payment') },
 ];
 
-/** Top bar above the page (desktop): notifications (opens the panel) and your profile (Account). */
-export function TopBar() {
+/** Round icon button for the top bar. */
+function BarButton({ label, onPress, selected, children }: { label: string; onPress: () => void; selected?: boolean; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onPress} aria-pressed={selected}
+      className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Top bar above the page (desktop): search on the left (opens ⌘K); on the right the theme switch,
+ * settings, notifications (opens the panel) and your profile.
+ */
+export function TopBar({ onSearch }: { onSearch: () => void }) {
   const path = usePathname();
   const me = useStore((s) => s.users.find((u) => u.id === s.session?.userId));
   const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
+  const setTheme = useStore((s) => s.setTheme);
+  const dark = useScheme() === 'dark';
   const onAccount = path === '/account';
   return (
-    <header className="flex h-14 shrink-0 items-center justify-end gap-2 px-1">
+    <header className="flex h-16 shrink-0 items-center gap-2 px-1">
+      <button type="button" onClick={onSearch}
+        className={`flex h-10 w-full max-w-[360px] cursor-pointer items-center gap-2 rounded-full bg-surface pl-3.5 pr-2 text-left text-sm text-muted hover:bg-surface-2 ${FOCUS}`}>
+        <Icon name="search" size={16} />
+        <span className="flex-1">Search groups, friends and expenses</span>
+        <Kbd label={isMac ? 'Command K' : 'Control K'}>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
+      </button>
+      <span className="flex-1" />
+      <BarButton label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onPress={() => setTheme(dark ? 'light' : 'dark')}>
+        <Icon name={dark ? 'sunny' : 'moon'} size={20} color="#d4d4d4" />
+      </BarButton>
+      <BarButton label="Settings" selected={onAccount} onPress={() => go('/account')}>
+        <Icon name="settings" filled={onAccount} size={20} color="#d4d4d4" />
+      </BarButton>
       <NotificationPopover selected={path === '/notifications'}
-        className={`relative flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
-        <Icon name="notifications" size={24} color="#d4d4d4" />
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
+        <Icon name="notifications" size={20} color="#d4d4d4" />
         <span className="sr-only">{unread ? `Notifications, ${unread} unread` : 'Notifications'}</span>
-        {unread > 0 && <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-ink">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-canvas">{unread > 99 ? '99+' : unread}</span>}
       </NotificationPopover>
-      <a href="/account" aria-current={onAccount ? 'page' : undefined}
-        onClick={inApp(() => go('/account'))}
-        className={`flex h-11 items-center gap-2 rounded-full pl-1 pr-3 ${onAccount ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
+      <a href="/account" aria-label={`${me?.name ?? 'Your'} profile`} onClick={inApp(() => go('/account'))}
+        className={`ml-1 flex h-10 items-center gap-2 rounded-full pl-1 pr-3 hover:bg-surface-2 ${FOCUS}`}>
         <Avatar user={me} size={32} />
-        <span className="max-w-[180px] truncate text-sm font-medium text-ink">{me?.name ?? 'Account'}</span>
+        <span className="max-w-[160px] truncate text-sm font-medium text-ink">{me?.name?.split(' ')[0] ?? 'Account'}</span>
       </a>
     </header>
   );
 }
 
-export function Sidebar({ onSearch }: { onSearch: () => void }) {
+export function Sidebar() {
   const path = usePathname();
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl bg-surface p-3">
-      <a href="/" aria-label="SplitEase, go to Home" className="block cursor-pointer rounded-lg px-2 pt-1 text-xl font-semibold tracking-tight text-ink hover:opacity-80"
-        onClick={inApp(() => go('/'))}>SplitEase</a>
+    <aside className="flex h-full w-[248px] shrink-0 flex-col overflow-y-auto rounded-2xl bg-surface p-3">
+      <a href="/" aria-label="SplitEase, go to Home" onClick={inApp(() => go('/'))}
+        className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:opacity-80 ${FOCUS}`}>
+        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-base font-bold text-canvas">S</span>
+        <span className="text-lg font-semibold tracking-tight text-ink">SplitEase</span>
+      </a>
       <a
         href="/expense/add"
         onClick={inApp(() => router.push('/expense/add'))}
-        className={`flex h-10 items-center justify-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-canvas hover:opacity-90 ${FOCUS}`}
+        className={`mt-5 flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand hover:opacity-80 ${FOCUS}`}
       >
-        <Icon name="add" filled size={18} color="#191919" />
+        <Icon name="add" filled size={18} color="#447acb" />
         Add expense
       </a>
-      <NavItem icon="search" label="Search" onPress={onSearch} badge={<Kbd label={isMac ? 'Command K' : 'Control K'}>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>} />
-      <nav aria-label="Main" className="flex flex-col gap-0.5">
-        {NAV.map((n) => {
-          const selected = n.match(path);
-          return (
-            <NavItem
-              key={n.key}
-              icon={n.icon}
-              label={n.label}
-              href={n.href}
-              selected={selected}
-            />
-          );
-        })}
+      <nav aria-label="Main" className="mt-5 flex flex-col gap-1">
+        {NAV.map((n) => <NavItem key={n.key} icon={n.icon} label={n.label} href={n.href} selected={n.match(path)} />)}
+      </nav>
+      {/* Account pages sit apart at the bottom, as in most dashboards */}
+      <nav aria-label="Account" className="mt-auto flex flex-col gap-1 pt-6">
+        <NavItem icon="settings" label="Settings" href="/account" selected={path === '/account'} />
       </nav>
     </aside>
   );

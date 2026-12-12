@@ -2,8 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Web: text fields draw their own focus state (blue border, or the search pill), so drop the browser's inner box. */
 @layer base {
+  /* Dark palette until the app applies the chosen theme (src/shared/theme.ts, generated from PALETTE.dark). */
+  :root {
+    --brand: 68 122 203;
+    --brand-soft: 31 40 45;
+    --owed: 79 151 104;
+    --owed-soft: 36 43 38;
+    --owe: 190 82 75;
+    --owe-soft: 51 37 35;
+    --ink: 212 212 212;
+    --muted: 155 155 155;
+    --line: 55 55 55;
+    --canvas: 25 25 25;
+    --surface: 37 37 37;
+    --surface-2: 47 47 47;
+  }
+
+  /* Web: text fields draw their own focus state (blue border, or the search pill), so drop the browser's inner box. */
   input:focus,
   textarea:focus {
     outline: none;

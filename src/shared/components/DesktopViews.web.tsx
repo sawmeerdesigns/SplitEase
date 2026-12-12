@@ -5,7 +5,7 @@ import { markShellFailed } from '../hooks/useDesktop.web'; // same module Metro 
 // cost no extra download: they only render while useDesktop() is true, i.e. once the shell chunk has loaded.
 type Views = typeof import('@/desktop/Shell');
 
-function view<K extends 'ActivityTable' | 'LedgerTable' | 'StatCards' | 'AccountSettings' | 'Dropzone' | 'DateInput'>(name: K) {
+function view<K extends 'ActivityTable' | 'LedgerTable' | 'StatCards' | 'Dashboard' | 'AccountSettings' | 'Dropzone' | 'DateInput'>(name: K) {
   type P = Views[K] extends ComponentType<infer Q> ? Q : never;
   const L = lazy<ComponentType<P>>(() =>
     import('@/desktop/Shell').then(
@@ -25,6 +25,7 @@ function view<K extends 'ActivityTable' | 'LedgerTable' | 'StatCards' | 'Account
 export const ActivityTable = view('ActivityTable');
 export const LedgerTable = view('LedgerTable');
 export const StatCards = view('StatCards');
+export const Dashboard = view('Dashboard');
 export const AccountSettings = view('AccountSettings');
 export const Dropzone = view('Dropzone');
 export const DateInput = view('DateInput');

@@ -4,12 +4,15 @@ import Animated from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
+import { useColors, useThemed } from '@/shared/theme';
 
 export const MUTED = '#9b9b9b';
 
 /** One icon set (Ionicons outline), one stroke, muted by default. */
 export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
-  return <Ionicons name={(filled || name.startsWith('logo-') ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={color} />;
+  // Colours are given from the dark palette; useThemed swaps them for the same role in the theme in use
+  const themed = useThemed();
+  return <Ionicons name={(filled || name.startsWith('logo-') ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={themed(color)} />;
 }
 
 export const GROUP_ICONS = ['home', 'airplane', 'compass', 'umbrella', 'restaurant', 'briefcase', 'car', 'football', 'gift', 'people'];
@@ -25,8 +28,9 @@ export function GroupTile({ group, size = 48, tag }: { group: Pick<Group, 'emoji
   // The uri that failed (expired signed URL, offline, deleted file): the icon until a pull brings a new one.
   const [failed, setFailed] = useState<string>();
   const shared = Platform.OS === 'web' ? undefined : tag;
+  const c = useColors();
   // Inline styles: NativeWind doesn't style reanimated's animated components
-  const style = { width: size, height: size, borderRadius: size * 0.28, backgroundColor: '#2f2f2f' };
+  const style = { width: size, height: size, borderRadius: size * 0.28, backgroundColor: c['surface-2'] };
   if (group.photo && group.photo !== failed) {
     return <Animated.Image sharedTransitionTag={shared} source={{ uri: group.photo }} onError={() => setFailed(group.photo!)} style={style} />;
   }

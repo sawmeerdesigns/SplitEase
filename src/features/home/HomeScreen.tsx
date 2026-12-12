@@ -11,7 +11,7 @@ import { Icon } from '@/shared/components/icons';
 import { Avatar } from '@/shared/components/ui';
 import { RollingNumber } from '@/shared/components/RollingNumber';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
-import { StatCards } from '@/shared/components/DesktopViews';
+import { Dashboard } from '@/shared/components/DesktopViews';
 import { ActivityRow } from '@/features/activity';
 
 const QUICK: { icon: string; label: string; href: '/expense/add' | '/group/new' | '/settle' | '/expense/assistant' | '/expense/scan' }[] = [
@@ -44,10 +44,11 @@ export default function HomeScreen() {
   const recent = [...activity].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3);
 
   if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your balances" />;
+  if (desktop) return <ScrollView className="flex-1 bg-canvas"><Dashboard /></ScrollView>;
 
   return (
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
-      {desktop ? <StatCards totals={totals} active={active} /> : <View className="mb-3 rounded-2xl bg-surface p-5">
+      <View className="mb-3 rounded-2xl bg-surface p-5">
         <View className="flex-row items-center justify-between">
           <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
           <Pressable onPress={() => router.push('/insights')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
@@ -79,7 +80,7 @@ export default function HomeScreen() {
           </View>
         ))}
         <Text className="mt-4 text-xs text-muted">{active} active group{active === 1 ? '' : 's'} with open balances</Text>
-      </View>}
+      </View>
 
       <View className="mb-3 flex-row justify-between">
         {QUICK.map((q) => (

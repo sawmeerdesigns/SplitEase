@@ -1,24 +1,35 @@
 import '../../global.css';
 import { scheduleSync } from '@/infrastructure/sync/sync'; // also registers auto-sync on edits + foreground
 import { useEffect } from 'react';
-import { View } from 'react-native';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { Platform, View } from 'react-native';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useStore } from '@/store';
 import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
 import { ToastHost } from '@/shared/components/Toast';
 import { KeyboardProvider } from '@/infrastructure/keyboard';
+import { cssVars, PALETTE, themeStyle, useScheme } from '@/shared/theme';
 
-// Dark nav chrome (headers, tab bar, card backgrounds) to match the Tailwind tokens.
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, primary: '#d4d4d4', background: '#191919', card: '#191919', text: '#d4d4d4', border: '#2f2f2f' },
+// Nav chrome (headers, card backgrounds, transitions) in the same palette as the Tailwind tokens.
+const navTheme = (s: 'light' | 'dark') => {
+  const c = PALETTE[s];
+  const base = s === 'dark' ? DarkTheme : DefaultTheme;
+  return { ...base, colors: { ...base.colors, primary: c.ink, background: c.canvas, card: c.canvas, text: c.ink, border: c['surface-2'] } };
 };
 
 export default function RootLayout() {
   const hydrated = useStore((s) => s.hydrated);
   const hasSession = useStore((s) => !!s.session);
+  const scheme = useScheme();
+
+  // Web: dialogs and popovers render outside the app's root view, so the palette goes on <html> too
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const root = document.documentElement;
+    Object.entries(cssVars(scheme)).forEach(([k, v]) => root.style.setProperty(k, v));
+    root.style.colorScheme = scheme;
+  }, [scheme]);
 
   useEffect(() => {
     if (!hydrated || !hasSession) return;
@@ -31,12 +42,13 @@ export default function RootLayout() {
   }
 
   return (
+    <View style={[{ flex: 1 }, themeStyle[scheme]]}>
     <KeyboardProvider>
-    <ThemeProvider value={theme}>
-      <StatusBar style="light" />
+    <ThemeProvider value={navTheme(scheme)}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <DesktopShell>
         {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
-        <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: '#191919' } }}>
+        <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: PALETTE[scheme].canvas } }}>
           {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
           <Stack.Protected guard={hasSession}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -71,5 +83,6 @@ export default function RootLayout() {
       </DesktopShell>
     </ThemeProvider>
     </KeyboardProvider>
+    </View>
   );
 }
