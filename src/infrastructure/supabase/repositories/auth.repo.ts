@@ -44,7 +44,10 @@ export async function finishGoogleSignIn(url: string) {
     ? await auth.exchangeCodeForSession(r.code)
     : await auth.setSession({ access_token: r.accessToken, refresh_token: r.refreshToken });
   if (error) throw error;
-  await startCloudSession(data.user!);
+  // Already this account (Android hands the link to /auth-callback after the sheet finished it): keep its data.
+  const now = useStore.getState().session;
+  if (now?.mode === 'cloud' && now.userId === data.user!.id) return;
+  await startCloudSession(data.user!); // replaces the demo, or whoever was signed in before
 }
 
 async function startCloudSession(user: AuthUser, name?: string) {
