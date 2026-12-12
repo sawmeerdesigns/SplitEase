@@ -5,25 +5,31 @@ import type { ItemEditorState, ItemRow } from '@/core/splitting/itemSplit';
 import { symbolOf } from '@/core/money/currency';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Button, IconButton, Input, Pill, Segmented } from '@/shared/components/ui';
+import { AvatarStack, Button, IconButton, Input, Segmented } from '@/shared/components/ui';
+import { Icon } from '@/shared/components/icons';
+import { useStore } from '@/store';
+import { ItemPeopleSheet } from './ItemPeopleSheet';
 
 export const emptyItemRow = (people: string[] = []): ItemRow => ({ id: uid(), name: '', qtyText: '1', priceText: '', weights: Object.fromEntries(people.map((p) => [p, 1])) });
 
 const input = 'h-11 rounded-lg border bg-surface px-2 text-[16px] text-ink';
 
 /**
- * Items, quantities and prices, plus tax / service / discount. With `people`, each item is assigned:
- * tap names to share it equally, or switch the item to custom portions (2 slices vs 1…).
+ * Items, quantities and prices, plus tax / service / discount. With `people`, each item shows who had it
+ * (avatars + a plus): tapping opens a sheet to tick people, set portions, or add someone to the expense.
  */
-export function ItemSplitEditor({ state, onChange, currency, people, name }: {
+export function ItemSplitEditor({ state, onChange, currency, people, name, onAddPerson }: {
   state: ItemEditorState;
   onChange: (s: ItemEditorState) => void;
   currency: Currency;
   people?: string[];
   name?: (id: string) => string;
+  /** Adds someone to the whole expense (they then show on every item's sheet). */
+  onAddPerson?: (id: string) => void;
 }) {
-  const [custom, setCustom] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(state.rows.filter((r) => Object.values(r.weights).some((w) => w > 1)).map((r) => [r.id, true])));
+  const users = useStore((s) => s.users);
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  const sheetRow = state.rows.find((r) => r.id === sheetFor);
   const setRow = (id: string, patch: Partial<ItemRow>) => onChange({ ...state, rows: state.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
   const money = (label: string, value: string, set: (t: string) => void, signed = false) => (
     <Input value={value} onChangeText={set} keyboardType={signed ? 'numbers-and-punctuation' : 'decimal-pad'} placeholder="0"
@@ -43,33 +49,27 @@ export function ItemSplitEditor({ state, onChange, currency, people, name }: {
             {money(`Item ${idx + 1} price (line total)`, r.priceText, (t) => setRow(r.id, { priceText: t }))}
             <IconButton icon="close-circle" color="#9b9b9b" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
           </View>
-          {people && name && (
-            <View className="mt-2">
-              <View className="flex-row flex-wrap gap-y-2">
-                {people.map((p) => {
-                  const w = r.weights[p] ?? 0;
-                  return custom[r.id] ? (
-                    <View key={p} className="mr-3 flex-row items-center">
-                      <Text className="mr-1 text-sm text-ink">{name(p)}</Text>
-                      <IconButton icon="remove-circle" color="#9b9b9b" label={`Fewer portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.max(0, w - 1) } })} />
-                      <Text className="mx-1 w-5 text-center text-ink">{w}</Text>
-                      <IconButton icon="add-circle" color="#9b9b9b" label={`More portions for ${name(p)}`} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: Math.min(1000, w + 1) } })} />
-                    </View>
-                  ) : (
-                    <Pill key={p} label={name(p)} active={w > 0} onPress={() => setRow(r.id, { weights: { ...r.weights, [p]: w > 0 ? 0 : 1 } })} />
-                  );
-                })}
-              </View>
-              <Pressable onPress={() => {
-                if (custom[r.id]) setRow(r.id, { weights: Object.fromEntries(Object.entries(r.weights).map(([k, w]) => [k, w > 0 ? 1 : 0])) });
-                setCustom({ ...custom, [r.id]: !custom[r.id] });
-              }} hitSlop={6} accessibilityRole="button" className="mt-2">
-                <Text className="text-xs text-brand">{custom[r.id] ? 'Share equally instead' : 'Custom portions'}</Text>
+          {people && name && (() => {
+            const on = people.filter((p) => (r.weights[p] ?? 0) > 0);
+            const portions = on.some((p) => r.weights[p] > 1);
+            const summary = !on.length ? 'Tap to add who had it' : portions ? 'Custom portions' : on.length === people.length ? 'Everyone' : on.length === 1 ? name(on[0]) : `${on.length} people`;
+            return (
+              <Pressable onPress={() => setSheetFor(r.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Who had ${r.name || `item ${idx + 1}`}: ${summary}`}
+                className="mt-2 min-h-11 flex-row items-center">
+                {on.length > 0 && <AvatarStack users={on.map((p) => users.find((u) => u.id === p))} size={30} max={5} />}
+                <View className={`${on.length ? '-ml-1.5' : ''} h-[30px] w-[30px] items-center justify-center rounded-full border border-dashed border-brand bg-brand-soft`}>
+                  <Icon name="add" size={18} color="#447acb" />
+                </View>
+                <Text className={`ml-2 flex-1 text-[13px] ${on.length ? 'text-muted' : 'text-brand'}`} numberOfLines={1}>{summary}</Text>
               </Pressable>
-            </View>
-          )}
+            );
+          })()}
         </View>
       ))}
+      {sheetRow && people && name && (
+        <ItemPeopleSheet row={sheetRow} title={sheetRow.name.trim() || 'Item'} people={people} name={name} onAddPerson={onAddPerson}
+          onChange={(weights) => setRow(sheetRow.id, { weights })} onClose={() => setSheetFor(null)} />
+      )}
       <Button small variant="secondary" icon="add" title="Add item" onPress={() => onChange({ ...state, rows: [...state.rows, emptyItemRow(people)] })} />
 
       <View className="mt-2 gap-2 rounded-xl border border-line bg-surface p-3">

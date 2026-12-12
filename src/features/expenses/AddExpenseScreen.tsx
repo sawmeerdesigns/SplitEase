@@ -311,7 +311,13 @@ export default function AddExpenseScreen() {
         <SectionTitle>{mode === 'equal' ? 'Split equally between' : mode === 'items' ? 'Split by item' : `Split by ${modeLabel.label.toLowerCase()}`}</SectionTitle>
         {mode === 'items' ? (
           <View>
-            <ItemSplitEditor state={itemState} onChange={setItemState} currency={currency} people={people} name={name} />
+            <ItemSplitEditor state={itemState} onChange={setItemState} currency={currency} people={people} name={name}
+              onAddPerson={(id) => {
+                if (people.includes(id)) return;
+                // A group expense only has members: the person joins the group (they can be removed there)
+                if (group) { useStore.getState().addMembers(group.id, [id]); toast(`${name(id)} added to ${group.name}`); }
+                else setFriendIds((f) => [...f, id]);
+              }} />
             {itemResult && itemResult.computedTotal > 0 && itemResult.computedTotal !== total && (
               <View className="mt-2"><Button small variant="secondary" title={`Use the items total, ${fmt(itemResult.computedTotal)}`} onPress={() => setAmountText(minorToInput(itemResult.computedTotal))} /></View>
             )}

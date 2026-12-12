@@ -102,7 +102,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: !!pending }}
-      className={`flex-row items-center justify-center rounded-full ${small ? 'h-11 px-4' : 'h-12 px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
+      className={`flex-row items-center justify-center rounded-full ${small ? 'h-11 px-4' : 'h-[52px] px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
     >
       {icon && !pending && <View className="mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
       <Text className={`${small ? 'text-sm' : 'text-[15px]'} font-semibold ${fg}`} numberOfLines={1}>{pending || title}</Text>
@@ -297,7 +297,15 @@ export const relDate = (iso: string) => {
 /** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */
 export function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  return <View className="border-t border-line bg-canvas px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>{children}</View>;
+  return (
+    <View className="bg-canvas px-4 pt-2" style={{ paddingBottom: Math.max(insets.bottom - 4, 12) }}>
+      {/* Content scrolls under a soft fade instead of being cut by a hard line */}
+      <View pointerEvents="none" className="absolute inset-x-0 -top-6 h-6">
+        {[0.15, 0.35, 0.6, 0.85].map((o) => <View key={o} className="flex-1 bg-canvas" style={{ opacity: o }} />)}
+      </View>
+      {children}
+    </View>
+  );
 }
 
 /**
