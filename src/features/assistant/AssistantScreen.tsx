@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
 import { logAssistantSession, parseDescription } from '@/infrastructure/assistant/assistant';
@@ -11,7 +11,8 @@ import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
 import { uid } from '@/core/ids/id';
 import { Text } from '@/shared/components/Text';
-import { Banner, Button, Card, Pill, SectionTitle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Avatar, Banner, Button, Card, Pill, SectionTitle, goBack, Input, KeyboardScreen } from '@/shared/components/ui';
+import { Icon } from '@/shared/components/icons';
 import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
@@ -126,9 +127,26 @@ export default function AssistantScreen() {
 
             {draft.resolutions.filter((r) => r.status !== 'unique').map((r) => r.status === 'unknown' ? (
               <Card key={r.name} className="mt-4">
-                <Text className="text-[15px] leading-5 text-ink">You mentioned “{r.name}”, but they’re not in your friends. Add {r.name}?</Text>
-                <View className="mt-3"><Button icon="person-add" title={`Add ${r.name}`} onPress={() => addPerson(r.name)} /></View>
-                <Text className="mb-1 mt-4 text-xs text-muted">Or pick who you meant</Text>
+                <Text className="text-[15px] leading-5 text-ink">You mentioned “{r.name}”, but no one by that name is in your people.</Text>
+                {/* Voice often mishears names ("bashistha" for Vasistha): offer the closest-sounding people first */}
+                {r.suggestions.length > 0 && (
+                  <View className="mt-3 gap-2">
+                    <Text className="text-xs text-muted">Did you mean</Text>
+                    {r.suggestions.map((u) => {
+                      const on = choices.picks[r.name] === u.id;
+                      return (
+                        <Pressable key={u.id} onPress={() => setPick(r.name, u.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Did you mean ${labelFor(u, users, me)}`}
+                          className={`h-14 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2 active:bg-surface'}`}>
+                          <Avatar user={u} size={32} />
+                          <Text className="ml-2.5 flex-1 text-[15px] font-medium text-ink" numberOfLines={1}>{labelFor(u, users, me)}</Text>
+                          {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+                <View className="mt-3"><Button variant={r.suggestions.length ? 'secondary' : 'primary'} icon="person-add" title={`Add ${r.name} as someone new`} onPress={() => addPerson(r.name)} /></View>
+                <Text className="mb-1 mt-4 text-xs text-muted">Or pick someone else</Text>
                 <FriendPicker selected={choices.picks[r.name] ? [choices.picks[r.name]] : []} onToggle={(id) => setPick(r.name, id)} />
               </Card>
             ) : (

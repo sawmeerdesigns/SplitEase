@@ -1,6 +1,6 @@
 import type { Category, Currency, Expense, Group, Share, SplitInput, SplitMode, User } from '@/core/types';
 import { ME, type ParsedExpense } from '@/core/parsing/expenseParser';
-import { findNameMatches, normalizeName } from '@/core/people/people';
+import { findNameMatches, normalizeName, suggestPeople } from '@/core/people/people';
 import { allocate, calculateSplit, convertAmount, strangers } from '@/core/splitting/splitCalculator';
 import { fxRate } from '@/core/money/currency';
 import type { ExpensePrefill } from '@/features/expenses';
@@ -10,7 +10,8 @@ import type { ExpensePrefill } from '@/features/expenses';
  * recomputed by the split calculator (parser/LLM numbers are only suggestions). Pure: nothing here
  * saves anything. Only confirmDraft() writes, and only through the callbacks it is given.
  */
-export interface NameResolution { name: string; status: 'unique' | 'ambiguous' | 'unknown'; matches: User[] }
+/** `suggestions`: for an unknown name, people whose name sounds like it ("Did you mean…?"). */
+export interface NameResolution { name: string; status: 'unique' | 'ambiguous' | 'unknown'; matches: User[]; suggestions: User[] }
 /** per typed name: a chosen user id, or 'guest' = create a new guest with that name on confirm */
 export type Pick = string | 'guest';
 /** friendId: opened from a friend's page; that friend joins a no-group draft that names nobody */
@@ -44,8 +45,9 @@ const GROUP_SYNONYMS: Record<string, string[]> = {
 
 /** Unique match -> suggest; several -> the user picks; none -> offer a new guest (never an account). */
 export function resolveName(name: string, candidates: User[], me: string): NameResolution {
-  const matches = findNameMatches(candidates.filter((u) => u.id !== me), name);
-  return { name, status: matches.length === 1 ? 'unique' : matches.length ? 'ambiguous' : 'unknown', matches };
+  const others = candidates.filter((u) => u.id !== me);
+  const matches = findNameMatches(others, name);
+  return { name, status: matches.length === 1 ? 'unique' : matches.length ? 'ambiguous' : 'unknown', matches, suggestions: matches.length ? [] : suggestPeople(others, name) };
 }
 
 /** Groups a hint like "roommates" or "Pokhara Trip" could mean. */
