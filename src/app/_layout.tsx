@@ -56,6 +56,8 @@ export default function RootLayout() {
             <Stack.Screen name="insights" options={{ title: 'Insights' }} />
           </Stack.Protected>
           <Stack.Screen name="login" options={{ headerShown: false }} />
+          {/* Public: linked from Google's sign-in consent screen */}
+          <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
           {/* Google sign-in returns here */}
           <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
           {/* A public share link (/s/<token>): readable without an account */}
