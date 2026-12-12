@@ -172,7 +172,7 @@ function LinkGuest({ guest }: { guest: User }) {
     setBusy(true);
     try {
       const target = session?.mode === 'cloud' ? await findProfileByEmail(e) : users.find((u) => !u.guest && u.email.toLowerCase() === e) ?? null;
-      if (!target) return setError(session?.mode === 'cloud' ? 'No SplitEase account uses that email' : 'No one in this demo workspace uses that email');
+      if (!target) return setError(session?.mode === 'cloud' ? 'No fracX account uses that email' : 'No one in this demo workspace uses that email');
       const ok = await confirm(
         `Link ${guest.name} to ${target.name}?`,
         `Every expense, group and payment of guest “${guest.name}” moves to ${target.name} (${target.email}). Balances stay the same. This can’t be undone.`,
@@ -191,7 +191,7 @@ function LinkGuest({ guest }: { guest: User }) {
 
   return (
     <View className="px-4">
-      <Disclosure title="Link to a SplitEase account" summary={`When ${guest.name.split(' ')[0]} signs up, move their history to the account`}>
+      <Disclosure title="Link to a fracX account" summary={`When ${guest.name.split(' ')[0]} signs up, move their history to the account`}>
         <View className="mt-3">
           <Field label="Their account email" value={email} onChangeText={setEmail} placeholder="name@example.com" autoCapitalize="none" keyboardType="email-address" />
           {!!error && <Banner ok={false} text={error} />}

@@ -17,7 +17,7 @@ export default function ScanFriendScreen() {
   if (!permission.granted) {
     return (
       <View className="flex-1 justify-center bg-canvas">
-        <Empty icon="camera" title="Allow the camera to scan" body="SplitEase only uses it to read your friend’s QR code" action={{ label: 'Allow camera', onPress: requestPermission }} />
+        <Empty icon="camera" title="Allow the camera to scan" body="fracX only uses it to read your friend’s QR code" action={{ label: 'Allow camera', onPress: requestPermission }} />
       </View>
     );
   }
@@ -30,7 +30,7 @@ export default function ScanFriendScreen() {
         onBarcodeScanned={({ data }) => {
           if (done.current) return;
           const email = parseFriendLink(data);
-          if (!email) return setError('That isn’t a SplitEase profile QR. Ask your friend to open Profile → Your QR.');
+          if (!email) return setError('That isn’t a fracX profile QR. Ask your friend to open Profile → Your QR.');
           done.current = true;
           router.replace({ pathname: '/friend/new', params: { email } });
         }}

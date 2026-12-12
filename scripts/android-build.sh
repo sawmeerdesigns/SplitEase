@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a signed release APK of SplitEase against the PRODUCTION Supabase project (.env.production).
+# Builds a signed release APK of fracX against the PRODUCTION Supabase project (.env.production).
 # Usage: npm run build:apk          Guide: docs/MULTI-PLATFORM-BUILD-GUIDE.md (section 6)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -31,7 +31,7 @@ Then add these 4 lines to $props (create the file if needed; it is outside the r
   SPLITEASE_UPLOAD_KEY_PASSWORD=<the same password>
 
 Back up the .jks file and the password (e.g. in your password manager). If you lose them, phones that
-have SplitEase must uninstall it before they can install a new build.
+have fracX must uninstall it before they can install a new build.
 EOF
   exit 1
 fi

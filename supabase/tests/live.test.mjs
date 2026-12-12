@@ -23,7 +23,7 @@ const rejected = (error) => !!error && /^(22|23|42|P0|PGRST)/.test(error.code ??
 
 async function account(name) {
   const c = createClient(url, key, { auth: { persistSession: false } });
-  const email = `${name.toLowerCase()}-${Date.now()}@splitease.test`;
+  const email = `${name.toLowerCase()}-${Date.now()}@fracx.test`;
   const { data, error } = await c.auth.signUp({ email, password: 'test-password-123', options: { data: { name } } });
   if (error) throw error;
   assert.ok(data.session, 'sign-up should return a session (email confirmation off)');
@@ -119,7 +119,7 @@ await check('Security: no group takeover, no third-party debts, no email squatti
   assert.equal(ok(await A.c.from('groups').select('id').eq('id', gid)).length, 1, 'group survives a non-creator delete');
   const { error } = await C.c.rpc('save_expense', expense(randomUUID(), null, 5000, [[A.id, 5000]], [[B.id, 5000]]));
   assert.ok(rejected(error), `expected a rejection, got ${JSON.stringify(error)}`);
-  assert.ok(rejected((await C.c.from('profiles').update({ email: `squat-${Date.now()}@splitease.test` }).eq('id', C.id)).error), 'email must match the sign-in email');
+  assert.ok(rejected((await C.c.from('profiles').update({ email: `squat-${Date.now()}@fracx.test` }).eq('id', C.id)).error), 'email must match the sign-in email');
 });
 
 await check('Guests: A adds a guest to the group and splits with them; B sees the guest, C does not', async () => {

@@ -1,4 +1,4 @@
-// Guards the desktop port: SplitEase tokens only, and no desktop code reachable from native builds.
+// Guards the desktop port: fracX tokens only, and no desktop code reachable from native builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -19,12 +19,12 @@ const BANNED: [string, RegExp][] = [
   ['responsive prefix (gate on useDesktop instead)', /\b(sm|md|lg|xl|2xl):/],
 ];
 
-test('desktop components use SplitEase tokens only', () => {
+test('desktop components use fracX tokens only', () => {
   for (const f of files(DESKTOP).filter((f) => !f.endsWith('.test.ts'))) {
     const src = readFileSync(f, 'utf8');
     for (const [what, re] of BANNED) assert.doesNotMatch(src, re, `${f}: ${what}`);
     for (const hex of src.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) ?? []) {
-      assert.ok(TOKENS.has(hex.toLowerCase()), `${f}: ${hex} is not a SplitEase token`);
+      assert.ok(TOKENS.has(hex.toLowerCase()), `${f}: ${hex} is not a fracX token`);
     }
   }
 });

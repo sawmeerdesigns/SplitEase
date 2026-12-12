@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parseRecoveryUrl, parseSignInUrl } from './recovery.ts';
 
 test('implicit-flow recovery link (fragment)', () => {
-  assert.deepEqual(parseRecoveryUrl('splitease://reset-password#access_token=eyJhbGciOi.abc.def&expires_in=3600&refresh_token=r3fr3shT0k&token_type=bearer&type=recovery'),
+  assert.deepEqual(parseRecoveryUrl('fracx://reset-password#access_token=eyJhbGciOi.abc.def&expires_in=3600&refresh_token=r3fr3shT0k&token_type=bearer&type=recovery'),
     { kind: 'tokens', accessToken: 'eyJhbGciOi.abc.def', refreshToken: 'r3fr3shT0k' });
 });
 
@@ -14,9 +14,9 @@ test('PKCE code (query), with or without a fragment', () => {
 });
 
 test('errors and junk', () => {
-  assert.deepEqual(parseRecoveryUrl('splitease://reset-password#error=access_denied&error_description=Email+link+is+invalid+or+has+expired'),
+  assert.deepEqual(parseRecoveryUrl('fracx://reset-password#error=access_denied&error_description=Email+link+is+invalid+or+has+expired'),
     { kind: 'error', message: 'Email link is invalid or has expired' });
-  assert.equal(parseRecoveryUrl('splitease://reset-password')?.kind, undefined);
+  assert.equal(parseRecoveryUrl('fracx://reset-password')?.kind, undefined);
   assert.equal(parseRecoveryUrl(null), null);
   // tokens for a non-recovery link (e.g. a sign-up confirmation) are not used to change a password
   assert.equal(parseRecoveryUrl('x://r#access_token=aaaaaaaaaa&refresh_token=bbbbbbbbbb&type=signup')?.kind, 'error');
@@ -25,7 +25,7 @@ test('errors and junk', () => {
 });
 
 test('Google sign-in return link: tokens without a recovery type', () => {
-  assert.deepEqual(parseSignInUrl('splitease://auth-callback#access_token=eyJhbGciOi.abc.def&expires_in=3600&provider_token=ya29x&refresh_token=r3fr3shT0k&token_type=bearer'),
+  assert.deepEqual(parseSignInUrl('fracx://auth-callback#access_token=eyJhbGciOi.abc.def&expires_in=3600&provider_token=ya29x&refresh_token=r3fr3shT0k&token_type=bearer'),
     { kind: 'tokens', accessToken: 'eyJhbGciOi.abc.def', refreshToken: 'r3fr3shT0k' });
   assert.deepEqual(parseSignInUrl('https://app.example/auth-callback#error=access_denied&error_description=User+cancelled'), { kind: 'error', message: 'User cancelled' });
   assert.equal(parseSignInUrl('x://c#access_token=<b>&refresh_token=bbbbbbbbbb')?.kind, 'error');

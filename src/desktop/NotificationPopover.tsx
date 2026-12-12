@@ -46,7 +46,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
             {loading ? (
               <p className="px-6 py-10 text-center text-sm text-muted">
-                {loading === 'loading' ? 'Loading your notifications…' : 'Couldn’t reach the server. Your notifications will show here once SplitEase syncs.'}
+                {loading === 'loading' ? 'Loading your notifications…' : 'Couldn’t reach the server. Your notifications will show here once fracX syncs.'}
               </p>
             ) : !items.length ? (
               <div className="flex min-h-56 flex-col items-center justify-center gap-2 px-6 text-center">

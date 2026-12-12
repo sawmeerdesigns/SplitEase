@@ -49,7 +49,7 @@ export function expenseSummaryText(e: Expense, ctx: { group?: Pick<Group, 'name'
     '',
     `Status: ${ctx.settled ? 'Settled up' : 'Not settled yet'}`,
     '',
-    'Shared from SplitEase',
+    'Shared from fracX',
   ];
   return lines.join('\n');
 }

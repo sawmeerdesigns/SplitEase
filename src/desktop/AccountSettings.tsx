@@ -83,7 +83,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
             </button>
           );
         })}
-        <p className="mt-auto px-2 pt-6 text-xs text-muted">SplitEase 1.0, no ads, no limits</p>
+        <p className="mt-auto px-2 pt-6 text-xs text-muted">fracX 1.0, no ads, no limits</p>
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">

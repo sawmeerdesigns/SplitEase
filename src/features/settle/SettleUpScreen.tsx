@@ -137,8 +137,8 @@ export default function SettleUpScreen() {
         <Text className="mt-2 text-xs text-muted">
           {sel ? (willBe === 'pending'
             ? `${nm(sel.to)} confirms this before it counts towards balances.`
-            : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on SplitEase, so this counts straight away.`)
-            : 'Payments to people on SplitEase count once they confirm; the rest count straight away.'}
+            : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on fracX, so this counts straight away.`)
+            : 'Payments to people on fracX count once they confirm; the rest count straight away.'}
         </Text>
       </KeyboardScroll>
       <Footer>

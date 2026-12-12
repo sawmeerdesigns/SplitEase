@@ -7,6 +7,7 @@ import { useScheme } from '@/shared/theme';
 import { visibleNotifications } from '@/core/notifications/notifications';
 import { Icon } from '@/shared/components/icons';
 import { Avatar } from '@/shared/components/ui';
+import { Logo } from '@/shared/components/Logo';
 import { NotificationPopover } from './NotificationPopover';
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -123,10 +124,10 @@ export function Sidebar() {
   const path = usePathname();
   return (
     <aside className="flex h-full w-[248px] shrink-0 flex-col overflow-y-auto rounded-2xl bg-surface p-3">
-      <a href="/" aria-label="SplitEase, go to Home" onClick={inApp(() => go('/'))}
+      <a href="/" aria-label="fracX, go to Home" onClick={inApp(() => go('/'))}
         className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:opacity-80 ${FOCUS}`}>
-        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-base font-bold text-canvas">S</span>
-        <span className="text-lg font-semibold tracking-tight text-ink">SplitEase</span>
+        <Logo size={32} />
+        <span className="text-lg font-semibold tracking-tight text-ink">fracX</span>
       </a>
       <a
         href="/expense/add"

@@ -122,7 +122,7 @@ export default function ScanReceiptScreen() {
             ) : (
               // Phones: a calm explanation in the middle; the three ways in sit together at the bottom, under the thumb
               <Empty fill icon="receipt" title="Snap the bill, we’ll split it"
-                body={`SplitEase reads each item and price ${Platform.OS === 'web' ? 'in this browser' : 'on your phone'}. You check everything before it’s saved.`} />
+                body={`fracX reads each item and price ${Platform.OS === 'web' ? 'in this browser' : 'on your phone'}. You check everything before it’s saved.`} />
             )}
           </View>
         )}

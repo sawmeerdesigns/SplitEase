@@ -23,13 +23,13 @@ const profiles: PaymentProfile[] = [
 test('QR view: ready, not uploaded, guest', () => {
   const v = paymentQrView(profiles, users, 'p');
   assert.equal(v.kind, 'qr');
-  assert.equal(v.kind === 'qr' && v.fileName, 'splitease-payment-qr-priya-gurung.jpg');
+  assert.equal(v.kind === 'qr' && v.fileName, 'fracx-payment-qr-priya-gurung.jpg');
   const none = paymentQrView(profiles, users, 'r');
   assert.ok(none.kind === 'none');
   assert.match(none.message, /Rohan hasn't uploaded a payment QR\. Their Khalti account: Rohan M/);
   const guest = paymentQrView(profiles, users, 'g');
   assert.ok(guest.kind === 'none');
-  assert.match(guest.message, /Guests don't have a SplitEase account/);
+  assert.match(guest.message, /Guests don't have a fracX account/);
   assert.match(paymentQrView([], users, 'unknown').title, /No payment QR/);
 });
 

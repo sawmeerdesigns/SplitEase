@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds SplitEase in Release against the PRODUCTION Supabase project and installs it on a USB-connected iPhone.
+# Builds fracX in Release against the PRODUCTION Supabase project and installs it on a USB-connected iPhone.
 # Free Apple Personal Team: the install expires after 7 days; just run this again.
 # Usage: npm run ios:install [-- <device name or UDID>]          Guide: docs/MULTI-PLATFORM-BUILD-GUIDE.md (section 5)
 set -euo pipefail

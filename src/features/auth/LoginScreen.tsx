@@ -6,6 +6,7 @@ import { useStore } from '@/store';
 import { supabase } from '@/infrastructure/supabase/client';
 import { requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/shared/components/Text';
+import { Logo } from '@/shared/components/Logo';
 import { Button, Field } from '@/shared/components/ui';
 
 export default function LoginScreen() {
@@ -76,14 +77,13 @@ export default function LoginScreen() {
       <ScrollView contentContainerClassName="flex-grow justify-center px-6 py-12" keyboardShouldPersistTaps="handled">
         <View className="mx-auto w-full max-w-md">
           <View className="mb-10">
-            {/* Mark: the split coin from the app icon, drawn as two halves */}
-            <View className="mb-6 h-12 w-12 flex-row overflow-hidden rounded-full">
-              <View className="flex-1 bg-owed" />
-              <View className="w-1 bg-canvas" />
-              <View className="flex-1 bg-ink" />
+            {/* The fracX mark and name, as on the app icon */}
+            <View className="mb-6 flex-row items-center gap-2.5">
+              <Logo size={40} />
+              <Text className="text-xl font-semibold tracking-tight text-ink">fracX</Text>
             </View>
             <Text className="text-[40px] font-semibold leading-[44px] tracking-tighter text-ink">Shared costs,{'\n'}settled fairly</Text>
-            <Text className="mt-3 text-base leading-6 text-muted">SplitEase keeps a running ledger with your flatmates, trips and friends, down to the last paisa</Text>
+            <Text className="mt-3 text-base leading-6 text-muted">fracX keeps a running ledger with your flatmates, trips and friends, down to the last paisa</Text>
           </View>
 
           <View className="rounded-2xl bg-surface p-5">

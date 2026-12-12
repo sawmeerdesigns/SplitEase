@@ -13,7 +13,7 @@ export function paymentQrView(profiles: readonly PaymentProfile[], users: readon
   const name = u?.name.trim() || 'This person';
   const first = name.split(' ')[0];
   if (u?.guest) {
-    return { kind: 'none', title: `${name} is a guest`, message: `Guests don't have a SplitEase account, so ${first} can't add a payment QR. Pay them the usual way, then record the payment.` };
+    return { kind: 'none', title: `${name} is a guest`, message: `Guests don't have a fracX account, so ${first} can't add a payment QR. Pay them the usual way, then record the payment.` };
   }
   const p = profiles.find((x) => x.userId === recipientId);
   if (!p?.qrUri) {
@@ -21,7 +21,7 @@ export function paymentQrView(profiles: readonly PaymentProfile[], users: readon
     return { kind: 'none', title: 'No payment QR yet', message: `${first} hasn't uploaded a payment QR.${how} Ask them for their details, or pay in cash.` };
   }
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recipient';
-  return { kind: 'qr', title: `Pay ${name}`, providerName: p.providerName, accountDisplayName: p.accountDisplayName, uri: p.qrUri, demo: !!p.demo, fileName: `splitease-payment-qr-${slug}.${parseImageDataUri(p.qrUri)?.mime === 'image/png' ? 'png' : 'jpg'}` };
+  return { kind: 'qr', title: `Pay ${name}`, providerName: p.providerName, accountDisplayName: p.accountDisplayName, uri: p.qrUri, demo: !!p.demo, fileName: `fracx-payment-qr-${slug}.${parseImageDataUri(p.qrUri)?.mime === 'image/png' ? 'png' : 'jpg'}` };
 }
 
 /** Split an image data: URI into mime + base64 (for writing it to a file). Anything else -> null. */

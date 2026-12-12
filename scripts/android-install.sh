@@ -29,10 +29,10 @@ fi
 echo "Installing on $serial …"
 if ! "$adb" -s "$serial" install -r "$apk"; then
   cat >&2 <<'EOF'
-✖ Install failed. If it says INSTALL_FAILED_UPDATE_INCOMPATIBLE, the phone has SplitEase signed with a different key
+✖ Install failed. If it says INSTALL_FAILED_UPDATE_INCOMPATIBLE, the phone has fracX signed with a different key
   (e.g. an older debug or EAS build). Uninstalling it deletes that copy's local, unsynced data, so sync first
   (Account → Sync now), then uninstall it on the phone and run this again.
 EOF
   exit 1
 fi
-echo "✔ Installed. Open SplitEase on the phone."
+echo "✔ Installed. Open fracX on the phone."

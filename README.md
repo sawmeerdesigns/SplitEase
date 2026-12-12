@@ -1,4 +1,4 @@
-# SplitEase
+# fracX
 
 Offline-first expense splitting app built with Expo SDK 58, React Native, TypeScript, NativeWind, Zustand and AsyncStorage, with Supabase cloud sync. There are no ads and no daily limits.
 
@@ -30,7 +30,7 @@ You can also build in the cloud: `npx eas-cli@latest build -p android --profile 
 ### iOS in Xcode
 ```bash
 npx expo prebuild -p ios        # also runs pod install
-open ios/SplitEase.xcworkspace  # always the .xcworkspace, not .xcodeproj
+open ios/fracX.xcworkspace  # always the .xcworkspace, not .xcodeproj
 ```
 In Xcode, pick a simulator and press ▶. To run on a physical iPhone, go to Signing & Capabilities, choose your Team, and change the bundle id if it clashes. Debug builds need Metro running (`npx expo start`). Release builds (Product → Scheme → Edit Scheme → Run → Release) bundle the JS and run standalone.
 
@@ -66,14 +66,14 @@ How sync works:
 - A cloud account's first load shows a skeleton of the screen. If that first sync fails, the lists say so and offer a retry instead of looking empty.
 - Logging out syncs first and only warns if some changes still couldn't be pushed.
 
-In cloud mode a *friend* is looked up by the email of their SplitEase account. Someone without an account can be added as a **guest** instead (works offline and in cloud mode, synced like any other row).
+In cloud mode a *friend* is looked up by the email of their fracX account. Someone without an account can be added as a **guest** instead (works offline and in cloud mode, synced like any other row).
 
 ## Guests, payments and payment QR
 
 **Guests** (`guest_profiles`): people without an account. Each guest has a permanent uuid, a display name and an optional note (phone, how you know them).
 - Guests can be group members, payers, people in a split, and either side of a payment. Every participant row (`group_members`, `expense_payers`, `expense_splits`, settlement `from`/`to`) has a `user_id` *or* a `guest_id`, enforced by `CHECK (num_nonnulls(user_id, guest_id) = 1)`. In the app both live in one id space, so balances and debt simplification treat guests like anyone else.
 - People are **never merged by name**. Adding someone by name (Add person, New group, an expense's "Someone not listed?") lists everyone who already goes by that name with what tells them apart (email, or "Guest · note · added by you") and lets you pick, or create a new guest anyway. Pickers add the same detail when two people share a name.
-- **Linking**: on a guest's page, the person who added them can link the guest to a SplitEase account (by account email). The app shows exactly which account and asks for confirmation; then `link_guest()` moves every membership, share, payment and activity mention to that account in one transaction. If the guest and the account were in the same expense, their shares are added together so totals stay exact; a payment between the two becomes a self-payment and is dropped. A payment *to* the guest (confirmed only because a guest can't confirm) goes back to **pending** for the account to confirm, and the account is notified, unless that account recorded it itself. A linked guest can't be used again.
+- **Linking**: on a guest's page, the person who added them can link the guest to a fracX account (by account email). The app shows exactly which account and asks for confirmation; then `link_guest()` moves every membership, share, payment and activity mention to that account in one transaction. If the guest and the account were in the same expense, their shares are added together so totals stay exact; a payment between the two becomes a self-payment and is dropped. A payment *to* the guest (confirmed only because a guest can't confirm) goes back to **pending** for the account to confirm, and the account is notified, unless that account recorded it itself. A linked guest can't be used again.
 - Visibility (RLS): a guest is visible to its creator and to people who share a group, an expense or a payment with it.
 
 **Settlement confirmation**: payments have a status, `pending | confirmed | rejected`, plus an optional note/reference and `confirmed_at` / `rejected_at`. **Only confirmed payments change balances.**
@@ -81,7 +81,7 @@ In cloud mode a *friend* is looked up by the email of their SplitEase account. S
 - **Guest rule**: a guest has no account and can't confirm, so a payment **to a guest** is confirmed as soon as whoever records it saves it (they vouch for it); a pending payment to a guest is refused by the server. A payment **from** a guest to a registered person follows the normal rule: that person confirms it (or records it themselves).
 - Activity → **Payments** shows what's waiting for your confirmation, what's waiting for others, and the full history (payer, recipient, amount, currency, date, status, note). The settle-up list shows amounts already reported but not confirmed, so nobody pays twice.
 
-**Payment QR** (no payment gateway: SplitEase never moves money): Account → *Your payment QR* lets you pick a provider (eSewa, Khalti, Fonepay, bank…), the account name payers see, and upload a QR from the gallery or camera, preview, replace or remove it. In cloud mode the image goes to the private `payment-qr` bucket under `<your uid>/`; only you can write it, and only people who share a group, an expense or a payment with you can read it (`payment_profiles` has the same rule). On settle-up and on a friend's page, **View payment QR** shows the recipient's QR with **Save** (photo library; web downloads) and **Share** (native share sheet; Web Share where supported). Viewing, saving and sharing never record or change a payment; a unit test enforces that.
+**Payment QR** (no payment gateway: fracX never moves money): Account → *Your payment QR* lets you pick a provider (eSewa, Khalti, Fonepay, bank…), the account name payers see, and upload a QR from the gallery or camera, preview, replace or remove it. In cloud mode the image goes to the private `payment-qr` bucket under `<your uid>/`; only you can write it, and only people who share a group, an expense or a payment with you can read it (`payment_profiles` has the same rule). On settle-up and on a friend's page, **View payment QR** shows the recipient's QR with **Save** (photo library; web downloads) and **Share** (native share sheet; Web Share where supported). Viewing, saving and sharing never record or change a payment; a unit test enforces that.
 
 **Notifications**: see *Notifications and activity* below.
 
@@ -122,7 +122,7 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 **Insights** (`src/core/insights/insightsCalculator.ts`): pick a currency; every figure uses only amounts recorded in it. Total spending (your share, what you paid), outstanding (owed to you / you owe), your share per month (last 6) and per category, total spent per group, each person's share, and the settlement history (with status). With more than one currency there is a **Combine into <display currency>** switch, which converts at the static reference rates and says so. The spending charts that used to be on Account live here now.
 
-**Share an expense** (expense screen → *Share summary*): **Text** opens the native share sheet with title, group, total + currency, date, paid by, participants, each share, who owes whom for this expense and whether it is settled (`src/core/sharing/expenseSummary.ts`, unit-tested). **Image** captures a SplitEase-branded card with [`react-native-view-shot`](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/) (on the web via `html2canvas-pro`) and shares it; **Save** puts it in your photos (web: downloads it). Both contain only what the expense screen already shows to you: no emails, notes, comments or receipt photo.
+**Share an expense** (expense screen → *Share summary*): **Text** opens the native share sheet with title, group, total + currency, date, paid by, participants, each share, who owes whom for this expense and whether it is settled (`src/core/sharing/expenseSummary.ts`, unit-tested). **Image** captures a fracX-branded card with [`react-native-view-shot`](https://docs.expo.dev/versions/v58.0.0/sdk/captureRef/) (on the web via `html2canvas-pro`) and shares it; **Save** puts it in your photos (web: downloads it). Both contain only what the expense screen already shows to you: no emails, notes, comments or receipt photo.
 
 **Notifications and activity**:
 - `notifications` rows are created only by the database, never by the app: when a payment is reported to you / your payment is confirmed or rejected (`notify_settlement`), when someone adds, edits or deletes an expense you are part of (`notify_expense_activity`, fired by that change's activity row, so a retried push never notifies twice, and repeated rows for one expense leave at most one unread notification of a kind per 10 minutes; the message is built from the stored expense, not from client text) and when someone adds you to or removes you from a group (`notify_membership`). You are never notified about your own actions. You can read, mark read and delete only your own.
@@ -136,7 +136,7 @@ Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode al
 
 **Account**: edit your name, add / change / remove a profile picture (cloud: private `avatars` bucket, `<your uid>/avatar.jpg`; only you can write it, people who share something with you can read it; shown through short-lived signed URLs), display currency (saved on your profile in cloud mode: the profile is the source of truth, so **after upgrading, an existing cloud account's display currency resets to the profile's value, NPR by default, on the first sync**; set it again once), notification preferences, change password (cloud), your payment QR, export, sync and log out. In the demo workspace name, photo and preferences stay on the device.
 
-**Password reset**: *Forgot password?* on the sign-in screen sends a reset email (`resetPasswordForEmail`). The link opens `/reset-password` (`splitease://reset-password` in the app, `<your web URL>/reset-password` on the web), which checks the link (`src/core/auth/recovery.ts` accepts only a well-formed recovery token or PKCE code) and lets you choose a new password. **Add both URLs to Supabase → Authentication → URL Configuration → Redirect URLs**, and make sure your project can send email (Supabase's built-in mailer is rate-limited; set up SMTP for real use). Local Docker Supabase catches the mail in Inbucket/Mailpit.
+**Password reset**: *Forgot password?* on the sign-in screen sends a reset email (`resetPasswordForEmail`). The link opens `/reset-password` (`fracx://reset-password` in the app, `<your web URL>/reset-password` on the web), which checks the link (`src/core/auth/recovery.ts` accepts only a well-formed recovery token or PKCE code) and lets you choose a new password. **Add both URLs to Supabase → Authentication → URL Configuration → Redirect URLs**, and make sure your project can send email (Supabase's built-in mailer is rate-limited; set up SMTP for real use). Local Docker Supabase catches the mail in Inbucket/Mailpit.
 
 ### What needs external credentials
 
@@ -173,7 +173,7 @@ The full plan and rules: [docs/architecture/folder-structure.md](docs/architectu
 
 ### Desktop web
 
-Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette, a notifications popover, sortable tables for Activity, group and friend history and payment history, balance stat cards on Groups, a settings rail on Account, drag-and-drop photo upload and a native date picker in Add expense. Screens reach these through `src/shared/components/DesktopViews(.web).tsx`; the native twin renders nothing. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with SplitEase's own Tailwind tokens.
+Web windows 1024px and wider get a sidebar shell, styled confirm dialogs, toasts and a ⌘K palette, a notifications popover, sortable tables for Activity, group and friend history and payment history, balance stat cards on Groups, a settings rail on Account, drag-and-drop photo upload and a native date picker in Add expense. Screens reach these through `src/shared/components/DesktopViews(.web).tsx`; the native twin renders nothing. The code lives in `src/desktop/`, is imported only from `*.web.tsx` files and loads as a separate chunk, so the Android/iOS apps and narrow web are unchanged. Those components are adapted from [BoardUI](https://github.com/BoardUI/boardui) (MIT, see `src/desktop/LICENSE-BoardUI`), restyled with fracX's own Tailwind tokens.
 
 ## Money rules
 

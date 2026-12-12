@@ -33,7 +33,7 @@ export default function AddFriendScreen() {
       setBusy(true);
       try {
         const p = await findProfileByEmail(email);
-        if (!p) return setError('No SplitEase account uses that email yet. Add them as a guest instead, and link them once they sign up');
+        if (!p) return setError('No fracX account uses that email yet. Add them as a guest instead, and link them once they sign up');
         addFriend(p);
       } catch (e: any) {
         return setError(e?.message ?? 'Lookup failed');
@@ -60,7 +60,7 @@ export default function AddFriendScreen() {
         <View className="mt-4">
           {session?.mode !== 'cloud' && <Field label="Name" value={name} onChangeText={setName} placeholder="Friend's name" autoFocus returnKeyType="next" />}
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="friend@example.com" autoCapitalize="none" keyboardType="email-address" returnKeyType="done" onSubmitEditing={save} />
-          {session?.mode === 'cloud' && <Text className="mb-3 text-xs text-muted">They need a SplitEase account so expenses sync to them. No account? Add them as a guest.</Text>}
+          {session?.mode === 'cloud' && <Text className="mb-3 text-xs text-muted">They need a fracX account so expenses sync to them. No account? Add them as a guest.</Text>}
           {!!error && <Banner ok={false} text={error} />}
         </View>
       )}

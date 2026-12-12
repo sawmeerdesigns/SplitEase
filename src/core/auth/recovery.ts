@@ -1,5 +1,5 @@
 /**
- * Reads a password-recovery link (splitease://reset-password#access_token=…&refresh_token=…&type=recovery,
+ * Reads a password-recovery link (fracx://reset-password#access_token=…&refresh_token=…&type=recovery,
  * or ?code=… for the PKCE flow, or an error). Everything in the URL is untrusted: only well-formed values pass.
  */
 export type Recovery =

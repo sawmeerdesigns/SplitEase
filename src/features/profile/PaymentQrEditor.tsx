@@ -110,7 +110,7 @@ export function PaymentQrEditor() {
   return (
     <Card>
       <Text className="text-[13px] leading-[18px] text-muted">
-        Upload your eSewa, Khalti or bank QR so friends can pay you from their own app. Only people you share a group or expense with can see it. SplitEase never handles the money.
+        Upload your eSewa, Khalti or bank QR so friends can pay you from their own app. Only people you share a group or expense with can see it. fracX never handles the money.
       </Text>
       <View className="mt-3 flex-row flex-wrap gap-y-2">
         {PROVIDERS.map((p) => <Pill key={p} label={p} active={provider === p} onPress={() => setProvider(p)} />)}

@@ -13,12 +13,12 @@ const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString
 
 export function buildDemoWorkspace() {
   const users: User[] = [
-    { id: DEMO_ME, name: 'Aarav Shrestha', email: 'you@splitease.demo', color: '#0F766E' },
-    { id: 'demo-priya', name: 'Priya Gurung', email: 'priya@splitease.demo', color: '#DB2777' },
-    { id: 'demo-rohan', name: 'Rohan Mehta', email: 'rohan@splitease.demo', color: '#2563EB' },
-    { id: 'demo-sita', name: 'Sita Karki', email: 'sita@splitease.demo', color: '#9333EA' },
-    { id: 'demo-bikash', name: 'Bikash Thapa', email: 'bikash@splitease.demo', color: '#EA580C' },
-    { id: 'demo-emma', name: 'Emma Wilson', email: 'emma@splitease.demo', color: '#0891B2' },
+    { id: DEMO_ME, name: 'Aarav Shrestha', email: 'you@fracx.demo', color: '#0F766E' },
+    { id: 'demo-priya', name: 'Priya Gurung', email: 'priya@fracx.demo', color: '#DB2777' },
+    { id: 'demo-rohan', name: 'Rohan Mehta', email: 'rohan@fracx.demo', color: '#2563EB' },
+    { id: 'demo-sita', name: 'Sita Karki', email: 'sita@fracx.demo', color: '#9333EA' },
+    { id: 'demo-bikash', name: 'Bikash Thapa', email: 'bikash@fracx.demo', color: '#EA580C' },
+    { id: 'demo-emma', name: 'Emma Wilson', email: 'emma@fracx.demo', color: '#0891B2' },
   ];
   const [me, priya, rohan, sita, bikash, emma] = users.map((u) => u.id);
   // Demo guests (people without an account). One shares Priya's first name, to show how pickers tell them apart.

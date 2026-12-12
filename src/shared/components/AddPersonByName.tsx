@@ -72,7 +72,7 @@ export function AddPersonByName({ onPick, exclude = [], showNote = true, cta = '
       {showNote && <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="Phone, or how you know them" maxLength={200} />}
       {!!error && <Banner ok={false} text={error} />}
       <Button variant="secondary" icon="person-add" title={cta} onPress={submit} />
-      {showNote && <Text className="mt-2 text-xs text-muted">A guest doesn’t need a SplitEase account. You can link them to one later.</Text>}
+      {showNote && <Text className="mt-2 text-xs text-muted">A guest doesn’t need a fracX account. You can link them to one later.</Text>}
     </View>
   );
 }

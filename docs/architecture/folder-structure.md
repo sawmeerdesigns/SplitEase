@@ -1,6 +1,6 @@
-# SplitEase: Restructure Plan, Folder Structure and Rules
+# fracX: Restructure Plan, Folder Structure and Rules
 
-SplitEase is one TypeScript codebase for Android, iOS and web (Expo SDK 58, React Native 0.88, React 19, Supabase).
+fracX is one TypeScript codebase for Android, iOS and web (Expo SDK 58, React Native 0.88, React 19, Supabase).
 
 This document has two jobs:
 
@@ -239,7 +239,7 @@ Make each of these its own small pull request, in this order. Each one must keep
 Files marked **`*`** don't exist yet. They are created during follow-ups (Part 5), never by pulling code out of existing files during the move. (Amended after Part 1 to match this repo.)
 
 ```
-SplitEase/
+fracX/
 │
 ├── src/
 │   │

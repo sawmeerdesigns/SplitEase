@@ -246,7 +246,7 @@ Every desktop component is reached only through `desktop/Shell.tsx`. It is loade
 | `.github/workflows/*` | **Does not exist** (no CI in this repo) | Nothing to update. Part 11's CI section would be new work. |
 | `supabase/config.jsonc` | Supabase CLI config (JSONC, **not** `config.toml` as Part 6 shows) | — |
 | `README.md` | Lines 13–16 (test/test:db descriptions), 59 (`supabase/migrations/`), 100 `src/utils/receiptParser.ts`, 104 `src/utils/expenseParser.ts`, 126 `src/utils/insights.ts`, 128 `src/utils/expenseSummary.ts`, 142 `src/utils/recovery.ts`, 153–167 the whole **Layout** tree (`app/ screens/ components/ store/ services/ utils/ desktop/ types/`), 159 `ui.tsx`/`Charts.tsx`, 166 `supabase/schema.sql`, `supabase/functions/parse-expense`, 171 `src/components/DesktopViews(.web).tsx`, `src/desktop/`, `src/desktop/LICENSE-BoardUI` | Update in Phase 5. |
-| `SETUP.md` | No source paths (only `~/Desktop/splitwise/SplitEase`, `.env`, `.env.example`) | Unaffected. |
+| `SETUP.md` | No source paths (only `~/Desktop/splitwise/fracX`, `.env`, `.env.example`) | Unaffected. |
 | `AGENTS.md` | Line 28: `src/app/` (routes). Line 39: `ios/`, `android/`, `app.json` | Still correct after the move. Part 10 gets appended in Phase 6. |
 
 ---
@@ -260,7 +260,7 @@ Method: rsync'd the repo (without `node_modules`, `.git`, `android`, `ios`, `dis
 | Folder | Result |
 |---|---|
 | `android/` | **Identical.** Same 54 files, byte-for-byte. |
-| `ios/` | **Same file list.** Identical: `Info.plist`, `PrivacyInfo.xcprivacy`, `AppDelegate.swift`, `SplitEase.entitlements`, `Podfile`, `Podfile.properties.json`, `.xcode.env` and the rest. Two files differ byte-wise, and both are explained by tooling, not hand edits: |
+| `ios/` | **Same file list.** Identical: `Info.plist`, `PrivacyInfo.xcprivacy`, `AppDelegate.swift`, `fracX.entitlements`, `Podfile`, `Podfile.properties.json`, `.xcode.env` and the rest. Two files differ byte-wise, and both are explained by tooling, not hand edits: |
 | ↳ `project.pbxproj` | **Identical** after normalising CocoaPods' random 24-hex object IDs and the absolute path my symlinked `node_modules` caused. No `DEVELOPMENT_TEAM`/signing team is set. |
 | ↳ `Podfile.lock` | Identical after the same path normalisation, **except 5 checksums** (`ExpoModulesWorkletsAdapter`, `hermes-engine`, `ReactCodegen`, `RNReanimated`, `RNWorklets`). These are local podspecs that bake paths into their generated spec, so the symlinked location changes the hash. |
 

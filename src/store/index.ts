@@ -274,6 +274,7 @@ export const useStore = create<State>()(
       };
     },
     {
+      // The app's name before it became fracX. Kept: a new key would sign everyone out and drop unsynced changes.
       name: 'splitease-v1',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ hydrated, syncState, ...rest }) => rest,

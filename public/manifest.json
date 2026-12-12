@@ -1,9 +1,17 @@
 {
-  "short_name": "SplitEase",
-  "name": "SplitEase — split expenses",
+  "short_name": "fracX",
+  "name": "fracX, split expenses",
   "icons": [
-    { "src": "/logo192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "/logo512.png", "type": "image/png", "sizes": "512x512" }
+    {
+      "src": "/logo192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/logo512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
   ],
   "start_url": "/",
   "display": "standalone",

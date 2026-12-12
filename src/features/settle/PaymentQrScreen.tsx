@@ -46,7 +46,7 @@ export default function PaymentQrScreen() {
     try {
       if (what === 'save') {
         const r = await saveQrToDevice(url, view.fileName);
-        notify(r === 'saved' ? 'Saved' : 'Photo access needed', r === 'saved' ? 'The QR is in your photos.' : 'Allow SplitEase to add photos in Settings, then try again.');
+        notify(r === 'saved' ? 'Saved' : 'Photo access needed', r === 'saved' ? 'The QR is in your photos.' : 'Allow fracX to add photos in Settings, then try again.');
       } else {
         const r = await shareQr(url, view.fileName);
         if (r === 'downloaded') notify('Downloaded', 'This browser can’t share images, so the QR was downloaded instead.');
@@ -78,7 +78,7 @@ export default function PaymentQrScreen() {
         <View className="flex-1"><Button variant="secondary" icon="share" title="Share" pending={busy === 'share' && 'Opening…'} disabled={!url} onPress={() => run('share')} /></View>
       </View>
       <Text className="mt-4 text-center text-xs leading-4 text-muted">
-        Scan it in your wallet or bank app. SplitEase never takes payments. After you pay, go back and tap “I’ve paid” so they can confirm it.
+        Scan it in your wallet or bank app. fracX never takes payments. After you pay, go back and tap “I’ve paid” so they can confirm it.
       </Text>
     </ScrollView>
   );

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "SplitEase",
-    "slug": "SplitEase",
+    "name": "fracX",
+    "slug": "fracx",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#191919",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -24,8 +24,8 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single",
-      "name": "SplitEase",
-      "shortName": "SplitEase",
+      "name": "fracX",
+      "shortName": "fracX",
       "themeColor": "#191919",
       "backgroundColor": "#191919"
     },
@@ -34,15 +34,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SplitEase needs photo access to attach receipts and your payment QR code.",
-          "cameraPermission": "SplitEase needs camera access to photograph receipts and your payment QR code."
+          "photosPermission": "fracX needs photo access to attach receipts and your payment QR code.",
+          "cameraPermission": "fracX needs camera access to photograph receipts and your payment QR code."
         }
       ],
       "expo-sharing",
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "SplitEase saves payment QR codes to your photos when you ask it to.",
+          "savePhotosPermission": "fracX saves payment QR codes to your photos when you ask it to.",
           "granularPermissions": [
             "photo"
           ]
@@ -51,21 +51,21 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "SplitEase uses the camera to scan a friend’s QR code.",
+          "cameraPermission": "fracX uses the camera to scan a friend’s QR code.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "SplitEase listens while you describe an expense out loud.",
-          "speechRecognitionPermission": "SplitEase turns what you say into the expense text."
+          "microphonePermission": "fracX listens while you describe an expense out loud.",
+          "speechRecognitionPermission": "fracX turns what you say into the expense text."
         }
       ],
       "./plugins/withReleaseSigning",
       "expo-web-browser"
     ],
-    "scheme": "splitease",
+    "scheme": ["fracx", "splitease"],
     "backgroundColor": "#191919"
   }
 }

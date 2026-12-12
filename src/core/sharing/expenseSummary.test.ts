@@ -33,7 +33,7 @@ test('text summary has every field, exact money, and nothing extra', () => {
     '',
     'Status: Not settled yet',
     '',
-    'Shared from SplitEase',
+    'Shared from fracX',
   ].join('\n'));
   for (const hidden of ['secret note', 'private comment', 'r.jpg', '@']) assert.ok(!t.includes(hidden), hidden);
 });

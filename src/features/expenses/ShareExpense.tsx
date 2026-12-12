@@ -28,7 +28,7 @@ export function ShareExpense({ e }: { e: Expense }) {
   const settled = expenseSettled({ expenses, settlements }, e);
   const text = expenseSummaryText(e, { group, name, settled });
   const money = (v: number) => formatMoney(v, e.currency);
-  const fileName = 'splitease-expense.png';
+  const fileName = 'fracx-expense.png';
 
   const shareText = async () => {
     setMsg(null);
@@ -92,7 +92,7 @@ export function ShareExpense({ e }: { e: Expense }) {
             <View className="w-0.5 bg-canvas" />
             <View className="flex-1 bg-ink" />
           </View>
-          <Text className="ml-2 text-[15px] font-semibold text-ink">SplitEase</Text>
+          <Text className="ml-2 text-[15px] font-semibold text-ink">fracX</Text>
           <Text className="ml-auto text-xs text-muted">{localDate(e.date)}</Text>
         </View>
         <Text className="text-[13px] text-muted">{CATEGORIES[e.category].label}, {group?.name ?? 'Non-group expense'}</Text>

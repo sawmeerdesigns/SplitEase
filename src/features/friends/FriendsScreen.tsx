@@ -14,10 +14,10 @@ import { Avatar, Card, Empty, notify, Input, rowed } from '@/shared/components/u
 import type { Currency, User } from '@/core/types';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
-  // The link opens Settle up in their SplitEase app on the payment to me, amount filled in.
+  // The link opens Settle up in their fracX app on the payment to me, amount filled in.
   const me = useStore.getState().session?.userId ?? '';
   const link = createURL('settle', { queryParams: { friendId: me, from: u.id, to: me } });
-  const message = `Hi ${u.name.split(' ')[0]}, a reminder from SplitEase: you owe me ${formatMoney(amount, currency)}. Settle up when you can: ${link}`;
+  const message = `Hi ${u.name.split(' ')[0]}, a reminder from fracX: you owe me ${formatMoney(amount, currency)}. Settle up when you can: ${link}`;
   try {
     const r = await Share.share({ message });
     if (r && r.action !== Share.sharedAction) return; // dismissed: nothing sent, nothing to log (web resolves undefined)
@@ -25,7 +25,7 @@ export async function sendReminder(u: User, amount: number, currency: Currency, 
     if (err?.name === 'AbortError') return; // web share sheet cancelled
     // No share sheet (e.g. desktop Firefox): fall back to email.
     try {
-      await Linking.openURL(`mailto:${u.email}?subject=${encodeURIComponent('SplitEase reminder')}&body=${encodeURIComponent(message)}`);
+      await Linking.openURL(`mailto:${u.email}?subject=${encodeURIComponent('fracX reminder')}&body=${encodeURIComponent(message)}`);
     } catch {
       return notify('Couldn’t open a share sheet or email app', message);
     }

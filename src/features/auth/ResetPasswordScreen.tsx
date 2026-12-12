@@ -10,7 +10,7 @@ import { parseRecoveryUrl } from '@/core/auth/recovery';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Empty, Field, notify } from '@/shared/components/ui';
 
-/** Opened by the emailed reset link (splitease://reset-password#…): checks the link, then sets a new password. */
+/** Opened by the emailed reset link (fracx://reset-password#…): checks the link, then sets a new password. */
 export default function ResetPasswordScreen() {
   const url = Linking.useLinkingURL();
   const hasSession = useStore((s) => !!s.session);
@@ -56,7 +56,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4" keyboardShouldPersistTaps="handled">
-      <Text className="mb-4 text-sm text-muted">Choose a new password for your SplitEase account.</Text>
+      <Text className="mb-4 text-sm text-muted">Choose a new password for your fracX account.</Text>
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
       <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
       {!!error && <Banner ok={false} text={error} />}

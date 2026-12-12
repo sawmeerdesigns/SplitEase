@@ -1,8 +1,8 @@
-# SplitEase: building and installing on iPhone, Android and web
+# fracX: building and installing on iPhone, Android and web
 
-This is the one place that explains how to put SplitEase on an **iPhone (USB, free Apple account)**, an **Android phone (APK)** and the **web (Vercel)**, all using **one production Supabase project**. [SETUP.md](../SETUP.md) covers first-time local setup; this guide starts where it ends.
+This is the one place that explains how to put fracX on an **iPhone (USB, free Apple account)**, an **Android phone (APK)** and the **web (Vercel)**, all using **one production Supabase project**. [SETUP.md](../SETUP.md) covers first-time local setup; this guide starts where it ends.
 
-Quick reference (run from the project folder, `~/Desktop/splitwise/SplitEase`):
+Quick reference (run from the project folder, `~/Desktop/splitwise/fracX`):
 
 | What | Command |
 |---|---|
@@ -32,9 +32,9 @@ Quick reference (run from the project folder, `~/Desktop/splitwise/SplitEase`):
   | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | `sb_publishable_…` (older projects: the "anon public" key) |
   | `EXPO_PUBLIC_LLM_ASSIST` | no | `1` = the assistant may also ask the `parse-expense` Edge Function |
   | `EXPO_PUBLIC_AI_SESSION_LOG` | no | `1` = log your own assistant sessions to `ai_expense_sessions` |
-| `EXPO_PUBLIC_WEB_URL` | phones: yes, for share links | The Vercel address, e.g. `https://splitease.vercel.app`. The Share → **Link** button opens `<this>/s/<code>`; the web app uses its own address |
+| `EXPO_PUBLIC_WEB_URL` | phones: yes, for share links | The Vercel address, e.g. `https://fracx.vercel.app`. The Share → **Link** button opens `<this>/s/<code>`; the web app uses its own address |
 
-- App identifiers: iOS bundle id **`com.sawmeeracharya.splitease`** (the old `com.splitease.app` belongs to another Apple team, so a free Personal Team can't sign it). Android package **`com.splitease.app`**. URL scheme **`splitease://`**.
+- App identifiers: iOS bundle id **`com.sawmeeracharya.splitease`** (the old `com.splitease.app` belongs to another Apple team, so a free Personal Team can't sign it). Android package **`com.splitease.app`**. URL scheme **`fracx://`**.
 - `ios/` and `android/` are **generated** by `expo prebuild` from `app.json` and `plugins/` and are git-ignored. Never edit them by hand; a rebuild can overwrite them. Android release signing comes from `plugins/withReleaseSigning.js`.
 
 ## 2. Environments, and how a build picks one
@@ -61,7 +61,7 @@ There is no staging environment. Both files are git-ignored (only `.env.example`
 
 ## 3. Create the production Supabase project (once)
 
-1. At https://supabase.com/dashboard, click **New project**. Use name `SplitEase`, the region closest to your users, the **Free** plan, and a generated database password. **Save that password** in your password manager.
+1. At https://supabase.com/dashboard, click **New project**. Use name `fracX`, the region closest to your users, the **Free** plan, and a generated database password. **Save that password** in your password manager.
 2. Link this folder to the project and push the schema:
    ```bash
    supabase login
@@ -77,8 +77,8 @@ There is no staging environment. Both files are git-ignored (only `.env.example`
    ```
    Set the two values from **Project Settings → API Keys**: the Project URL (`https://<project-ref>.supabase.co`) and the **Publishable** key (`sb_publishable_…`). Leave the optional lines commented out unless you set up section 3.5. Check it with `node scripts/production-env.mjs`.
 4. **Authentication → URL Configuration**:
-   - **Site URL:** your Vercel address once you have one (section 7), e.g. `https://splitease.vercel.app`.
-   - **Redirect URLs:** `splitease://reset-password` (phones) and `https://<your-vercel-domain>/reset-password` (web). Add `http://localhost:8081/reset-password` only if you test the web app locally against production.
+   - **Site URL:** your Vercel address once you have one (section 7), e.g. `https://fracx.vercel.app`.
+   - **Redirect URLs:** `fracx://reset-password` (phones) and `https://<your-vercel-domain>/reset-password` (web). Add `http://localhost:8081/reset-password` only if you test the web app locally against production.
    - Free-plan email is rate-limited to a few emails per hour. For real users, set up SMTP (e.g. Resend) under **Authentication → Emails → SMTP Settings**.
 5. Optional, for the smarter assistant: `supabase functions deploy parse-expense` and `supabase secrets set LLM_BASE_URL=… LLM_API_KEY=… LLM_MODEL=…` (see the README's "Optional: a free online LLM"). Then put `EXPO_PUBLIC_LLM_ASSIST=1` in `.env.production` (and in Vercel). The LLM key lives only in Supabase secrets, never in the app.
 
@@ -102,8 +102,8 @@ Free projects are paused after a period of inactivity. If the app suddenly can't
    npm run ios:install            # or: npm run ios:install -- <device name or UDID> when several are connected
    ```
    The script checks `.env.production`, Xcode and the connected device (`xcrun devicectl list devices`), then runs `npx expo run:ios --device <udid> --configuration Release` with production settings. This generates `ios/` if needed, signs, builds and installs. The first build takes 10–20 minutes. When asked for the **development team**, pick your Personal Team.
-   - If it says *"No code signing certificates are available"*, run `npx expo prebuild -p ios`, then `open ios/SplitEase.xcworkspace`. Select the **SplitEase** target → **Signing & Capabilities**, tick *Automatically manage signing*, and choose your Personal Team (Xcode creates the certificate). Close Xcode and run `npm run ios:install` again.
-4. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID under *Developer App*, then tap **Trust**. Now SplitEase opens.
+   - If it says *"No code signing certificates are available"*, run `npx expo prebuild -p ios`, then `open ios/fracX.xcworkspace`. Select the **fracX** target → **Signing & Capabilities**, tick *Automatically manage signing*, and choose your Personal Team (Xcode creates the certificate). Close Xcode and run `npm run ios:install` again.
+4. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID under *Developer App*, then tap **Trust**. Now fracX opens.
 
 **The 7-day routine.** Free Personal Team installs stop opening after 7 days. Your data is **not** lost when that happens:
 - Every week (or when it says it's no longer available), plug the phone in and run `npm run ios:install` again. Installing over the expired app keeps its local data and login.
@@ -127,7 +127,7 @@ SPLITEASE_UPLOAD_STORE_PASSWORD=<the password>
 SPLITEASE_UPLOAD_KEY_ALIAS=splitease-upload
 SPLITEASE_UPLOAD_KEY_PASSWORD=<the same password>
 ```
-**Back up** the `.jks` file and the password (password manager plus an offline copy). Never commit them; `*.jks` is git-ignored anyway. If you lose them, every phone must uninstall SplitEase before installing a new build, and that erases unsynced local data.
+**Back up** the `.jks` file and the password (password manager plus an offline copy). Never commit them; `*.jks` is git-ignored anyway. If you lose them, every phone must uninstall fracX before installing a new build, and that erases unsynced local data.
 
 **Build:**
 ```bash
@@ -201,5 +201,5 @@ Known gaps (follow-up #2 and #5 in `docs/architecture/migration-log.md`):
 - [ ] Android: `npm run android:install` installs over the previous build without uninstalling.
 - [ ] On each platform: sign in with the **same account**, add an expense on one, and see it on the others (foreground the app or use **Account → Sync now**).
 - [ ] Offline test: airplane mode, add an expense, go online, and it appears in Supabase **Table Editor → expenses**.
-- [ ] Forgot password: the email arrives, and the link opens the app (`splitease://reset-password`) or the web page.
+- [ ] Forgot password: the email arrives, and the link opens the app (`fracx://reset-password`) or the web page.
 - [ ] Vercel production deploy shows the right Supabase host (browser devtools → Network requests go to `<project-ref>.supabase.co`).

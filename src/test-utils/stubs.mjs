@@ -1,7 +1,7 @@
 // Stand-ins for react-native, expo-linking, expo-web-browser, AsyncStorage, infrastructure/supabase/client and shared/components/ui under node:test.
 // The fake Supabase client sends every awaited call to globalThis.__handler(op) and logs it in globalThis.__log.
 export const AppState = { addEventListener() {} };
-export const createURL = () => 'splitease://';
+export const createURL = () => 'fracx://';
 const mem = new Map();
 export default { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v), removeItem: async (k) => void mem.delete(k) };
 

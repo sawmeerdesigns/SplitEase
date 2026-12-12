@@ -53,11 +53,11 @@ export default function AccountScreen() {
         ((e.splits.find((x) => x.userId === me)?.amount ?? 0) / 100).toFixed(2), e.deletedAt ? 'yes' : '',
       ]);
     }
-    exportFile('splitease-expenses.csv', 'text/csv', rows.map((r) => r.map(csvCell).join(',')).join('\n'));
+    exportFile('fracx-expenses.csv', 'text/csv', rows.map((r) => r.map(csvCell).join(',')).join('\n'));
   };
   const exportJson = () => {
     const { users, groups, expenses, settlements, activity, notifications } = s;
-    exportFile('splitease-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity, notifications }, null, 2));
+    exportFile('fracx-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity, notifications }, null, 2));
   };
 
   /** Cloud: the profile row is updated first (it's the source of truth on every device), then this device. */
@@ -154,7 +154,7 @@ export default function AccountScreen() {
         </View>
       )}
       <Button variant="danger" title="Log out" onPress={logout} />
-      <Text className="mt-8 text-center text-xs text-muted">SplitEase 1.0, no ads, no limits</Text>
+      <Text className="mt-8 text-center text-xs text-muted">fracX 1.0, no ads, no limits</Text>
     </ScrollView>
   );
 }

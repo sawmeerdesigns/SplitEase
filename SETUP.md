@@ -1,4 +1,4 @@
-# SplitEase: setup guide (no tech experience needed)
+# fracX: setup guide (no tech experience needed)
 
 Go one part at a time and don't skip ahead. If something goes wrong, copy the error message and ask for help.
 
@@ -13,7 +13,7 @@ Go one part at a time and don't skip ahead. If something goes wrong, copy the er
 
 **2. Go to your project folder.** Do this every time you open a new Terminal window:
 ```
-cd ~/Desktop/splitwise/SplitEase
+cd ~/Desktop/splitwise/fracX
 ```
 
 **3. Stopping and canceling.** To stop a program that keeps running (like the app server), press **Control + C**.
@@ -50,7 +50,7 @@ Supabase is the free online service that stores users, groups and expenses.
 ### Step 2.1: Create a Supabase account and project
 1. Go to **https://supabase.com** and click **Start your project**. Sign up; using GitHub is easiest.
 2. Click **New project** and fill it in:
-   - **Name:** `SplitEase`
+   - **Name:** `fracX`
    - **Database password:** click **Generate a password**, then **save it somewhere safe**.
    - **Region:** choose the one closest to you, for example *Mumbai* or *Singapore*.
    - **Plan:** Free.
@@ -97,7 +97,7 @@ Supabase is the free online service that stores users, groups and expenses.
 1. In Supabase, go to **Authentication**, then **URL Configuration**.
 2. Under **Redirect URLs**, add these one at a time:
    ```
-   splitease://reset-password
+   fracx://reset-password
    http://localhost:8081/reset-password
    ```
    If you put the website online, also add `https://your-site-address/reset-password`.
@@ -183,7 +183,7 @@ The easiest way is **EAS**, Expo's free cloud service that builds the app for yo
    ```
    npx expo run:ios
    ```
-   The first time takes 10–15 minutes. A virtual iPhone opens with SplitEase on it.
+   The first time takes 10–15 minutes. A virtual iPhone opens with fracX on it.
 
 ### Option B: On your real iPhone
 1. **Free way (the app stops working after 7 days, then you reinstall):** follow section 5 of **[docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md)**. In short: plug the iPhone in, run `npm run ios:install`, then on the iPhone trust your developer profile under **Settings** → **General** → **VPN & Device Management**.
@@ -224,7 +224,7 @@ supabase stop
 
 ## Saving changes to GitHub
 
-The code is at **github.com/sawmeerdesigns/SplitEase** (branch `main`). After changing things:
+The code is at **github.com/sawmeerdesigns/fracX** (branch `main`). After changing things:
 ```
 git add -A
 git commit -m "describe what changed"

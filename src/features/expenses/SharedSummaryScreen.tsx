@@ -41,7 +41,7 @@ export default function SharedSummaryScreen() {
           <Text className={`mt-2 text-sm font-medium ${s.settled ? 'text-owed' : 'text-brand'}`}>{s.settled ? 'Settled up' : 'Not settled yet'}</Text>
         </View>
       </View>
-      <Text className="mt-4 text-center text-xs text-muted">Shared from SplitEase</Text>
+      <Text className="mt-4 text-center text-xs text-muted">Shared from fracX</Text>
     </ScrollView>
   );
 }
