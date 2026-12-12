@@ -76,7 +76,6 @@ export default function ActivityScreen() {
                 value={q}
                 onChangeText={setQ}
                 placeholder="Filter activity"
-
                 className="ml-2 h-full flex-1 text-[16px] text-ink"
                 accessibilityLabel="Filter activity"
               />

@@ -77,7 +77,8 @@ export function LedgerLine({ amount, children }: { amount: number; children: Rea
 export function Card({ children, className = '', onPress }: { children: ReactNode; className?: string; onPress?: () => void }) {
   const cls = `rounded-2xl border border-line bg-surface p-4 ${className}`;
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" className={`${cls} active:bg-surface-2`}>{children}</Pressable>
+    // A tappable card opens a page: a link, which (unlike a button) may hold its own buttons and switches on the web
+    <Pressable onPress={onPress} accessibilityRole="link" className={`${cls} active:bg-surface-2`}>{children}</Pressable>
   ) : (
     <View className={cls}>{children}</View>
   );

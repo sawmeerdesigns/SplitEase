@@ -129,7 +129,7 @@ export default function FriendDetailScreen() {
                   <DateStamp d={d} />
                   <CategoryTile category={it.e.category} />
                   <View className="ml-3 flex-1">
-                    <Text className={`text-[15px] font-medium text-ink ${it.e.deletedAt ? 'line-through' : ''}`} numberOfLines={1}>{it.e.description}</Text>
+                    <Text className={`text-[15px] font-medium text-ink ${it.e.deletedAt ? 'line-through' : ''}`} numberOfLines={2}>{it.e.description}</Text>
                     {/* Only the names truncate; the amount always shows in full */}
                     <View className="mt-0.5 flex-row">
                       <Text className="shrink text-xs text-muted" numberOfLines={1}>

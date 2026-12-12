@@ -141,7 +141,6 @@ export default function ExpenseDetailScreen() {
               value={comment}
               onChangeText={setComment}
               placeholder="Comment"
-
               maxLength={2000}
               accessibilityLabel="Comment"
               className="mr-2 h-11 flex-1 rounded-full border bg-surface px-4 text-[16px] text-ink"

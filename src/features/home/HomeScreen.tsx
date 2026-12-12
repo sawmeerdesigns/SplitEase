@@ -84,7 +84,7 @@ export default function HomeScreen() {
         {QUICK.map((q) => (
           <Pressable key={q.href} onPress={() => router.push(q.href)} accessibilityRole="button" accessibilityLabel={q.label} className="w-[19%] items-center rounded-2xl py-2 active:bg-surface">
             <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#d4d4d4" /></View>
-            <Text className="mt-1.5 text-center text-[11px] text-muted" numberOfLines={1}>{q.label}</Text>
+            <Text className="mt-1.5 text-center text-[11px] leading-[14px] text-muted" numberOfLines={2}>{q.label}</Text>
           </Pressable>
         ))}
       </View>

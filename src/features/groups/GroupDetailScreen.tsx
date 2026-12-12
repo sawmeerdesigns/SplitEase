@@ -190,7 +190,7 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
       <CategoryTile category={e.category} />
       <View className="ml-3 flex-1">
         <View className="flex-row items-center">
-          <Text className="shrink text-[15px] font-medium text-ink" numberOfLines={1}>{e.description}</Text>
+          <Text className="shrink text-[15px] font-medium text-ink" numberOfLines={2}>{e.description}</Text>
           {e.recurring !== 'none' && <View className="ml-1.5"><Icon name="repeat" size={14} /></View>}
         </View>
         {/* Only the name truncates; the amount always shows in full */}

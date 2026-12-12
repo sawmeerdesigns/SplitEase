@@ -265,7 +265,6 @@ export default function AddExpenseScreen() {
               value={description}
               onChangeText={onDescription}
               placeholder="Description"
-
               autoFocus={!editing}
               maxLength={200}
               accessibilityLabel="Description"
@@ -280,7 +279,6 @@ export default function AddExpenseScreen() {
             onChangeText={setAmountText}
             keyboardType="decimal-pad"
             placeholder="0.00"
-
             accessibilityLabel={`Amount in ${currency}`}
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
@@ -443,7 +441,6 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
         keyboardType={numeric ? 'number-pad' : signed ? 'numbers-and-punctuation' : 'decimal-pad'}
         placeholder="0"
         accessibilityLabel={label}
-
         className="h-11 w-24 rounded-lg border px-2 text-right text-[16px] text-ink"
       />
       {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}

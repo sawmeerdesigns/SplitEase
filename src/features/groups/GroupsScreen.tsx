@@ -95,7 +95,7 @@ export default function GroupsScreen() {
             <View className="flex-row items-center">
               <GroupTile group={g} />
               <View className="ml-3 flex-1">
-                <Text className="text-[15px] font-semibold text-ink" numberOfLines={1}>{g.name}</Text>
+                <Text className="text-[15px] font-semibold text-ink" numberOfLines={2}>{g.name}</Text>
                 <View className="mt-0.5"><BalanceLabel amount={mineNet} currency={g.currency} /></View>
               </View>
               <AvatarStack users={g.memberIds.map((id) => users.find((u) => u.id === id))} />

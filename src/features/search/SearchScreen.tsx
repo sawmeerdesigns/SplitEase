@@ -29,7 +29,7 @@ export function useSearch(q: string) {
 export default function SearchScreen() {
   const [q, setQ] = useState('');
   const { term, gs, fs, es, groupName } = useSearch(q);
-  const none = term && !gs.length && !fs.length && !es.length;
+  const none = !!term && !gs.length && !fs.length && !es.length;
 
   return (
     <View className="flex-1 bg-canvas">
@@ -41,7 +41,6 @@ export default function SearchScreen() {
             onChangeText={setQ}
             autoFocus
             placeholder="Search"
-
             returnKeyType="search"
             accessibilityLabel="Search groups, friends and expenses"
             className="ml-2 h-full flex-1 text-[16px] text-ink"

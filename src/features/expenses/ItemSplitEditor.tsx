@@ -40,14 +40,19 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
     <View className="gap-2">
       {state.rows.map((r, idx) => (
         <View key={r.id} className="rounded-xl border border-line bg-surface p-3">
+          {/* Name gets the full width (long dish names); quantity and price sit underneath */}
           <View className="flex-row items-center gap-2">
             <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} maxLength={120}
-              accessibilityLabel={`Item ${idx + 1} name`} className={`${input} flex-1`} />
-            <Input value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
-              className={`${input} w-12 text-center`} />
-            <Text className="text-muted">{symbolOf(currency)}</Text>
-            {money(`Item ${idx + 1} price (line total)`, r.priceText, (t) => setRow(r.id, { priceText: t }))}
+              accessibilityLabel={`Item ${idx + 1} name`} className={`${input} min-w-0 flex-1`} />
             <IconButton icon="close-circle" color="#9b9b9b" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
+          </View>
+          <View className="mt-2 flex-row items-center gap-2">
+            <Text className="text-sm text-muted">Qty</Text>
+            <Input value={r.qtyText} onChangeText={(t) => setRow(r.id, { qtyText: t.replace(/[^0-9.]/g, '') })} keyboardType="decimal-pad" accessibilityLabel={`Item ${idx + 1} quantity`}
+              className={`${input} w-14 text-center`} />
+            <View className="flex-1" />
+            <Text className="text-sm text-muted">{symbolOf(currency)}</Text>
+            {money(`Item ${idx + 1} price (line total)`, r.priceText, (t) => setRow(r.id, { priceText: t }))}
           </View>
           {people && name && (() => {
             const on = people.filter((p) => (r.weights[p] ?? 0) > 0);

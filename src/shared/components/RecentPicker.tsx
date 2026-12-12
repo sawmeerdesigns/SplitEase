@@ -71,7 +71,7 @@ export function GroupPicker({ selected, onPick }: { selected: string | null; onP
           <Pressable key={g.id} onPress={() => toggle(g.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g.name}
             className={`h-14 flex-1 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-line bg-surface active:bg-surface-2'}`}>
             <GroupTile group={g} size={32} />
-            <Text className={`ml-2 flex-1 text-sm font-medium ${on ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{g.name}</Text>
+            <Text className={`ml-2 flex-1 text-[13px] font-medium leading-4 ${on ? 'text-ink' : 'text-muted'}`} numberOfLines={2}>{g.name}</Text>
             {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
           </Pressable>
         );
