@@ -77,6 +77,7 @@ export default function ActivityScreen() {
             <View className="mb-4 h-12 flex-row items-center rounded-lg bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input
+                returnKeyType="search"
                 value={q}
                 onChangeText={setQ}
                 placeholder="Filter activity"

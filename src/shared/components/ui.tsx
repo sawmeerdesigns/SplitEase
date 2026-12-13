@@ -184,6 +184,8 @@ export function Banner({ ok, text }: { ok: boolean; text: string }) {
  * (Tailwind's text-base adds one) or fontVariant, so neither is set: font size only, height does the rest.
  * Focus is tracked in state: NativeWind's focus: variant re-renders the input mid-edit.
  */
+const WEIGHT: Record<string, string> = { normal: '400', medium: '500', semibold: '600', bold: '700', extrabold: '800' };
+
 export function Input({ className = '', onFocus, onBlur, ...props }: TextInputProps & { className?: string; ref?: React.Ref<TextInputInstance> }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -194,13 +196,16 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
       className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
       // Bordered fields (the class has `border`) get a soft brand ring on focus; inline inputs inside a search pill don't.
       // Multi-line text starts on the same inset as single-line fields, not flush with the top edge
-      style={{ fontFamily: FACE['400'], paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
+      // The face follows a weight class on the field (font-semibold → Manrope_600SemiBold), like Text does
+      style={{ fontFamily: FACE[WEIGHT[/\bfont-(medium|semibold|bold|extrabold)\b/.exec(className)?.[1] ?? 'normal']], fontWeight: 'normal', paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
+      // Return key: Done by default; search fields say Search, chained form fields say Next
+      returnKeyType={props.multiline ? 'default' : 'done'}
       {...props}
     />
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label?: string }) {
+export function Field({ label, ...props }: TextInputProps & { label?: string; ref?: React.Ref<TextInputInstance> }) {
   // The visible label is a sibling Text, so hand it to screen readers explicitly.
   return (
     <View className="mb-3">
@@ -374,7 +379,7 @@ export function useSuccess() {
 export function DateStamp({ d }: { d: Date }) {
   return (
     <View className="mr-3 w-8 items-center">
-      <Text className="text-[11px] text-muted">{d.toLocaleDateString(undefined, { month: 'short' })}</Text>
+      <Text className="text-[11px] text-muted">{d.toLocaleDateString('en-GB', { month: 'short' })}</Text>
       <Text className="text-[17px] font-semibold leading-5 text-ink">{d.getDate()}</Text>
     </View>
   );
@@ -411,7 +416,7 @@ export const relDate = (iso: string) => {
   if (days <= 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days} days ago`;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  return d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
 };
 
 /** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */

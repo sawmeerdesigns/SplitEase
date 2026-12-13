@@ -245,17 +245,16 @@ export default function AddExpenseScreen() {
         )}
 
         {/* 1. Who it's with */}
-        <SectionTitle>With</SectionTitle>
+        <SectionTitle>Who it’s with</SectionTitle>
         {/* A group, or friends without a group: picking one clears the other. Nothing is preselected. */}
         {(!editing || groupId) && (
           <>
-            <Text className="mb-1.5 text-[13px] text-muted">Group</Text>
-            <GroupPicker selected={groupId} onPick={onScope} />
+                        <GroupPicker selected={groupId} onPick={onScope} />
           </>
         )}
         {!editing || !groupId ? (
           <>
-            <Text className="mb-1.5 mt-4 text-[13px] text-muted">{groupId ? 'Or split with people instead' : 'Or split with people'}</Text>
+            <Text className="mb-1.5 mt-4 text-[13px] text-muted">{groupId ? 'Or pick people instead' : 'Or pick people'}</Text>
             <FriendPicker selected={groupId ? [] : friendIds} onToggle={(id) => {
               if (groupId) onScope(null);
               setFriendIds((f) => (groupId ? [id] : f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
@@ -296,7 +295,7 @@ export default function AddExpenseScreen() {
           />
         </View>
         <Text className="mt-1.5 text-[13px] text-muted">
-          {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', from the description' : ''}
+          Filed under {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', guessed from the description' : ''}
           {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
         </Text>
 

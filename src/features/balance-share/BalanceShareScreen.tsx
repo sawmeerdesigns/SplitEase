@@ -113,7 +113,7 @@ export default function BalanceShareScreen() {
       {s.people.length > 6 && (
         <View className="h-12 flex-row items-center rounded-lg bg-surface pl-3.5">
           <Icon name="search" size={16} />
-          <Input value={q} onChangeText={setQ} placeholder="Find your name" autoCapitalize="words" accessibilityLabel="Find your name" className="ml-2 h-full flex-1 text-[16px] text-ink" />
+          <Input value={q} onChangeText={setQ} placeholder="Find your name" returnKeyType="search" autoCapitalize="words" accessibilityLabel="Find your name" className="ml-2 h-full flex-1 text-[16px] text-ink" />
         </View>
       )}
       {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} open={s.people.length <= 2} />)}

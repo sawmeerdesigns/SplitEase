@@ -44,7 +44,7 @@ export default function FriendDetailScreen() {
       .map((s) => ({ kind: 's' as const, date: s.date, s })),
   ].sort((a, b) => b.date.localeCompare(a.date));
 
-  const monthOf = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthOf = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const groupName = (gid: string | null) => (gid ? groups.find((g) => g.id === gid)?.name ?? 'Group' : 'Non-group');
 
   return (

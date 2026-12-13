@@ -83,7 +83,7 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
               <Text className="mb-2 mt-6 text-[13px] text-muted">Add someone else to this item</Text>
               <View className="mb-2 h-12 flex-row items-center rounded-lg bg-surface pl-3.5">
                 <Icon name="search" size={16} />
-                <Input value={q} onChangeText={setQ} placeholder="Search friends" autoCapitalize="none" accessibilityLabel="Search friends" className="ml-2 h-full flex-1 text-[16px] text-ink" />
+                <Input value={q} onChangeText={setQ} placeholder="Search friends" returnKeyType="search" autoCapitalize="none" accessibilityLabel="Search friends" className="ml-2 h-full flex-1 text-[16px] text-ink" />
               </View>
               {others.map((u) => (
                 <Pressable key={u.id} onPress={() => { haptics.tap(); add(u.id); }} accessibilityRole="button" accessibilityLabel={`Add ${u.name}`} className="min-h-14 flex-row items-center rounded-lg py-2 active:bg-surface">

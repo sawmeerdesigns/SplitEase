@@ -49,7 +49,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
   const user = (id: string) => users.find((u) => u.id === id);
   const nm = (id: string, start: boolean) => (id === me ? (start ? 'You' : 'you') : user(id)?.name ?? 'Someone');
   const status = statusOf(s);
-  const when = new Date(s.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const when = new Date(s.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const where = s.groupId ? groups.find((g) => g.id === s.groupId)?.name ?? 'Group' : 'Non-group';
 
   const answer = (accept: boolean) => answerSettlement(s, nm(s.fromId, true), accept, respondSettlement);

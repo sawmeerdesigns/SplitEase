@@ -59,7 +59,7 @@ export default function ExpenseDetailScreen() {
             <Text className="mt-2 text-sm text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} @ {e.exchangeRate} {e.currency}/{e.originalCurrency}</Text>
           )}
           <Text className="mt-2 text-[13px] text-muted">
-            {cat.label}, {group ? group.name : 'Non-group'}, {new Date(e.date).toLocaleDateString()}, added by {nm(e.createdBy)}
+            {cat.label}, {group ? group.name : 'Non-group'}, {new Date(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, added by {nm(e.createdBy)}
             {e.recurring !== 'none' ? `, repeats ${e.recurring}` : ''}
           </Text>
           {e.deletedAt && <Text className="mt-2 text-sm font-medium text-owe">Deleted {relDate(e.deletedAt)}</Text>}

@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/shared/components/Logo';
+import { Bento, Story, useVariant, VariantSwitcher } from './Prototype.web';
 import { cssVars, PALETTE } from '@/shared/theme';
 
 /**
@@ -13,6 +14,7 @@ const SIGN_UP = '/login?mode=up';
 
 export default function LandingScreen() {
   const film = useRef<HTMLVideoElement>(null);
+  const [variant, setVariant] = useVariant();
   const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); router.push(path as never); };
   const watch = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -20,6 +22,31 @@ export default function LandingScreen() {
     const v = film.current;
     if (v) { v.muted = false; v.currentTime = 0; v.controls = true; v.play().catch(() => {}); }
   };
+
+  const FILM = (
+        <section id="demo" className={`mx-auto max-w-[1120px] px-5 ${variant === 'a' ? '' : 'mt-24 sm:mt-32'}`} aria-label="Demo video">
+          <div className="fx-film overflow-hidden rounded-xl bg-surface">
+            <video
+              ref={film}
+              className="block aspect-video w-full bg-canvas object-cover"
+              src="/site/fracx-demo.mp4"
+              poster="/site/fracx-demo-poster.webp"
+              muted
+              autoPlay
+              loop
+              playsInline
+              preload="metadata"
+              title="fracX demo"
+              aria-label="fracX demo film: splitting a dinner bill by item, sharing the balances and paying by QR"
+              aria-describedby="demo-transcript"
+            >
+              Your browser can’t play this video. The narration is below.
+            </video>
+          </div>
+          <p className="mt-3 text-center text-[13px] text-muted">Screens show the demo workspace’s sample people and amounts.</p>
+          <p id="demo-transcript" className="sr-only">Narration: {NARRATION}</p>
+        </section>
+  );
 
   return (
     <div style={cssVars('dark')} className="fx-site h-full overflow-y-auto bg-canvas text-ink selection:bg-brand/40">
@@ -43,15 +70,14 @@ export default function LandingScreen() {
 
       <main>
         {/* The thesis: what it is, the two ways in, then the film itself */}
-        <section className="mx-auto max-w-[1120px] px-5 pb-10 pt-16 sm:pt-24">
+        <section className={`mx-auto max-w-[1120px] px-5 pb-10 pt-16 sm:pt-24 ${variant === 'b' ? 'flex flex-col items-center text-center' : ''}`}>
           <h1 className="fx-balance max-w-[16ch] text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-[72px]">
             Shared costs, <span className="text-brand">settled fairly</span>
           </h1>
           <p className="mt-6 max-w-[56ch] text-[17px] leading-[1.6] text-muted sm:text-[19px]">
-            fracX keeps a running ledger with your flatmates, trips and friends, down to the last paisa. Split a bill by
-            who had what, send one link to the group chat, and settle up by scanning a QR.
+            Split a bill by who had what, send one link to the group chat, and settle up by scanning a QR.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
+          <div className={`mt-9 flex flex-wrap items-center gap-3 ${variant === 'b' ? 'justify-center' : ''}`}>
             <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary fx-btn h-11 px-6 text-[15px] font-semibold">Sign up free</a>
             <a href="#demo" onClick={watch} className="fx-secondary fx-btn h-11 gap-2 pl-5 pr-6 text-[15px] font-semibold">
               <PlayIcon /> Watch the demo
@@ -59,28 +85,7 @@ export default function LandingScreen() {
           </div>
         </section>
 
-        <section id="demo" className="mx-auto max-w-[1120px] px-5" aria-label="Demo video">
-          <div className="fx-film overflow-hidden rounded-xl bg-surface">
-            <video
-              ref={film}
-              className="block aspect-video w-full bg-canvas object-cover"
-              src="/site/fracx-demo.mp4"
-              poster="/site/fracx-demo-poster.webp"
-              muted
-              autoPlay
-              loop
-              playsInline
-              preload="metadata"
-              title="fracX demo"
-              aria-label="fracX demo film: splitting a dinner bill by item, sharing the balances and paying by QR"
-              aria-describedby="demo-transcript"
-            >
-              Your browser can’t play this video. The narration is below.
-            </video>
-          </div>
-          <p className="mt-3 text-center text-[13px] text-muted">Screens show the demo workspace’s sample people and amounts.</p>
-          <p id="demo-transcript" className="sr-only">Narration: {NARRATION}</p>
-        </section>
+        {variant === 'a' ? FILM : variant === 'b' ? <><Bento />{FILM}</> : <><Story />{FILM}</>}
 
         <section className="mx-auto mt-20 max-w-[1120px] px-5 sm:mt-24" aria-labelledby="promise">
           <h2 id="promise" className="sr-only">What fracX promises</h2>
@@ -94,6 +99,8 @@ export default function LandingScreen() {
           </ul>
         </section>
 
+        {variant === 'a' && (
+          <>
         {/* The manual: one feature per row, its real screen beside it */}
         <div id="features" className="mx-auto mt-24 max-w-[1120px] px-5 sm:mt-32">
           <h2 className="fx-balance max-w-[20ch] text-[32px] font-semibold leading-tight tracking-[-0.025em] sm:text-[44px]">How fracX works, screen by screen</h2>
@@ -156,6 +163,10 @@ export default function LandingScreen() {
           <p>Insights adds up your share across every group: month by month, by category, and what is still outstanding either way.</p>
           <List items={['Activity keeps a record of every change: who added, edited or deleted what', 'Notifications for new expenses, payments to confirm, and groups you’re added to']} />
         </Feature>
+          </>
+        )}
+
+        <MoneyFlow />
 
         <section id="more" className="mx-auto mt-28 max-w-[1120px] px-5 sm:mt-36">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">And the rest of the manual</h2>
@@ -200,6 +211,8 @@ export default function LandingScreen() {
         </section>
       </main>
 
+      <VariantSwitcher value={variant} onChange={setVariant} />
+
       <footer>
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
           <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX. All rights reserved.</span>
@@ -233,6 +246,29 @@ function Feature({ id, title, shots, flip, children }: { id: string; title: stri
           />
         ))}
       </div>
+    </section>
+  );
+}
+
+/** How money moves: fracX keeps the ledger, people pay each other directly. The worry it answers: is this a wallet? */
+function MoneyFlow() {
+  const steps: [string, string, string][] = [
+    ['receipt', 'You add the bill', 'fracX works out each person’s share, to the paisa.'],
+    ['people', 'Everyone sees who owes whom', 'In the app, or from one link with no account.'],
+    ['qr-code', 'They pay you directly', 'By scanning your eSewa, Khalti or bank QR. You confirm, the balance clears.'],
+  ];
+  return (
+    <section id="money" className="mx-auto mt-28 max-w-[1120px] px-5 sm:mt-36" aria-labelledby="money-title">
+      <h2 id="money-title" className="fx-balance max-w-[22ch] text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">fracX keeps the ledger. The money goes straight to your friends.</h2>
+      <ol className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-8">
+        {steps.map(([icon, t, d]) => (
+          <li key={t}>
+            <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface"><Ionicons name={`${icon}-outline` as never} size={22} color={INK} /></span>
+            <p className="mt-5 text-[17px] font-semibold">{t}</p>
+            <p className="mt-1.5 max-w-[34ch] text-[15px] leading-[1.6] text-muted">{d}</p>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -302,7 +338,7 @@ const SITE_CSS = `
 .fx-secondary:hover { background: rgb(var(--line)); }
 .fx-site a:focus-visible, .fx-site summary:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 .fx-film { box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7); }
-.fx-phone { box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.75); }
+.fx-phone, .fx-shadow { box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.75); }
 .fx-faq summary::-webkit-details-marker { display: none; }
 .fx-faq[open] .fx-chev { transform: rotate(180deg); }
 .fx-chev { display: inline-flex; transition: transform .25s cubic-bezier(0.2,0,0,1); }

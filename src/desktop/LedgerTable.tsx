@@ -16,7 +16,7 @@ import { FOCUS } from './Sidebar';
 export type LedgerItem = { kind: 'e'; e: Expense; net: number; involved: boolean } | { kind: 's'; s: Settlement };
 type Row = LedgerItem & { id: string; date: string };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const tone = (v: number) => (v > 0 ? 'text-owed' : v < 0 ? 'text-owe' : 'text-muted');
 
 /**

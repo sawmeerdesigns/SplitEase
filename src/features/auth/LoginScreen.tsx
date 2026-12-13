@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, type TextInputInstance, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 // eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
@@ -17,6 +17,8 @@ export default function LoginScreen() {
   const [mode, setMode] = useState<'in' | 'up'>(params.mode === 'up' ? 'up' : 'in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setErrorText] = useState('');
@@ -95,9 +97,9 @@ export default function LoginScreen() {
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
             <Text className="my-4 text-center text-xs text-muted">or with email</Text>
-            {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" />}
-            <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-            <Field label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" onSubmitEditing={submit} />
+            {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />}
+            <Field ref={emailRef} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} />
+            <Field ref={passwordRef} label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" returnKeyType="go" onSubmitEditing={submit} />
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}
             {!!info && <Text className="mb-3 text-sm text-owed">{info}</Text>}
             <View className="mt-1"><Button title={mode === 'in' ? 'Sign in' : 'Create account'} pending={busy && (mode === 'in' ? 'Signing in…' : 'Creating account…')} onPress={submit} /></View>

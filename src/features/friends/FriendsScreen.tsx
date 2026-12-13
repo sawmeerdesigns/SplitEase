@@ -76,7 +76,7 @@ export default function FriendsScreen() {
             </Pressable>
             <View className="mb-4 h-12 flex-row items-center rounded-lg bg-surface px-3.5">
               <Icon name="search" size={16} />
-              <Input value={q} onChangeText={setQ} placeholder="Search your friends" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
+              <Input value={q} onChangeText={setQ} placeholder="Search your friends" returnKeyType="search" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
             </View>
           </>
         ) : undefined

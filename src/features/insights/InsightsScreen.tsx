@@ -38,8 +38,8 @@ export default function InsightsScreen() {
   const r = insightsFor({ expenses, settlements, groups }, me, cur, { convert });
   const money = (v: number) => formatMoney(v, cur);
   const name = (id: string) => (id === me ? 'You' : users.find((u) => u.id === id)?.name ?? 'Someone');
-  const months = r.monthly.map((m) => ({ label: new Date(m.year, m.month, 1).toLocaleDateString(undefined, { month: 'short' }), value: m.value }));
-  const note = convert ? `All currencies converted to ${cur} at reference rates` : `Only amounts recorded in ${cur}`;
+  const months = r.monthly.map((m) => ({ label: new Date(m.year, m.month, 1).toLocaleDateString('en-GB', { month: 'short' }), value: m.value }));
+  const note = convert ? `all currencies converted to ${cur} at reference rates` : `counting amounts in ${cur}`;
   const history = allPayments ? r.settlements : r.settlements.slice(0, 5);
 
   return (
@@ -63,7 +63,7 @@ export default function InsightsScreen() {
       <Card>
         <Text className="text-[13px] text-muted">Your share</Text>
         <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{money(r.yourShare)}</Text>
-        <Text className="mt-0.5 text-xs text-muted">You paid {money(r.youPaid)}, {note}</Text>
+        <Text className="mt-0.5 text-[13px] text-muted">You paid {money(r.youPaid)}, {note}</Text>
       </Card>
 
       <SectionTitle>Outstanding</SectionTitle>

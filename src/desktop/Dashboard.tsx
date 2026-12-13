@@ -51,7 +51,7 @@ export function Dashboard() {
   const totals = totalsByCurrency(fb);
   const active = groups.filter((g) => Object.values(groupBalances(data, g.id)).some((v) => v !== 0)).length;
   const r = insightsFor({ expenses, settlements, groups }, me, defaultCurrency);
-  const months = r.monthly.map((m) => ({ label: new Date(m.year, m.month, 1).toLocaleDateString(undefined, { month: 'short' }), value: m.value }));
+  const months = r.monthly.map((m) => ({ label: new Date(m.year, m.month, 1).toLocaleDateString('en-GB', { month: 'short' }), value: m.value }));
   const thisMonth = months[months.length - 1]?.value ?? 0;
   const top = users
     .filter((u) => u.id !== me && fb[u.id]?.total)

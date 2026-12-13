@@ -109,7 +109,7 @@ function SearchSheet({ open, onClose, title, placeholder, items, selected, onPic
         <ScrollView contentContainerClassName="px-4 pb-8" keyboardShouldPersistTaps="handled">
           <View className="mb-3 h-12 flex-row items-center rounded-xl bg-surface pl-3.5">
             <Icon name="search" size={16} />
-            <Input value={q} onChangeText={setQ} autoFocus placeholder={placeholder} autoCapitalize="none" accessibilityLabel={placeholder} className="ml-2 h-full flex-1 text-[16px] text-ink" />
+            <Input value={q} onChangeText={setQ} autoFocus placeholder={placeholder} returnKeyType="search" autoCapitalize="none" accessibilityLabel={placeholder} className="ml-2 h-full flex-1 text-[16px] text-ink" />
           </View>
           {addFriend && (adding ? (
             <View className="mb-3 rounded-xl bg-surface p-3">
