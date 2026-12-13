@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 // eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
@@ -11,7 +11,9 @@ import { Button, Field } from '@/shared/components/ui';
 
 export default function LoginScreen() {
   const loginDemo = useStore((s) => s.loginDemo);
-  const [mode, setMode] = useState<'in' | 'up'>('in');
+  // The website's "Sign up" opens /login?mode=up
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<'in' | 'up'>(params.mode === 'up' ? 'up' : 'in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

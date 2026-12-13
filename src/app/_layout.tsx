@@ -50,8 +50,11 @@ export default function RootLayout() {
         {/* Every screen uses the same AppBar; forms are pushed like any page (not modals) so they get the same back button */}
         <Stack screenOptions={{ header: appHeader, contentStyle: { backgroundColor: PALETTE[scheme].canvas } }}>
           {/* Signed out, every screen but login redirects there (deep links, reloads, browser Back) */}
-          <Stack.Protected guard={hasSession}>
+          {/* "/" signed out: the website on the web, sign-in in the apps. Other pages below go to sign-in */}
+          <Stack.Protected guard={hasSession} redirectTo={Platform.OS === 'web' ? '/welcome' : '/login'}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack.Protected>
+          <Stack.Protected guard={hasSession} redirectTo="/login">
             <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
             <Stack.Screen name="expense/[id]" options={{ title: 'Expense' }} />
             <Stack.Screen name="expense/add" options={{ title: 'Add expense' }} />
@@ -68,6 +71,10 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
             <Stack.Screen name="activity" options={{ title: 'Activity' }} />
             <Stack.Screen name="insights" options={{ title: 'Insights' }} />
+          </Stack.Protected>
+          {/* The website: web, signed out only */}
+          <Stack.Protected guard={!hasSession && Platform.OS === 'web'} redirectTo="/">
+            <Stack.Screen name="welcome" options={{ headerShown: false, title: 'fracX: shared costs, settled fairly' }} />
           </Stack.Protected>
           <Stack.Screen name="login" options={{ headerShown: false }} />
           {/* Public: linked from Google's sign-in consent screen */}
