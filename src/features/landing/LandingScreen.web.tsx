@@ -27,7 +27,7 @@ export default function LandingScreen() {
       <header className="sticky top-0 z-10 border-b border-line/60 bg-canvas/85 backdrop-blur">
         <nav className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5" aria-label="Main">
           <a href="/" className="flex items-center gap-2.5 rounded-lg" aria-label="fracX home">
-            <Logo size={30} />
+            <span aria-hidden><Logo size={30} /></span>
             <span className="text-[19px] font-semibold tracking-tight">fracX</span>
           </a>
           <div className="flex items-center gap-1 sm:gap-2">
@@ -56,7 +56,6 @@ export default function LandingScreen() {
               <PlayIcon /> Watch the demo
             </a>
           </div>
-          <p className="mt-4 text-sm text-muted">No ads, no daily limits. Your friends don’t need an account to see what they owe.</p>
         </section>
 
         <section id="demo" className="mx-auto max-w-[1120px] px-5" aria-label="Demo video">
@@ -71,10 +70,27 @@ export default function LandingScreen() {
               loop
               playsInline
               preload="metadata"
-              aria-label="fracX demo: splitting a dinner bill by item, sharing the balances and paying by QR"
-            />
+              title="fracX demo"
+              aria-label="fracX demo film: splitting a dinner bill by item, sharing the balances and paying by QR"
+              aria-describedby="demo-transcript"
+            >
+              Your browser can’t play this video. The narration is below.
+            </video>
           </div>
           <p className="mt-3 text-center text-[13px] text-muted">Screens show the demo workspace’s sample people and amounts.</p>
+          <p id="demo-transcript" className="sr-only">Narration: {NARRATION}</p>
+        </section>
+
+        <section className="mx-auto mt-20 max-w-[1120px] px-5 sm:mt-24" aria-labelledby="promise">
+          <h2 id="promise" className="sr-only">What fracX promises</h2>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {PROMISES.map(([t, d]) => (
+              <li key={t} className="rounded-[20px] bg-surface px-6 py-6">
+                <p className="text-[18px] font-semibold">{t}</p>
+                <p className="mt-1.5 text-[15px] leading-[1.6] text-muted">{d}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* The manual: one feature per row, its real screen beside it */}
@@ -147,7 +163,7 @@ export default function LandingScreen() {
           </div>
           <dl className="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {MORE.map(([t, d]) => (
-              <div key={t} className="border-t border-line pt-5">
+              <div key={t}>
                 <dt className="text-[16px] font-semibold">{t}</dt>
                 <dd className="mt-2 text-[15px] leading-[1.6] text-muted">{d}</dd>
               </div>
@@ -157,9 +173,9 @@ export default function LandingScreen() {
 
         <section id="faq" className="mx-auto mt-28 max-w-[760px] px-5 sm:mt-36">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">Questions</h2>
-          <div className="mt-8 divide-y divide-line border-y border-line">
+          <div className="mt-8 divide-y divide-line">
             {FAQ.map(([q, a]) => (
-              <details key={q} className="fx-faq group py-5">
+              <details key={q} className="fx-faq group py-5 first:pt-0 last:pb-0">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-md text-[17px] font-medium">
                   {q}
                   <span className="fx-chev text-muted" aria-hidden>+</span>
@@ -172,7 +188,7 @@ export default function LandingScreen() {
 
         <section className="mx-auto mt-28 max-w-[1120px] px-5 pb-24 sm:mt-36">
           <div className="rounded-[24px] border border-line bg-surface px-6 py-14 text-center sm:py-20">
-            <div className="mx-auto mb-6 w-fit"><Logo size={56} /></div>
+            <div className="mx-auto mb-6 w-fit" aria-hidden><Logo size={56} /></div>
             <h2 className="fx-balance mx-auto max-w-[18ch] text-[32px] font-semibold leading-tight tracking-[-0.025em] sm:text-[48px]">Start your first group tonight</h2>
             <p className="mx-auto mt-4 max-w-[46ch] text-[17px] leading-[1.6] text-muted">Sign up with Google or email. Add your flatmates or friends, and split the next bill as it happens.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -185,10 +201,10 @@ export default function LandingScreen() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
-          <span className="flex items-center gap-2"><Logo size={20} /> fracX, shared costs settled fairly</span>
+          <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX. All rights reserved.</span>
           <span className="flex gap-5">
             <a href="/login" onClick={go('/login')} className="hover:text-ink">Sign in</a>
-            <a href="/privacy" onClick={go('/privacy')} className="hover:text-ink">Privacy</a>
+            <a href="/privacy" onClick={go('/privacy')} className="hover:text-ink">Privacy policy</a>
           </span>
         </div>
       </footer>
@@ -236,6 +252,15 @@ function List({ items }: { items: string[] }) {
 const PlayIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
 );
+
+const PROMISES: [string, string][] = [
+  ['No ads', 'Nothing between you and your balances.'],
+  ['No daily limits', 'Add as many expenses as the trip needs.'],
+  ['Friends don’t need an account', 'They see what they owe from one link.'],
+];
+
+// The film's voiceover, word for word: the video's text alternative
+const NARRATION = 'Four friends. One dinner bill. Who pays what? Add each item from the bill, then tap who had it. Sita had two lemon teas, so she pays for two. Everyone pays for what they had, with VAT and service shared fairly. fracX works out who pays whom, in the fewest payments. Send one link to the group chat. No account needed. Scan their QR, and you’re settled. fracX. Shared costs, settled fairly.';
 
 const MORE: [string, string][] = [
   ['Guests', 'Add someone by name when they have no account. When they sign up, link the guest and their history moves with them.'],
