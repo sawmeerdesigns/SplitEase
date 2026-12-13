@@ -399,6 +399,24 @@ await as(C,'SHARE C cannot list summaries', `select token from shared_summaries`
 await as(B,'SHARE B (group member) cannot list A\'s links either', `select token from shared_summaries`, (o) => o === '[]');
 await as(B,'SHARE B cannot revoke A\'s link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o === '[]');
 await as(A,'SHARE A revokes own link', `delete from shared_summaries where token='${TOK}' returning token`, (o) => o.includes(TOK));
+// Public balance links (balance_shares): group / friend summaries readable by token, never listable
+const bs = (kind, subj, by, tok = '') => `insert into balance_shares(${tok ? 'token,' : ''}kind,subject_id,created_by,payload) values (${tok ? `'${tok}',` : ''}'${kind}','${subj}','${by}','{"title":"Trip"}') returning token`;
+await as(A,'BAL A shares a group A is in', bs('group',G9,A,'bal_aaaaaaaaaaaaaaaaaaaaaaaa'), true);
+await as(C,'BAL outsider C cannot share A\'s group', bs('group',G9,C), false);
+await as(C,'BAL C cannot share as A', bs('friend',B,A), false);
+await as(A,'BAL one live link per group per person', bs('group',G9,A), false);
+await as(A,'BAL a short (guessable) token is refused', bs('friend',B,A,'short'), false);
+await as(A,'BAL A shares a friend balance', bs('friend',B,A,'bal_ffffffffffffffffffffffff'), true);
+await as(C,'BAL anyone with the token reads it', `select get_balance_share('bal_aaaaaaaaaaaaaaaaaaaaaaaa') p`, (o) => o.includes('Trip') && o.includes('updated_at'));
+await as(C,'BAL a wrong token reads nothing', `select get_balance_share('bal_zzzzzzzzzzzzzzzzzzzzzzzz') p`, (o) => o === '[{"p":null}]');
+await as(C,'BAL C cannot list links', `select token from balance_shares`, (o) => o === '[]');
+await as(B,'BAL B (group member) cannot list A\'s links', `select token from balance_shares`, (o) => o === '[]');
+await as(B,'BAL B cannot change A\'s link', `update balance_shares set payload='{"title":"x"}' returning token`, (o) => o === '[]');
+await as(A,'BAL A refreshes own link', `update balance_shares set payload='{"title":"Trip 2"}', updated_at=now() where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa' returning token`, (o) => o.includes('bal_a'));
+await as(A,'BAL A cannot move a link to another group', `update balance_shares set subject_id='${G9E}' where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa' returning token`, false);
+await as(B,'BAL B cannot stop A\'s link', `delete from balance_shares where token='bal_ffffffffffffffffffffffff' returning token`, (o) => o === '[]');
+await as(A,'BAL A stops own link', `delete from balance_shares where token='bal_ffffffffffffffffffffffff' returning token`, (o) => o.includes('bal_f'));
+await as(C,'BAL a stopped link reads nothing', `select get_balance_share('bal_ffffffffffffffffffffffff') p`, (o) => o === '[{"p":null}]');
 // Group photos: <group id>/... in the private group-photos bucket, for that group's members only
 const gp = `${G9}/photo.jpg`;
 await as(A,'GP member A uploads the group photo', `insert into storage.objects(bucket_id,name) values ('group-photos','${gp}')`, true);

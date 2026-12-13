@@ -76,6 +76,8 @@ export default function RootLayout() {
           <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
           {/* A public share link (/s/<token>): readable without an account */}
           <Stack.Screen name="s/[token]" options={{ title: 'Shared expense' }} />
+          {/* A public balance link (/b/<token>): a group's or a friend's balances, readable without an account */}
+          <Stack.Screen name="b/[token]" options={{ title: 'Balances' }} />
           {/* Opened from the emailed reset link, signed in or not */}
           <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
         </Stack>

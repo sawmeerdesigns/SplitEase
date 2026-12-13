@@ -16,6 +16,7 @@ import { removeMemberRemote } from '@/infrastructure/supabase/repositories/group
 import { labelFor } from '@/core/people/people';
 import { SettlementCard } from '@/shared/components/SettlementCard';
 import { useDesktop } from '@/shared/hooks/useDesktop';
+import { ShareBalanceButton } from '@/features/balance-share';
 import { LedgerTable } from '@/shared/components/DesktopViews';
 import { pickPhoto } from './pickPhoto';
 import { toast } from '@/shared/components/Toast';
@@ -91,6 +92,7 @@ export default function GroupDetailScreen() {
             </View>
             {transfers.length > 0 && <View className="flex-1"><Button variant="secondary" icon="add" title="Expense" onPress={addExpense} /></View>}
           </View>
+          {expenses.some((e) => e.groupId === g.id && !e.deletedAt) && <View className="mt-2"><ShareBalanceButton kind="group" subjectId={g.id} /></View>}
         </View>
 
         {/* Balances carousel: one fixed card width, figures centred */}

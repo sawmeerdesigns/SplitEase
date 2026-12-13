@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useStore, useMe } from '@/store';
+import { ShareBalanceButton } from '@/features/balance-share';
 import { friendBalances } from '@/core/balances/balances';
 import { pairwiseDebts } from '@/core/debt-simplification/debtSimplifier';
 import { formatMoney } from '@/core/money/currency';
@@ -81,6 +82,7 @@ export default function FriendDetailScreen() {
             {bal.total > 0 && <View className="flex-1"><Button variant="secondary" title="Remind" onPress={() => sendReminder(friend, bal.total, defaultCurrency, logReminder)} /></View>}
             <View className="flex-1"><Button variant={bal.lines.length ? 'secondary' : 'primary'} icon="add" title="Expense" onPress={() => router.push({ pathname: '/expense/add', params: { friendId: friend.id } })} /></View>
           </View>
+          {bal.lines.length > 0 && <View className="mt-2"><ShareBalanceButton kind="friend" subjectId={friend.id} /></View>}
           {!friend.guest && (
             <View className="mt-2"><Button small variant="ghost" icon="qr-code" title={`View ${first}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: friend.id } })} /></View>
           )}

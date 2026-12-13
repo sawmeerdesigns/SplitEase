@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { useStore } from '@/store';
 import { syncNow } from '@/infrastructure/supabase/repositories/sync.repo';
+import { refreshBalanceShares } from '@/infrastructure/supabase/repositories/balanceShare.repo';
 
 // ---------- Triggers: after local edits (debounced), on app start, on foreground, retry on failure ----------
 
@@ -11,10 +12,14 @@ export function scheduleSync(delay = 1500) {
     const s = useStore.getState();
     if (s.session?.mode === 'demo') s.runRecurring(); // cloud runs it inside doSync, after the pull
     if (s.session?.mode !== 'cloud') return;
-    syncNow().catch((e) => {
-      console.warn('sync failed, retrying in 30s', e);
-      scheduleSync(30000);
-    });
+    syncNow().then(
+      // public balance links follow the app: republish any whose numbers moved (a failure here never retries sync)
+      () => refreshBalanceShares().catch((e) => console.warn('balance links not refreshed', e)),
+      (e) => {
+        console.warn('sync failed, retrying in 30s', e);
+        scheduleSync(30000);
+      },
+    );
   }, delay);
 }
 
