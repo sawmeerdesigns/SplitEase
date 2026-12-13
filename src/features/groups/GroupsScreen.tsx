@@ -86,6 +86,8 @@ export default function GroupsScreen() {
           title="No groups yet"
           body="Make one for a flat, a trip or a lunch crew and split costs in seconds"
           action={{ label: 'Start a group', onPress: () => router.push('/group/new') }}
+          // The non-group card follows: don't push it under the tab bar with a screen-height spacer
+          inline={nonGroup.length > 0}
         />
       }
       ItemSeparatorComponent={() => <View className="h-3" />}

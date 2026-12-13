@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Link preview card (Open Graph). Render: rsvg-convert -w 1200 -h 630 assets/brand/og-image.svg -o public/og-image.png -->
+  <rect width="1200" height="630" fill="#121212"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <g transform="translate(64 52)">
+      <rect width="44" height="44" rx="10" fill="#191919"/>
+      <clipPath id="a"><polygon points="51.6,-37 -10.4,79.6 -68.7,48.6 -6.7,-68"/></clipPath>
+      <circle cx="22" cy="22" r="16.5" fill="#d4d4d4" clip-path="url(#a)"/>
+      <clipPath id="b"><polygon points="54.4,-35.5 -7.6,81 50.7,112 112.6,-4.5"/></clipPath>
+      <circle cx="22" cy="22" r="16.5" fill="#447acb" clip-path="url(#b)"/>
+      <text x="60" y="31" font-size="26" font-weight="600" fill="#e5e5e5">fracX</text>
+    </g>
+    <text x="1136" y="82" font-size="24" fill="#8a8a8a" text-anchor="end">Shared expenses, in rupees</text>
+    <text x="64" y="320" font-size="76" font-weight="500" fill="#f2f2f2" letter-spacing="-2">Split bills, by the item,</text>
+    <text x="64" y="408" font-size="76" font-weight="500" fill="#f2f2f2" letter-spacing="-2">and settle up <tspan fill="#447acb">without the maths</tspan></text>
+    <text x="64" y="566" font-size="24" fill="#8a8a8a">Groups, friends, receipt scan and payment QRs</text>
+    <text x="1136" y="566" font-size="24" fill="#8a8a8a" text-anchor="end">fracx.vercel.app</text>
+  </g>
+</svg>
