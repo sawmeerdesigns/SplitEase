@@ -3,7 +3,8 @@ import { Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
-import { IconButton } from './ui';
+import { Button, IconButton } from './ui';
+import { Logo } from './Logo';
 import { useStore } from '@/store';
 import { visibleNotifications } from '@/core/notifications/notifications';
 import { useDesktop } from '../hooks/useDesktop';
@@ -31,6 +32,22 @@ export function AppBar({ title, onBack: onBackProp, search: searchProp = true, b
         {actions}
         {bell && <Bell />}
         {search && <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />}
+      </View>
+    </View>
+  );
+}
+
+/** Shared links (no account needed): the brand, and a way into fracX. Same column as the page below it. */
+function PublicBar() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: insets.top }} className="bg-canvas">
+      <View className="mx-auto h-14 w-full max-w-[720px] flex-row items-center justify-between px-4">
+        <View className="flex-row items-center gap-2" accessibilityRole="header">
+          <Logo size={28} />
+          <Text className="text-[18px] font-semibold tracking-tight text-ink">fracX</Text>
+        </View>
+        <Button small title="Visit fracX" onPress={() => router.replace('/')} />
       </View>
     </View>
   );
@@ -66,5 +83,7 @@ export function appHeader({ navigation, route, options, back }: HeaderProps) {
   const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) || PUBLIC_LINKS.has(route.name) ? undefined : () => router.replace('/');
   // Friends: scan a friend's profile QR to add them (phone only; the camera isn't used on the web).
   const actions = route.name === 'friends' && Platform.OS !== 'web' ? <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} /> : undefined;
+  // Public links: the brand instead of a page title (the page's own heading says what it is), and a way in
+  if (PUBLIC_LINKS.has(route.name)) return <PublicBar />;
   return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name) && !PUBLIC_LINKS.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
 }

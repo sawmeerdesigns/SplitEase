@@ -9,6 +9,7 @@ import { anchorDayOf, nextOccurrence, occurrenceId, occurrenceOf } from '@/core/
 import { initialStatus, respond } from '@/core/settlements/settlements';
 import { linkGuestLocally } from '@/core/people/guestLink';
 import { DEFAULT_PREFS } from '@/core/notifications/notifications';
+import type { Imported } from '@/core/sharing/backupImport';
 
 export interface Session { userId: string; mode: 'demo' | 'cloud' }
 
@@ -70,6 +71,8 @@ interface State extends Data {
   setPaymentProfile(userId: string, p: PaymentProfile | null): void;
   logReminder(friendId: string): void;
   runRecurring(): void;
+  /** Add a backup made in another account (core/sharing/backupImport), queued for sync like any change. */
+  importRows(rows: Imported): void;
 }
 
 const empty: Data = { users: [], groups: [], expenses: [], settlements: [], activity: [], notifications: [], paymentProfiles: [] };
@@ -243,6 +246,16 @@ export const useStore = create<State>()(
         },
         setPaymentProfile(userId, p) {
           set((s) => ({ paymentProfiles: [...s.paymentProfiles.filter((x) => x.userId !== userId), ...(p ? [p] : [])] }));
+        },
+        importRows(r) {
+          set((s) => ({
+            users: [...s.users, ...r.guests],
+            groups: [...r.groups, ...s.groups],
+            expenses: [...r.expenses, ...s.expenses].sort((a, b) => b.date.localeCompare(a.date)),
+            settlements: [...r.settlements, ...s.settlements],
+          }));
+          touch(...r.guests.map((x) => x.id), ...r.groups.map((x) => x.id), ...r.expenses.map((x) => x.id), ...r.settlements.map((x) => x.id));
+          log('group_updated', `${ME()} imported a backup: ${r.groups.length} group${r.groups.length === 1 ? '' : 's'}, ${r.expenses.length} expense${r.expenses.length === 1 ? '' : 's'} and ${r.settlements.length} payment${r.settlements.length === 1 ? '' : 's'}`);
         },
         logReminder(friendId) {
           log('reminder', `${ME()} sent a reminder to @{${friendId}}`);

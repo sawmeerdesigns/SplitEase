@@ -1,7 +1,7 @@
 import { type ComponentRef, useRef, useState } from 'react';
-import { Platform, ScrollView, Share, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { router, useScrollToTop } from 'expo-router';
-import { useStore, useMe } from '@/store';
+import { COLORS, useStore, useMe } from '@/store';
 import { CATEGORIES } from '@/core/categories/categories';
 import { localDate } from '@/core/sharing/expenseSummary';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
@@ -14,6 +14,9 @@ import { ChangePassword, ProfileCard } from './ProfileEditor';
 import type { Currency, NotificationPrefs } from '@/core/types';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { AccountSettings } from '@/shared/components/DesktopViews';
+import { importBackup, parseBackup } from '@/core/sharing/backupImport';
+import { uid } from '@/core/ids/id';
+import { pickTextFile, saveTextFile } from '@/infrastructure/backup-file';
 const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export const PREFS: [keyof NotificationPrefs, string, string][] = [
@@ -22,17 +25,8 @@ export const PREFS: [keyof NotificationPrefs, string, string][] = [
   ['payments', 'Payments', 'Payments to confirm, confirmed or rejected'],
 ];
 
-async function exportFile(name: string, mime: string, content: string) {
-  if (Platform.OS === 'web') {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
-    a.download = name;
-    a.click();
-    return;
-  }
-  // ponytail: native shares the text via the OS sheet (Mail, Drive, Notes…). Add expo-file-system + expo-sharing for a real file attachment if needed.
-  await Share.share({ title: name, message: content });
-}
+const exportFile = (name: string, mime: string, content: string) =>
+  saveTextFile(name, mime, content).catch((e: any) => notify('Couldn’t save the file', e?.message ?? String(e)));
 
 export default function AccountScreen() {
   const me = useMe();
@@ -57,7 +51,29 @@ export default function AccountScreen() {
   };
   const exportJson = () => {
     const { users, groups, expenses, settlements, activity, notifications } = s;
-    exportFile('fracx-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), users, groups, expenses, settlements, activity, notifications }, null, 2));
+    exportFile('fracx-backup.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), meId: me, users, groups, expenses, settlements, activity, notifications }, null, 2));
+  };
+
+  /** A backup from another account (or this one) is added as a copy: see core/sharing/backupImport. */
+  const importJson = async () => {
+    try {
+      const text = await pickTextFile();
+      if (text === null) return;
+      const st = useStore.getState();
+      const rows = importBackup(parseBackup(text), me, {
+        newId: uid, myEmail: st.users.find((u) => u.id === me)?.email, note: 'Imported from a backup',
+        colorFor: (i) => COLORS[(st.users.length + i) % COLORS.length],
+      });
+      if (!rows.groups.length && !rows.expenses.length && !rows.settlements.length) return notify('Nothing to import', 'That backup has no groups, expenses or payments you were part of.');
+      const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+      const what = `${n(rows.groups.length, 'group')}, ${n(rows.expenses.length, 'expense')}, ${n(rows.settlements.length, 'payment')} and ${n(rows.guests.length, 'person', 'people')}`;
+      if (!(await confirm('Import this backup?', `Adds ${what} to this account as a copy. People come in as guests; you can link them to their accounts later. Your current data stays.`))) return;
+      st.importRows(rows);
+      if (st.session?.mode === 'cloud') syncNow().catch(() => {}); // failures stay queued and retry
+      notify('Backup imported', `Added ${what}.`);
+    } catch (e: any) {
+      notify('Couldn’t import that file', e?.message ?? String(e));
+    }
   };
 
   /** Cloud: the profile row is updated first (it's the source of truth on every device), then this device. */
@@ -96,7 +112,7 @@ export default function AccountScreen() {
 
   if (desktop) {
     const resetDemo = async () => (await confirm('Reset demo?', 'All demo changes will be replaced with fresh sample data.')) && s.loginDemo();
-    return <AccountSettings a={{ saveSetting, exportCsv, exportJson, doSync, syncing, resetDemo, logout }} />;
+    return <AccountSettings a={{ saveSetting, exportCsv, exportJson, importJson, doSync, syncing, resetDemo, logout }} />;
   }
 
   return (
@@ -139,6 +155,10 @@ export default function AccountScreen() {
         <View className="flex-1"><Button variant="secondary" icon="download" title="CSV" onPress={exportCsv} /></View>
         <View className="flex-1"><Button variant="secondary" icon="download" title="JSON backup" onPress={exportJson} /></View>
       </View>
+
+      <SectionTitle>Import</SectionTitle>
+      <Button variant="secondary" icon="cloud-upload" title="Import a JSON backup" onPress={importJson} />
+      <Text className="mt-2 text-xs text-muted">Moving from another account? Download its JSON backup there, then import it here. It’s added as a copy.</Text>
 
       {s.session?.mode === 'cloud' && (
         <>

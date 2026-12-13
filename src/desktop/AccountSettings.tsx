@@ -14,6 +14,7 @@ export interface AccountActions {
   saveSetting: (patch: { defaultCurrency?: Currency; notificationPrefs?: NotificationPrefs }) => void;
   exportCsv: () => void;
   exportJson: () => void;
+  importJson: () => void;
   doSync: () => void;
   syncing: boolean;
   resetDemo: () => void;
@@ -60,7 +61,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
     { page: 'qr', label: 'Payment QR', icon: 'qr-code' },
     { page: 'preferences', label: 'Currency and notifications', icon: 'options' },
     ...(cloud ? [{ page: 'password' as const, label: 'Password', icon: 'key' }] : []),
-    { page: 'data', label: cloud ? 'Export and sync' : 'Export', icon: 'download' },
+    { page: 'data', label: cloud ? 'Backup and sync' : 'Backup', icon: 'download' },
     { page: 'session', label: 'Session', icon: 'log-out' },
   ];
   const current = nav.find((n) => n.page === page) ?? nav[0];
@@ -127,6 +128,12 @@ export function AccountSettings({ a }: { a: AccountActions }) {
                   </SettingsRow>
                   <SettingsRow label="Full backup as JSON" description="People, groups, expenses, payments, activity and notifications">
                     <button type="button" onClick={a.exportJson} className={SECONDARY}>Download JSON</button>
+                  </SettingsRow>
+                </Card>
+                <SectionLabel>Import</SectionLabel>
+                <Card>
+                  <SettingsRow label="Import a JSON backup" description="From another fracX account, added here as a copy. People come in as guests">
+                    <button type="button" onClick={a.importJson} className={SECONDARY}>Choose file</button>
                   </SettingsRow>
                 </Card>
                 {cloud && (
