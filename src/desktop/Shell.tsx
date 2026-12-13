@@ -1,6 +1,5 @@
 // Adapted from BoardUI (MIT), components/application/app-shell/app-shell.tsx. See ./LICENSE-BoardUI.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { usePathname } from 'expo-router';
 import { desktopDialogs } from '@/shared/components/ui';
 import { useStore } from '@/store';
 import { Sidebar, TopBar } from './Sidebar';
@@ -8,18 +7,15 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { Toaster } from './Toaster';
 import { toast, clearToasts } from './toasts';
 import { CommandPalette } from './CommandPalette';
-import { isWideRoute } from './layout';
 
 /**
- * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack: a 1100px column for routes
- * with a desktop layout (./layout), 720px for screens that keep their mobile layout. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
+ * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack, full width. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
  * Loaded lazily from shared/components/DesktopShell.web.tsx.
  */
 export default function Shell({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<ConfirmRequest | null>(null);
   const pending = useRef<ConfirmRequest | null>(null); // the open confirm, readable from handlers and cleanup
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const wide = isWideRoute(usePathname());
 
   const answer = (ok: boolean) => {
     pending.current?.resolve(ok);
@@ -70,7 +66,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       <Sidebar />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar onSearch={() => setPaletteOpen(true)} />
-        <div className={`flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl ${wide ? 'max-w-[1100px]' : 'max-w-[720px]'}`}>{children}</div>
+        {/* Full width, so empty states centre on the page; forms cap their own width (KeyboardScreen) */}
+        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl">{children}</div>
       </main>
       <ConfirmDialog request={request} onDone={answer} />
       <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />

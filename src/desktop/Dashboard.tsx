@@ -66,9 +66,9 @@ export function Dashboard() {
       <nav aria-label="Quick actions" className="grid grid-cols-5 gap-3">
         {QUICK.map((q) => (
           <a key={q.label} href={String(q.href)} onClick={inApp(() => router.push(q.href))}
-            className={`flex items-center gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={18} color="#d4d4d4" /></span>
-            <span className="min-w-0 truncate text-sm font-medium text-ink">{q.label}</span>
+            className={`flex h-12 items-center justify-center gap-2 rounded-full border border-line px-4 transition-colors hover:border-brand hover:bg-brand-soft ${FOCUS}`}>
+            <Icon name={q.icon} size={18} color="#447acb" />
+            <span className="min-w-0 truncate text-sm font-semibold text-ink">{q.label}</span>
           </a>
         ))}
       </nav>

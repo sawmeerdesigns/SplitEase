@@ -12,6 +12,7 @@ import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/
 import { cssInterop } from 'nativewind';
 import { SPRING, useMotion } from './motion';
 import { useColors } from '@/shared/theme';
+import { useDesktop } from '../hooks/useDesktop';
 
 /** Press feedback: the whole control dips slightly while a finger is on it. */
 function usePressScale(to: number) {
@@ -241,9 +242,11 @@ export function Empty({ icon, title, body, action, fill, inline }: {
 }) {
   const { height } = useWindowDimensions();
   const m = useMotion();
+  const desktop = useDesktop();
   return (
-    // By default most of the window minus the app bar and tab bar, so the block sits in the visual centre
-    <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - 200) }}>
+    // By default most of the window minus the app bar and tab bar (desktop: top bar, title and page padding),
+    // so the block sits in the visual centre
+    <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - (desktop ? 180 : 200)) }}>
       {/* Classes on a plain View: NativeWind doesn't style reanimated's Animated.View */}
       <Animated.View entering={m.reduced ? m.fade : m.enter(0)}><View className="items-center">
         <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#d4d4d4" /></View>
@@ -446,7 +449,8 @@ export function KeyboardScreen({ children }: { children: ReactNode }) {
   const [h, set] = useState(0);
   return (
     <BarHeight.Provider value={{ h, set }}>
-      <View className="flex-1 bg-canvas">{children}</View>
+      {/* Forms stay a readable width on desktop; phones are narrower than the cap */}
+      <View className="w-full max-w-[720px] flex-1 bg-canvas">{children}</View>
     </BarHeight.Provider>
   );
 }

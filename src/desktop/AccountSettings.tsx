@@ -20,7 +20,7 @@ export interface AccountActions {
   logout: () => void;
 }
 
-type Page = 'profile' | 'myqr' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
+type Page = 'profile' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
 
 function Card({ children }: { children: ReactNode }) {
   return <div className="flex w-full flex-col rounded-2xl bg-surface pl-3">{children}</div>;
@@ -57,8 +57,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
   const [page, setPage] = useState<Page>('profile');
   const nav: { page: Page; label: string; icon: string }[] = [
     { page: 'profile', label: 'Profile', icon: 'person-circle' },
-    { page: 'myqr', label: 'Your QR', icon: 'qr-code' },
-    { page: 'qr', label: 'Payment QR', icon: 'wallet' },
+    { page: 'qr', label: 'Payment QR', icon: 'qr-code' },
     { page: 'preferences', label: 'Currency and notifications', icon: 'options' },
     ...(cloud ? [{ page: 'password' as const, label: 'Password', icon: 'key' }] : []),
     { page: 'data', label: cloud ? 'Export and sync' : 'Export', icon: 'download' },
@@ -90,8 +89,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
         <h2 className="shrink-0 px-8 pb-3 pt-8 text-xl font-semibold text-ink">{current.label}</h2>
         <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
           <div className="max-w-[640px]">
-            {current.page === 'profile' && <ProfileCard />}
-            {current.page === 'myqr' && <ProfileQr />}
+            {current.page === 'profile' && <><ProfileCard /><div className="mt-4"><ProfileQr /></div></>}
             {current.page === 'qr' && <PaymentQrEditor />}
             {current.page === 'password' && <ChangePassword />}
 

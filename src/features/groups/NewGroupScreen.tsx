@@ -39,7 +39,7 @@ export default function NewGroupScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-16" keyboardShouldPersistTaps="handled">
+    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="w-full max-w-[720px] p-4 pb-16" keyboardShouldPersistTaps="handled">
       <Field label="Group name" value={name} onChangeText={setName} placeholder="e.g. Kathmandu Flatmates" maxLength={80} autoFocus />
       <SectionTitle>Photo</SectionTitle>
       <View className="flex-row items-center gap-3">
