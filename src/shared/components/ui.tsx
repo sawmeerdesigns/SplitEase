@@ -7,6 +7,7 @@ import type { Currency, User } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
+import { FACE } from '@/infrastructure/fonts';
 import { haptics } from '@/infrastructure/haptics';
 import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/infrastructure/keyboard';
 import { cssInterop } from 'nativewind';
@@ -88,7 +89,7 @@ export function BalanceLabel({ amount, currency, size = 'sm', prefix = 'You' }: 
 }
 
 export function Card({ children, className = '', onPress }: { children: ReactNode; className?: string; onPress?: () => void }) {
-  const cls = `rounded-2xl bg-surface p-4 ${className}`;
+  const cls = `rounded-xl bg-surface p-4 ${className}`;
   const press = usePressScale(0.985);
   return onPress ? (
     // A tappable card opens a page: a link, which (unlike a button) may hold its own buttons and switches on the web
@@ -102,8 +103,9 @@ export function Card({ children, className = '', onPress }: { children: ReactNod
 }
 
 /**
- * White pill = the one primary action on a screen; charcoal pill = secondary. `pending` swaps the label
- * in place (same size, no spinner) while a request runs, so nothing shifts.
+ * Sameer design system buttons, radius 8: filled light = the one primary action on a screen (its "neutral filled",
+ * since fracX blue would sit under 4.5:1 with white text); filled dark = secondary. Large 44 px, small 36 px.
+ * `pending` swaps the label in place (same size, no spinner) while a request runs, so nothing shifts.
  */
 export function Button({ title, onPress, variant = 'primary', disabled, small, icon, pending, done }: {
   title: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -113,7 +115,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
 }) {
   const bg = { primary: 'bg-ink', secondary: 'bg-surface-2', danger: 'bg-owe/10', ghost: 'bg-transparent' }[variant];
   const fg = { primary: 'text-canvas', secondary: 'text-ink', danger: 'text-owe', ghost: 'text-brand' }[variant];
-  const color = { primary: '#191919', secondary: '#d4d4d4', danger: '#be524b', ghost: '#447acb' }[variant];
+  const color = { primary: '#121110', secondary: '#faf9f7', danger: '#e47a73', ghost: '#447acb' }[variant];
   const off = disabled || !!pending || !!done;
   const press = usePressScale(0.97);
   const docked = useContext(Docked);
@@ -121,9 +123,9 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
   if (done) {
     // The pill draws in to a circle around a tick: the action visibly lands before the screen moves on
     return (
-      <Animated.View layout={m.layout} style={{ width: 52, height: 52, alignSelf: 'center' }} accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${title}, done`}>
-        <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-owed">
-          <Animated.View entering={m.pop}><Icon name="checkmark" filled size={26} color="#191919" /></Animated.View>
+      <Animated.View layout={m.layout} style={{ width: 44, height: 44, alignSelf: 'center' }} accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${title}, done`}>
+        <View className="h-11 w-11 items-center justify-center rounded-full bg-owed">
+          <Animated.View entering={m.pop}><Icon name="checkmark" filled size={24} color="#121110" /></Animated.View>
         </View>
       </Animated.View>
     );
@@ -138,9 +140,10 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: !!pending }}
-      className={`flex-row items-center justify-center ${docked ? 'rounded-none' : 'rounded-full'} ${small ? 'h-11 px-4' : 'h-[52px] px-5'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
+      className={`flex-row items-center justify-center ${docked ? 'rounded-none' : 'rounded-lg'} ${small ? 'h-9 px-4' : 'h-11 px-6'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
     >
-      {icon && !pending && <View className="mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
+      {/* An icon side reads heavier, so it sits a hair closer (the design system's optical padding) */}
+      {icon && !pending && <View className="-ml-1 mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
       <Text className={`${small ? 'text-sm' : 'text-[15px]'} font-semibold ${fg}`} numberOfLines={1}>{pending || title}</Text>
     </Pressable>
     </Animated.View>
@@ -155,12 +158,12 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      // Selected = blue tint + blue border + check; not selected = plain grey surface. Never colour alone.
-      className={`mr-2 h-9 flex-row items-center rounded-full border px-3.5 ${active ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface'}`}
+      // Selected = blue tint + check + brighter label; not selected = plain surface. Never colour alone, no outline.
+      className={`mr-2 h-9 flex-row items-center rounded-lg px-3 ${active ? 'bg-brand-soft' : 'bg-surface active:bg-surface-2'}`}
     >
       {/* The check pops in when chosen, so the change reads as a response to the tap */}
       {active ? <Animated.View key="on" entering={m.pop} style={{ marginRight: 6 }}><Icon name="checkmark" size={16} color="#447acb" /></Animated.View>
-        : icon ? <View className="mr-1.5"><Icon name={icon} size={16} color="#9b9b9b" /></View> : null}
+        : icon ? <View className="mr-1.5"><Icon name={icon} size={16} color="#aaa195" /></View> : null}
       <Text className={`text-sm font-medium ${active ? 'text-ink' : 'text-muted'}`}>{label}</Text>
     </Pressable>
   );
@@ -169,8 +172,8 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
 /** Validation banner: green when ok, coral with the message otherwise. */
 export function Banner({ ok, text }: { ok: boolean; text: string }) {
   return (
-    <View className={`my-2 flex-row items-center rounded-xl px-3 py-2.5 ${ok ? 'bg-owed/10' : 'bg-owe/10'}`}>
-      <Icon name={ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={ok ? '#4f9768' : '#be524b'} />
+    <View className={`my-2 flex-row items-center rounded-lg px-3 py-2.5 ${ok ? 'bg-owed/10' : 'bg-owe/10'}`}>
+      <Icon name={ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={ok ? '#68b889' : '#e47a73'} />
       <Text className={`ml-2 flex-1 text-sm ${ok ? 'text-owed' : 'text-owe'}`}>{text}</Text>
     </View>
   );
@@ -191,7 +194,7 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
       className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
       // Bordered fields (the class has `border`) get a soft brand ring on focus; inline inputs inside a search pill don't.
       // Multi-line text starts on the same inset as single-line fields, not flush with the top edge
-      style={{ paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
+      style={{ fontFamily: FACE['400'], paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
       {...props}
     />
   );
@@ -204,7 +207,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
       {label && <Text className="mb-1.5 text-[13px] text-muted">{label}</Text>}
       <Input
         accessibilityLabel={props.accessibilityLabel ?? label}
-        className={`${props.multiline ? 'min-h-24' : 'h-12'} rounded-xl border bg-surface px-3.5 text-[16px] text-ink`}
+        className={`${props.multiline ? 'min-h-24' : 'h-12'} rounded-lg border bg-surface px-3.5 text-[16px] text-ink`}
         {...props}
       />
     </View>
@@ -212,7 +215,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
 }
 
 /** Icon-only button: 24px icon, 44px tap area. */
-export function IconButton({ icon, label, onPress, color = '#d4d4d4', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
+export function IconButton({ icon, label, onPress, color = '#faf9f7', filled }: { icon: string; label: string; onPress: () => void; color?: string; filled?: boolean }) {
   return (
     <Pressable onPress={() => { haptics.select(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} className="h-12 w-12 items-center justify-center rounded-full active:bg-surface">
       <Icon name={icon} size={24} color={color} filled={filled} />
@@ -250,7 +253,7 @@ export function Empty({ icon, title, body, action, fill, inline }: {
     <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - (desktop ? 180 : 200)) }}>
       {/* Classes on a plain View: NativeWind doesn't style reanimated's Animated.View */}
       <Animated.View entering={m.reduced ? m.fade : m.enter(0)}><View className="items-center">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#d4d4d4" /></View>
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#faf9f7" /></View>
         <Text className="mt-5 text-center text-[20px] font-semibold tracking-tight text-ink">{title}</Text>
         {body && <Text className="mt-2 max-w-xs text-center text-[15px] leading-[22px] text-muted">{body}</Text>}
         {action && <View className="mt-6"><Button variant="secondary" title={action.label} onPress={action.onPress} /></View>}
@@ -263,8 +266,8 @@ export function Empty({ icon, title, body, action, fill, inline }: {
 export function Disclosure({ title, summary, initiallyOpen = false, children }: { title: string; summary?: string; initiallyOpen?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
-    <View className="mt-6 rounded-2xl bg-surface">
-      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} className="min-h-14 flex-row items-center px-4 py-3 active:bg-surface-2">
+    <View className="mt-6 rounded-xl bg-surface">
+      <Pressable onPress={() => { haptics.select(); setOpen(!open); }} accessibilityRole="button" accessibilityState={{ expanded: open }} className="min-h-14 flex-row items-center px-4 py-3 active:bg-surface-2">
         <View className="flex-1">
           <Text className="text-[15px] font-medium text-ink">{title}</Text>
           {!open && summary && <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={1}>{summary}</Text>}
@@ -279,7 +282,7 @@ export function Disclosure({ title, summary, initiallyOpen = false, children }: 
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <View className="flex-row rounded-full bg-surface p-1">
+    <View className="flex-row rounded-lg bg-surface p-1">
       {options.map((o) => (
         <Pressable
           key={o.value}
@@ -287,7 +290,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           hitSlop={4}
           accessibilityRole="tab"
           accessibilityState={{ selected: value === o.value }}
-          className={`h-9 flex-1 items-center justify-center rounded-full ${value === o.value ? 'bg-line' : ''}`}
+          className={`h-9 flex-1 items-center justify-center rounded-md ${value === o.value ? 'bg-surface-2' : ''}`}
         >
           <Text className={`text-sm font-medium ${value === o.value ? 'text-ink' : 'text-muted'}`}>{o.label}</Text>
         </Pressable>
@@ -472,6 +475,8 @@ export function KeyboardScroll({ children, contentContainerClassName }: { childr
       bottomOffset={bar.h + 16}
     >
       {children}
+      {/* Room for the docked bar, so the last field can scroll clear of it */}
+      <View style={{ height: bar.h }} />
     </KeyboardAwareScrollView>
   );
 }

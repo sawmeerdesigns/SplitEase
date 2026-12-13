@@ -25,17 +25,17 @@ export function ConfirmDialog({ request, onDone }: { request: ConfirmRequest | n
       className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 p-6 transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
       <Modal className="w-full max-w-[400px] outline-none transition-[opacity,transform] duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
-        <Dialog role="alertdialog" aria-describedby={shown?.message ? 'confirm-message' : undefined} className="flex flex-col gap-2 rounded-2xl bg-surface p-4 outline-none">
+        <Dialog role="alertdialog" aria-describedby={shown?.message ? 'confirm-message' : undefined} className="flex flex-col gap-2 rounded-xl bg-surface p-5 outline-none">
           <span className={`mb-1 flex h-10 w-10 items-center justify-center rounded-full ${danger ? 'bg-owe/10' : 'bg-brand/10'}`}>
-            <Icon name={danger ? 'alert-circle' : 'help-circle'} size={20} color={danger ? '#be524b' : '#447acb'} />
+            <Icon name={danger ? 'alert-circle' : 'help-circle'} size={20} color={danger ? '#e47a73' : '#447acb'} />
           </span>
           <Heading slot="title" className="text-base font-semibold text-ink">{shown?.title}</Heading>
           {!!shown?.message && <p id="confirm-message" className="whitespace-pre-line text-sm text-muted">{shown.message}</p>}
           <div className="mt-3 flex items-center justify-end gap-2">
-            <Button autoFocus onPress={() => onDone(false)} className={`h-9 cursor-pointer rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink hover:bg-line ${FOCUS}`}>
+            <Button autoFocus onPress={() => onDone(false)} className={`h-9 cursor-pointer rounded-lg bg-surface-2 px-4 text-sm font-semibold text-ink transition-colors hover:bg-line ${FOCUS}`}>
               Cancel
             </Button>
-            <Button onPress={() => onDone(true)} className={`h-9 cursor-pointer rounded-full px-4 text-sm font-semibold ${danger ? 'bg-owe/10 text-owe hover:bg-owe/20' : 'bg-brand text-ink hover:opacity-90'} ${FOCUS}`}>
+            <Button onPress={() => onDone(true)} className={`h-9 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors ${danger ? 'bg-owe/10 text-owe hover:bg-owe/20' : 'bg-ink text-canvas hover:opacity-90'} ${FOCUS}`}>
               OK
             </Button>
           </div>

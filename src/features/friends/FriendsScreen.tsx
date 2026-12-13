@@ -12,6 +12,7 @@ import { Icon } from '@/shared/components/icons';
 import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
 import { Avatar, Card, Empty, notify, Input, rowed } from '@/shared/components/ui';
 import type { Currency, User } from '@/core/types';
+import { haptics } from '@/infrastructure/haptics';
 
 export async function sendReminder(u: User, amount: number, currency: Currency, log: (id: string) => void) {
   // The link opens Settle up in their fracX app on the payment to me, amount filled in.
@@ -69,11 +70,11 @@ export default function FriendsScreen() {
             <Text className={`mb-4 mt-1 text-[28px] font-semibold tracking-tight ${overall > 0 ? 'text-owed' : overall < 0 ? 'text-owe' : 'text-ink'}`}>
               {overall === 0 ? 'All settled up' : formatMoney(Math.abs(overall), defaultCurrency)}
             </Text>
-            <Pressable onPress={() => router.push('/friend/new')} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-full bg-surface active:bg-surface-2">
-              <Icon name="person-add" color="#d4d4d4" />
+            <Pressable onPress={() => { haptics.tap(); router.push('/friend/new'); }} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-lg bg-surface active:bg-surface-2">
+              <Icon name="person-add" color="#faf9f7" />
               <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
             </Pressable>
-            <View className="mb-4 h-12 flex-row items-center rounded-xl bg-surface px-3.5">
+            <View className="mb-4 h-12 flex-row items-center rounded-lg bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input value={q} onChangeText={setQ} placeholder="Search your friends" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />
             </View>
@@ -95,9 +96,9 @@ export default function FriendsScreen() {
             <Avatar user={f.user} size={44} tag={`friend-${f.user.id}`} />
             {/* The balance is the headline; name and Remind stay quiet */}
             <View className="ml-3 flex-1">
-              <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-xs text-muted">  guest</Text> : null}</Text>
+              <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-xs text-muted">, guest</Text> : null}</Text>
               {f.total > 0 && (
-                <Pressable onPress={() => sendReminder(f.user, f.total, defaultCurrency, logReminder)} accessibilityRole="button" accessibilityLabel={`Remind ${f.user.name}`} className="h-11 flex-row items-center self-start">
+                <Pressable onPress={() => { haptics.tap(); sendReminder(f.user, f.total, defaultCurrency, logReminder); }} accessibilityRole="button" accessibilityLabel={`Remind ${f.user.name}`} className="h-11 flex-row items-center self-start active:opacity-80">
                   <Icon name="notifications" size={16} />
                   <Text className="ml-1 text-[13px] text-muted">Remind</Text>
                 </Pressable>
@@ -118,7 +119,7 @@ export default function FriendsScreen() {
               {f.lines.map((l, i) => (
                 <View key={i}>
                   <Text className="text-[13px] text-muted">
-                    {l.groupId ? groups.find((g) => g.id === l.groupId)?.name : 'Non-group'}{'  '}
+                    {l.groupId ? groups.find((g) => g.id === l.groupId)?.name : 'Non-group'},{' '}
                     <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>
                       {l.amount > 0 ? 'owes you' : 'you owe'} {formatMoney(Math.abs(l.amount), l.currency)}
                     </Text>

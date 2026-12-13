@@ -9,6 +9,7 @@ import { AvatarStack, Button, IconButton, Input, Segmented, Row } from '@/shared
 import { Icon } from '@/shared/components/icons';
 import { useStore } from '@/store';
 import { ItemPeopleSheet } from './ItemPeopleSheet';
+import { haptics } from '@/infrastructure/haptics';
 
 export const emptyItemRow = (people: string[] = []): ItemRow => ({ id: uid(), name: '', qtyText: '1', priceText: '', weights: Object.fromEntries(people.map((p) => [p, 1])) });
 
@@ -44,7 +45,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
           <View className="flex-row items-center gap-2">
             <Input value={r.name} onChangeText={(t) => setRow(r.id, { name: t })} placeholder={`Item ${idx + 1}`} maxLength={120}
               accessibilityLabel={`Item ${idx + 1} name`} className={`${input} min-w-0 flex-1`} />
-            <IconButton icon="close-circle" color="#9b9b9b" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
+            <IconButton icon="close-circle" color="#aaa195" label={`Remove item ${idx + 1}`} onPress={() => onChange({ ...state, rows: state.rows.filter((x) => x.id !== r.id) })} />
           </View>
           <View className="mt-2 flex-row items-center gap-2">
             <Text className="text-sm text-muted">Qty</Text>
@@ -60,10 +61,10 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
             // "You 2, Sarad 1, Bashistha 1": portions read at a glance without opening the sheet
             const summary = !on.length ? 'Tap to add who had it' : portions ? on.map((p) => `${name(p)} ${r.weights[p]}`).join(', ') : on.length === people.length ? 'Everyone' : on.length === 1 ? name(on[0]) : `${on.length} people`;
             return (
-              <Pressable onPress={() => setSheetFor(r.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Who had ${r.name || `item ${idx + 1}`}: ${summary}`}
-                className="mt-2 min-h-11 flex-row items-center">
+              <Pressable onPress={() => { haptics.tap(); setSheetFor(r.id); }} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Who had ${r.name || `item ${idx + 1}`}: ${summary}`}
+                className="mt-2 min-h-11 flex-row items-center active:opacity-70">
                 {on.length > 0 && <AvatarStack users={on.map((p) => users.find((u) => u.id === p))} size={30} max={5} />}
-                <View className={`${on.length ? '-ml-1.5' : ''} h-[30px] w-[30px] items-center justify-center rounded-full border border-dashed border-brand bg-brand-soft`}>
+                <View className={`${on.length ? '-ml-1.5' : ''} h-[30px] w-[30px] items-center justify-center rounded-full bg-brand-soft`}>
                   <Icon name="add" size={18} color="#447acb" />
                 </View>
                 <Text className={`ml-2 flex-1 text-[13px] ${on.length ? 'text-muted' : 'text-brand'}`} numberOfLines={1}>{summary}</Text>
@@ -93,7 +94,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
             options={[{ value: 'proportional', label: 'By what each had' }, { value: 'manual', label: 'By hand' }]} />
           {state.allocation === 'manual' && people.map((p) => (
             <View key={p} className="flex-row items-center justify-between">
-              <Text className="text-sm text-ink">{name(p)} pays extra (− for less)</Text>
+              <Text className="flex-1 text-sm text-ink">{name(p)} pays extra (− for less)</Text>
               {money(`${name(p)} extra`, state.manualText[p] ?? '', (t) => onChange({ ...state, manualText: { ...state.manualText, [p]: t } }), true)}
             </View>
           ))}

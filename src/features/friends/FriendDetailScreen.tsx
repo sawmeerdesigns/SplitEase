@@ -20,7 +20,7 @@ import { LedgerTable } from '@/shared/components/DesktopViews';
 
 type Item = { kind: 'e'; date: string; e: Expense; net: number } | { kind: 's'; date: string; s: Settlement };
 
-/** Full, uncapped history between you and one friend — every group, non-group, settled or not. */
+/** Full, uncapped history between you and one friend across every group, non-group, settled or not. */
 export default function FriendDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
@@ -58,7 +58,7 @@ export default function FriendDetailScreen() {
             <Text className="mt-0.5 text-[13px] text-muted">{distinguishing(friend, me)}</Text>
           </View>
         </View>
-        <View className="mt-5 rounded-2xl bg-surface p-5">
+        <View className="mt-5 rounded-xl bg-surface p-5">
           <Text className="text-[13px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
           <View className="mt-1">
             <RollingNumber size={34} value={bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}

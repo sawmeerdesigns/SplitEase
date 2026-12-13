@@ -7,7 +7,7 @@ import { localDate } from '@/core/sharing/expenseSummary';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
 import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
 import { Text } from '@/shared/components/Text';
-import { Button, Card, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
+import { Button, Card, Disclosure, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from './PaymentQrEditor';
 import { ProfileQr } from './ProfileQr';
 import { ChangePassword, ProfileCard } from './ProfileEditor';
@@ -143,22 +143,21 @@ export default function AccountScreen() {
       </Card>
       {s.session?.mode === 'demo' && <Text className="mt-2 text-xs text-muted">Demo: preferences filter the sample notifications on this device.</Text>}
 
+      {/* Occasional tasks stay folded until asked for */}
       {s.session?.mode === 'cloud' && (
-        <>
-          <SectionTitle>Password</SectionTitle>
-          <ChangePassword />
-        </>
+        <Disclosure title="Change password">
+          <ChangePassword plain />
+        </Disclosure>
       )}
 
-      <SectionTitle>Export</SectionTitle>
-      <View className="flex-row gap-3">
-        <View className="flex-1"><Button variant="secondary" icon="download" title="CSV" onPress={exportCsv} /></View>
-        <View className="flex-1"><Button variant="secondary" icon="download" title="JSON backup" onPress={exportJson} /></View>
-      </View>
-
-      <SectionTitle>Import</SectionTitle>
-      <Button variant="secondary" icon="cloud-upload" title="Import a JSON backup" onPress={importJson} />
-      <Text className="mt-2 text-xs text-muted">Moving from another account? Download its JSON backup there, then import it here. It’s added as a copy.</Text>
+      <Disclosure title="Export and import" summary="Download a CSV or JSON backup, or bring one in">
+        <View className="flex-row gap-3">
+          <View className="flex-1"><Button variant="secondary" icon="download" title="CSV" onPress={exportCsv} /></View>
+          <View className="flex-1"><Button variant="secondary" icon="download" title="JSON backup" onPress={exportJson} /></View>
+        </View>
+        <View className="mt-6"><Button variant="secondary" icon="cloud-upload" title="Import a JSON backup" onPress={importJson} /></View>
+        <Text className="mt-2 text-xs text-muted">Moving from another account? Download its JSON backup there, then import it here. It’s added as a copy.</Text>
+      </Disclosure>
 
       {s.session?.mode === 'cloud' && (
         <>

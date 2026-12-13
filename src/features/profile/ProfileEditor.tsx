@@ -6,6 +6,7 @@ import { setAvatarRemote, updateProfileRemote } from '@/infrastructure/supabase/
 import { setNewPassword } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/shared/components/Text';
 import { Avatar, Banner, Button, Card, Field, confirm, relDate } from '@/shared/components/ui';
+import { haptics } from '@/infrastructure/haptics';
 
 /** Your picture, name, email and sync status. Cloud changes go to the server first, then to this device. */
 export function ProfileCard() {
@@ -24,6 +25,7 @@ export function ProfileCard() {
     try {
       await fn();
     } catch (e: any) {
+      haptics.error();
       setError(e?.message ?? 'Something went wrong');
     } finally {
       setBusy('');
@@ -50,13 +52,14 @@ export function ProfileCard() {
     if (!n || n.length > 80) throw new Error('Use 1 to 80 characters');
     if (cloud) await updateProfileRemote({ name: n });
     updateProfile({ name: n });
+    haptics.success();
     setEditing(false);
   });
 
   return (
     <Card>
       <View className="flex-row items-center">
-        <Pressable onPress={pick} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Change profile photo">
+        <Pressable onPress={() => { haptics.tap(); pick(); }} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Change profile photo" className="rounded-full active:opacity-80">
           <Avatar user={user} size={64} />
         </Pressable>
         <View className="ml-3 flex-1">
@@ -91,34 +94,37 @@ export function ProfileCard() {
   );
 }
 
-/** Signed in with a cloud account: set a new password (Supabase checks the session). */
-export function ChangePassword() {
+/** Signed in with a cloud account: set a new password (Supabase checks the session). `plain` drops the card, for use inside a Disclosure. */
+export function ChangePassword({ plain }: { plain?: boolean } = {}) {
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const save = async () => {
     setMsg(null);
-    if (password.length < 6) return setMsg({ ok: false, text: 'Use at least 6 characters' });
-    if (password !== again) return setMsg({ ok: false, text: 'The two passwords don’t match' });
+    if (password.length < 6) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 6 characters' }); }
+    if (password !== again) { haptics.warn(); return setMsg({ ok: false, text: 'The two passwords don’t match' }); }
     setBusy(true);
     try {
       await setNewPassword(password);
       setPassword('');
       setAgain('');
+      haptics.success();
       setMsg({ ok: true, text: 'Password changed' });
     } catch (e: any) {
+      haptics.error();
       setMsg({ ok: false, text: e?.message ?? 'Could not change the password' });
     } finally {
       setBusy(false);
     }
   };
+  const Wrap = plain ? View : Card;
   return (
-    <Card>
+    <Wrap>
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
       <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
       {msg && <Banner ok={msg.ok} text={msg.text} />}
       <Button variant="secondary" title="Change password" pending={busy && 'Saving…'} onPress={save} />
-    </Card>
+    </Wrap>
   );
 }

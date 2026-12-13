@@ -9,6 +9,7 @@ import { Text } from '@/shared/components/Text';
 import { Banner, Button, Card, Field, Pill, confirm, notify } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
+import { haptics } from '@/infrastructure/haptics';
 
 const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];
 
@@ -67,6 +68,7 @@ export function PaymentQrEditor() {
       setPicked(null);
       setRemoved(false);
       setEditing(false);
+      haptics.success();
       notify('Saved', shown ? 'People who owe you can now open your payment QR.' : 'Your payment details are saved.');
     } catch (e: any) {
       setError(e?.message ?? 'Saving failed. Check your connection and try again.');
@@ -100,7 +102,7 @@ export function PaymentQrEditor() {
           <Text className="text-[17px] font-semibold text-ink">{current.providerName}</Text>
           {!!current.accountDisplayName && <Text className="mt-1 text-sm text-muted">{current.accountDisplayName}</Text>}
           {current.qrUri ? (
-            <View className="mt-3 rounded-2xl bg-white p-3">
+            <View className="mt-3 rounded-xl bg-white p-3">
               {preview ? <Image source={{ uri: preview }} style={{ width: 220, height: 220 }} resizeMode="contain" accessibilityLabel="Your payment QR, as friends see it" /> : <View style={{ width: 220, height: 220 }} />}
             </View>
           ) : <Text className="mt-3 text-sm text-muted">No QR image, only the details above</Text>}
@@ -122,13 +124,13 @@ export function PaymentQrEditor() {
       </View>
       {shown ? (
         <View className="items-center">
-          <View className="rounded-2xl bg-white p-2">
+          <View className="rounded-xl bg-white p-2">
             {preview ? <Image source={{ uri: preview }} style={{ width: 180, height: 180 }} resizeMode="contain" accessibilityLabel="Your payment QR" /> : <View style={{ width: 180, height: 180 }} />}
           </View>
           {picked && <Text className="mt-2 text-xs text-brand">New QR, not saved yet</Text>}
         </View>
       ) : (
-        <Text className="mb-1 text-sm text-muted">No QR uploaded</Text>
+        <Text className="mb-1 text-sm text-muted">Add your QR so friends can pay you in one scan</Text>
       )}
       {desktop ? (
         <View className="mt-3">

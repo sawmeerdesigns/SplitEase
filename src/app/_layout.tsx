@@ -9,6 +9,7 @@ import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
 import { ToastHost } from '@/shared/components/Toast';
 import { KeyboardProvider } from '@/infrastructure/keyboard';
+import { useAppFonts } from '@/infrastructure/fonts';
 import { cssVars, PALETTE, themeStyle, useScheme } from '@/shared/theme';
 
 // Nav chrome (headers, card backgrounds, transitions) in the same palette as the Tailwind tokens.
@@ -22,6 +23,7 @@ export default function RootLayout() {
   const hydrated = useStore((s) => s.hydrated);
   const hasSession = useStore((s) => !!s.session);
   const scheme = useScheme();
+  const fonts = useAppFonts();
 
   // Web: dialogs and popovers render outside the app's root view, so the palette goes on <html> too
   useEffect(() => {
@@ -36,8 +38,9 @@ export default function RootLayout() {
     scheduleSync(0); // pull other members' changes, then generate due recurring expenses
   }, [hydrated, hasSession]);
 
-  if (!hydrated) {
-    // Local storage loads in a frame or two: a plain canvas (same colour as the splash) avoids any spinner flash.
+  if (!hydrated || !fonts) {
+    // Local storage and the fonts load in a frame or two: a plain canvas (same colour as the splash) avoids any
+    // spinner flash, and holding until the fonts are in means no text reflows after first paint.
     return <View className="flex-1 bg-canvas" />;
   }
 

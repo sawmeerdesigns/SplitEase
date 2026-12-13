@@ -39,7 +39,7 @@ export function ProfileQr() {
   return (
     <Card>
       <View className="items-center">
-        <View ref={tile} collapsable={false} className="rounded-2xl bg-white p-3">
+        <View ref={tile} collapsable={false} className="rounded-xl bg-white p-3">
           <QRCode value={link} size={180} />
         </View>
         <Text className="mt-3 text-[15px] font-semibold text-ink">{user.name}</Text>

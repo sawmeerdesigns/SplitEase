@@ -24,14 +24,14 @@ export interface AccountActions {
 type Page = 'profile' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
 
 function Card({ children }: { children: ReactNode }) {
-  return <div className="flex w-full flex-col rounded-2xl bg-surface pl-3">{children}</div>;
+  return <div className="flex w-full flex-col rounded-xl bg-surface pl-3">{children}</div>;
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return <p className="mb-2 mt-6 w-full px-3 text-sm font-medium text-muted first:mt-0">{children}</p>;
 }
 
-/** One label + control row; rows divide themselves, the last has no border. */
+/** One label + control row; rows are told apart by spacing, no dividers. */
 function SettingsRow({ label, description, children }: { label: string; description?: string; children?: ReactNode }) {
   return (
     <div className="flex min-h-[52px] w-full items-center justify-between gap-4 py-2.5 pr-2.5">
@@ -44,7 +44,7 @@ function SettingsRow({ label, description, children }: { label: string; descript
   );
 }
 
-const BTN = `h-9 shrink-0 cursor-pointer rounded-full px-4 text-sm font-semibold disabled:cursor-default disabled:opacity-50 ${FOCUS}`;
+const BTN = `h-9 shrink-0 cursor-pointer rounded-lg px-4 transition-colors text-sm font-semibold disabled:cursor-default disabled:opacity-50 ${FOCUS}`;
 const SECONDARY = `${BTN} bg-surface-2 text-ink hover:bg-line`;
 
 /**
@@ -77,9 +77,9 @@ export function AccountSettings({ a }: { a: AccountActions }) {
               type="button"
               aria-current={selected ? 'page' : undefined}
               onClick={() => setPage(n.page)}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 text-left transition-colors duration-150 ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}
+              className={`flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left transition-colors duration-150 ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}
             >
-              <Icon name={n.icon} size={18} color={selected ? '#d4d4d4' : '#9b9b9b'} />
+              <Icon name={n.icon} filled={selected} size={18} color={selected ? '#faf9f7' : '#aaa195'} />
               <span className={`truncate text-sm font-medium ${selected ? 'text-ink' : 'text-muted'}`}>{n.label}</span>
             </button>
           );
@@ -115,7 +115,7 @@ export function AccountSettings({ a }: { a: AccountActions }) {
                     </SettingsRow>
                   ))}
                 </Card>
-                {demo && <p className="mt-2 px-3 text-xs text-muted">Demo: preferences filter the sample notifications on this device.</p>}
+                {demo && <p className="mt-2 px-3 text-xs text-muted">In the demo, these settings filter the sample notifications on this device.</p>}
               </>
             )}
 

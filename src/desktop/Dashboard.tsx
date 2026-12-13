@@ -17,14 +17,14 @@ import { FOCUS, inApp } from './Sidebar';
 /** One dashboard panel: a title, a short muted line saying what it shows, the content, and an optional link. */
 function Panel({ title, sub, link, className = '', children }: { title: string; sub?: string; link?: { label: string; href: string }; className?: string; children: ReactNode }) {
   return (
-    <section className={`flex min-w-0 flex-col rounded-2xl bg-surface p-5 ${className}`}>
+    <section className={`flex min-w-0 flex-col rounded-xl bg-surface p-5 ${className}`}>
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
           {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
         </div>
         {link && (
-          <a href={link.href} onClick={inApp(() => router.push(link.href as Href))} className={`whitespace-nowrap rounded-md text-[13px] font-medium text-brand hover:opacity-80 ${FOCUS}`}>{link.label}</a>
+          <a href={link.href} onClick={inApp(() => router.push(link.href as Href))} className={`whitespace-nowrap rounded-lg text-[13px] font-medium text-brand hover:opacity-80 ${FOCUS}`}>{link.label}</a>
         )}
       </header>
       {children}
@@ -33,7 +33,6 @@ function Panel({ title, sub, link, className = '', children }: { title: string; 
 }
 
 const QUICK: { icon: string; label: string; href: Href }[] = [
-  { icon: 'add-circle', label: 'Add expense', href: '/expense/add' },
   { icon: 'scan', label: 'Scan receipt', href: '/expense/scan' },
   { icon: 'chatbubble-ellipses', label: 'Assistant', href: '/expense/assistant' },
   { icon: 'cash', label: 'Settle up', href: '/settle' },
@@ -42,7 +41,7 @@ const QUICK: { icon: string; label: string; href: Href }[] = [
 
 /**
  * Desktop Home: the figures first (one card per currency, never added across currencies), then three panels
- * (where the money goes over time, by category, who it sits with), then what happened recently. Quick actions sit at the top. Same numbers as the mobile Home and Insights.
+ * (where the money goes over time, by category, who it sits with), then what happened recently. Quick actions sit at the top (Add expense lives in the sidebar, the one primary button). Same numbers as the mobile Home and Insights.
  */
 export function Dashboard() {
   const me = useMe();
@@ -63,10 +62,10 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-3 p-4 pb-10">
-      <nav aria-label="Quick actions" className="grid grid-cols-5 gap-3">
+      <nav aria-label="Quick actions" className="grid grid-cols-4 gap-3">
         {QUICK.map((q) => (
           <a key={q.label} href={String(q.href)} onClick={inApp(() => router.push(q.href))}
-            className={`flex h-12 items-center justify-center gap-2 rounded-full border border-line px-4 transition-colors hover:border-brand hover:bg-brand-soft ${FOCUS}`}>
+            className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-surface px-4 transition-colors hover:bg-surface-2 active:opacity-80 ${FOCUS}`}>
             <Icon name={q.icon} size={18} color="#447acb" />
             <span className="min-w-0 truncate text-sm font-semibold text-ink">{q.label}</span>
           </a>
@@ -90,10 +89,10 @@ export function Dashboard() {
               {top.map((f) => (
                 <li key={f.user.id}>
                   <a href={`/friend/${f.user.id}`} onClick={inApp(() => router.push(`/friend/${f.user.id}` as Href))}
-                    className={`flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2 ${FOCUS}`}>
+                    className={`flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2 ${FOCUS}`}>
                     <Avatar user={f.user} size={32} />
                     <span className="min-w-0 flex-1 truncate text-sm text-ink">{f.user.name}</span>
-                    <span className="text-right">
+                    <span className="text-right tabular-nums">
                       <span className={`block text-[11px] ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{f.total > 0 ? 'owes you' : 'you owe'}</span>
                       <span className={`block text-sm font-semibold ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(f.total), defaultCurrency)}</span>
                     </span>

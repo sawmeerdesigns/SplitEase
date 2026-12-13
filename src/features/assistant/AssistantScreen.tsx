@@ -17,6 +17,7 @@ import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
 import { LLM_ASSIST } from '@/config/env';
 import { toast } from '@/shared/components/Toast';
+import { haptics } from '@/infrastructure/haptics';
 
 const VOICE_WORDS = ['momo', 'chowmein', 'dal bhat', 'thakali', 'khaja', 'chiya', 'Pathao', 'inDrive', 'rupees', 'hajar', 'saya', 'lakh', 'maile tire', 'sanga'];
 const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Exact amounts', percent: 'Percentages', adjust: 'Adjustments', items: 'By item' };
@@ -112,14 +113,14 @@ export default function AssistantScreen() {
           multiline
           maxLength={1000}
           accessibilityLabel="Expense description"
-          className="mt-4 min-h-24 rounded-xl border bg-surface p-3 text-[16px] text-ink"
+          className="mt-4 min-h-24 rounded-lg border bg-surface p-3 text-[16px] text-ink"
           style={{ textAlignVertical: 'top' }}
         />
-        <Text className="mt-2 text-xs text-muted">
+        <Text className="mt-2 text-[13px] text-muted">
           Read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your online helper, if set up)' : ''}. Nothing is added until you confirm.
         </Text>
         <View className="mt-3"><Button variant={draft ? 'secondary' : 'primary'} title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={() => read()} /></View>
-        {result && result.text !== text && <Text className="mt-2 text-xs text-muted">You changed the text: tap “Read it” again to update the draft.</Text>}
+        {result && result.text !== text && <Text className="mt-2 text-[13px] text-muted">You changed the text. Tap “Read it” again to update the draft.</Text>}
 
         {draft && result && (
           <View>
@@ -131,12 +132,12 @@ export default function AssistantScreen() {
                 {/* Voice often mishears names ("bashistha" for Vasistha): offer the closest-sounding people first */}
                 {r.suggestions.length > 0 && (
                   <View className="mt-3 gap-2">
-                    <Text className="text-xs text-muted">Did you mean</Text>
+                    <Text className="text-[13px] text-muted">Did you mean</Text>
                     {r.suggestions.map((u) => {
                       const on = choices.picks[r.name] === u.id;
                       return (
-                        <Pressable key={u.id} onPress={() => setPick(r.name, u.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Did you mean ${labelFor(u, users, me)}`}
-                          className={`h-14 flex-row items-center rounded-xl border px-2.5 ${on ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface-2 active:bg-surface'}`}>
+                        <Pressable key={u.id} onPress={() => { haptics.select(); setPick(r.name, u.id); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Did you mean ${labelFor(u, users, me)}`}
+                          className={`h-14 flex-row items-center rounded-lg px-2.5 ${on ? 'bg-brand-soft' : 'bg-surface-2 active:bg-canvas'}`}>
                           <Avatar user={u} size={32} />
                           <Text className="ml-2.5 flex-1 text-[15px] font-medium text-ink" numberOfLines={1}>{labelFor(u, users, me)}</Text>
                           {on && <Icon name="checkmark-circle" filled size={20} color="#447acb" />}
@@ -145,8 +146,8 @@ export default function AssistantScreen() {
                     })}
                   </View>
                 )}
-                <View className="mt-3"><Button variant={r.suggestions.length ? 'secondary' : 'primary'} icon="person-add" title={`Add ${r.name} as someone new`} onPress={() => addPerson(r.name)} /></View>
-                <Text className="mb-1 mt-4 text-xs text-muted">Or pick someone else</Text>
+                <View className="mt-3"><Button variant="secondary" icon="person-add" title={`Add ${r.name} as someone new`} onPress={() => addPerson(r.name)} /></View>
+                <Text className="mb-1.5 mt-4 text-[13px] text-muted">Or pick someone else</Text>
                 <FriendPicker selected={choices.picks[r.name] ? [choices.picks[r.name]] : []} onToggle={(id) => setPick(r.name, id)} />
               </Card>
             ) : (
@@ -165,18 +166,18 @@ export default function AssistantScreen() {
               ))}
             </ScrollView>
 
-            <SectionTitle right={<Text className="text-xs text-muted">{result.source === 'llm' ? 'Read by your online helper' : 'Read offline'}</Text>}>Final draft</SectionTitle>
+            <SectionTitle right={<Text className="text-[13px] text-muted">{result.source === 'llm' ? 'Read by your online helper' : 'Read offline'}</Text>}>Final draft</SectionTitle>
             <Card>
               <Text className="text-[17px] font-medium text-ink">{draft.title}</Text>
-              <Text className="mt-0.5 text-[26px] font-semibold text-ink">{draft.amount > 0 ? fmt(draft.amount) : 'Amount missing'}</Text>
-              <Text className="mt-1 text-xs text-muted">
+              <Text className="mt-0.5 text-[26px] font-semibold tracking-tight text-ink">{draft.amount > 0 ? fmt(draft.amount) : 'Amount missing'}</Text>
+              <Text className="mt-1 text-[13px] text-muted">
                 {CATEGORIES[draft.category].label}, {draft.date}, {METHOD[draft.mode]}, paid by {who(draft.payerId)}{group ? `, ${group.name}` : ''}
               </Text>
               <View className="mt-3 gap-1.5">
                 {draft.splits.map((s) => (
                   <View key={s.userId} className="flex-row justify-between">
-                    <Text className="text-[15px] text-ink">{who(s.userId)}{draft.mode === 'shares' ? `, ${draft.inputs.find((i) => i.userId === s.userId)?.value ?? 0} portions` : ''}</Text>
-                    <Text className="text-[15px] font-medium text-ink">{fmt(s.amount)}</Text>
+                    <Text className="flex-1 text-[15px] text-ink">{who(s.userId)}{draft.mode === 'shares' ? `, ${draft.inputs.find((i) => i.userId === s.userId)?.value ?? 0} portions` : ''}</Text>
+                    <Text className="ml-3 text-right text-[15px] font-medium text-ink">{fmt(s.amount)}</Text>
                   </View>
                 ))}
               </View>
@@ -184,7 +185,12 @@ export default function AssistantScreen() {
             {draft.fallback && <Banner ok={false} text={draft.fallback} />}
             {draft.errors.map((e) => <Banner key={e} ok={false} text={e} />)}
             {saveError && <Banner ok={false} text={saveError} />}
-            {draft.warnings.map((w) => <Text key={w} className="mt-2 text-xs text-muted">• {w}</Text>)}
+            {draft.warnings.map((w) => (
+              <View key={w} className="mt-2 flex-row">
+                <View className="mr-1.5 mt-0.5"><Icon name="information-circle" size={15} /></View>
+                <Text className="flex-1 text-[13px] text-muted">{w}</Text>
+              </View>
+            ))}
 
             <View className="mt-6 gap-3">
               <Button title="Confirm and add" disabled={draft.errors.length > 0} onPress={confirm} />

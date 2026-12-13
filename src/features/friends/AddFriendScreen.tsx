@@ -10,6 +10,7 @@ import { Text } from '@/shared/components/Text';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { Banner, Button, Field, Footer, KeyboardScreen, KeyboardScroll, Segmented, goBack } from '@/shared/components/ui';
 import { toast } from '@/shared/components/Toast';
+import { haptics } from '@/infrastructure/haptics';
 
 export default function AddFriendScreen() {
   const { session, users, hiddenFriendIds, addFriend } = useStore();
@@ -18,7 +19,9 @@ export default function AddFriendScreen() {
   const [kind, setKind] = useState<'guest' | 'account'>(scanned ? 'account' : 'guest');
   const [name, setName] = useState('');
   const [email, setEmail] = useState(scanned ?? '');
-  const [error, setError] = useState('');
+  const [error, setErrorText] = useState('');
+  // Every problem shown here is a validation or lookup failure: a soft warning buzz with it
+  const setError = (m: string) => { if (m) haptics.warn(); setErrorText(m); };
   const [busy, setBusy] = useState(false);
 
   // Web has no camera scanner: read the friend's profile QR from a screenshot or photo instead.
@@ -30,7 +33,7 @@ export default function AddFriendScreen() {
     try {
       const [hit] = await scanFromURLAsync(r.assets[0].uri, ['qr']);
       const found = hit && parseFriendLink(hit.data);
-      if (!found) return setError(hit ? 'That isn’t a fracX profile QR. Ask your friend for the QR in their Settings → Your QR' : 'No QR code found in that image');
+      if (!found) return setError(hit ? 'That isn’t a fracX profile QR. Ask your friend for the QR in their Profile → Your QR' : 'No QR code found in that image');
       setEmail(found);
     } catch {
       setError('Couldn’t read that image. Try a clearer screenshot of the QR');

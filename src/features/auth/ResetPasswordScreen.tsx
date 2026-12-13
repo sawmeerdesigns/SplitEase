@@ -9,6 +9,7 @@ import { setNewPassword, startRecovery } from '@/infrastructure/supabase/reposit
 import { parseRecoveryUrl } from '@/core/auth/recovery';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Empty, Field, notify } from '@/shared/components/ui';
+import { haptics } from '@/infrastructure/haptics';
 
 /** Opened by the emailed reset link (fracx://reset-password#…): checks the link, then sets a new password. */
 export default function ResetPasswordScreen() {
@@ -33,12 +34,13 @@ export default function ResetPasswordScreen() {
 
   const save = async () => {
     setError('');
-    if (password.length < 6) return setError('Use at least 6 characters');
-    if (password !== again) return setError('The two passwords don’t match');
+    if (password.length < 6) { haptics.warn(); return setError('Use at least 6 characters'); }
+    if (password !== again) { haptics.warn(); return setError('The two passwords don’t match'); }
     setBusy(true);
     try {
       await setNewPassword(password);
       if (!hasSession) await supabase?.auth.signOut(); // the recovery session was only for this
+      haptics.success();
       notify('Password updated', hasSession ? 'Your new password is set.' : 'Sign in with your new password.');
       router.replace(hasSession ? '/' : '/login');
     } catch (e: any) {

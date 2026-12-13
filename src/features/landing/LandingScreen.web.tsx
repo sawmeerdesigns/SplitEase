@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from 'react';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/shared/components/Logo';
-import { cssVars } from '@/shared/theme';
+import { cssVars, PALETTE } from '@/shared/theme';
 
 /**
  * fracx.vercel.app for signed-out visitors on the web: the demo film first, then the manual (each feature
@@ -24,18 +25,18 @@ export default function LandingScreen() {
     <div style={cssVars('dark')} className="fx-site h-full overflow-y-auto bg-canvas text-ink selection:bg-brand/40">
       <style>{SITE_CSS}</style>
 
-      <header className="sticky top-0 z-10 border-b border-line/60 bg-canvas/85 backdrop-blur">
+      <header className="sticky top-0 z-10 bg-canvas/90 backdrop-blur">
         <nav className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5" aria-label="Main">
           <a href="/" className="flex items-center gap-2.5 rounded-lg" aria-label="fracX home">
             <span aria-hidden><Logo size={30} /></span>
             <span className="text-[19px] font-semibold tracking-tight">fracX</span>
           </a>
           <div className="flex items-center gap-1 sm:gap-2">
-            <a href="#features" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:inline">Features</a>
-            <a href="#demo" onClick={watch} className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:inline">Demo</a>
-            <a href="#faq" className="hidden rounded-full px-3 py-2 text-sm text-muted hover:text-ink md:inline">Questions</a>
-            <a href="/login" onClick={go('/login')} className="rounded-full px-3 py-2 text-sm text-ink hover:bg-surface-2">Sign in</a>
-            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary rounded-full px-4 py-2 text-sm font-semibold">Sign up</a>
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-sm text-muted hover:text-ink md:inline">Features</a>
+            <a href="#demo" onClick={watch} className="hidden rounded-lg px-3 py-2 text-sm text-muted hover:text-ink md:inline">Demo</a>
+            <a href="#faq" className="hidden rounded-lg px-3 py-2 text-sm text-muted hover:text-ink md:inline">Questions</a>
+            <a href="/login" onClick={go('/login')} className="rounded-lg px-3 py-2 text-sm text-ink hover:bg-surface-2">Sign in</a>
+            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-secondary fx-btn h-9 px-4 text-sm font-semibold">Sign up</a>
           </div>
         </nav>
       </header>
@@ -51,15 +52,15 @@ export default function LandingScreen() {
             who had what, send one link to the group chat, and settle up by scanning a QR.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary rounded-full px-6 py-3.5 text-[15px] font-semibold">Sign up free</a>
-            <a href="#demo" onClick={watch} className="fx-secondary inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold">
+            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary fx-btn h-11 px-6 text-[15px] font-semibold">Sign up free</a>
+            <a href="#demo" onClick={watch} className="fx-secondary fx-btn h-11 gap-2 pl-5 pr-6 text-[15px] font-semibold">
               <PlayIcon /> Watch the demo
             </a>
           </div>
         </section>
 
         <section id="demo" className="mx-auto max-w-[1120px] px-5" aria-label="Demo video">
-          <div className="fx-film overflow-hidden rounded-[20px] border border-line bg-surface">
+          <div className="fx-film overflow-hidden rounded-xl bg-surface">
             <video
               ref={film}
               className="block aspect-video w-full bg-canvas object-cover"
@@ -85,7 +86,7 @@ export default function LandingScreen() {
           <h2 id="promise" className="sr-only">What fracX promises</h2>
           <ul className="grid gap-4 sm:grid-cols-3">
             {PROMISES.map(([t, d]) => (
-              <li key={t} className="rounded-[20px] bg-surface px-6 py-6">
+              <li key={t} className="rounded-xl bg-surface px-6 py-6">
                 <p className="text-[18px] font-semibold">{t}</p>
                 <p className="mt-1.5 text-[15px] leading-[1.6] text-muted">{d}</p>
               </li>
@@ -158,7 +159,7 @@ export default function LandingScreen() {
 
         <section id="more" className="mx-auto mt-28 max-w-[1120px] px-5 sm:mt-36">
           <h2 className="text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">And the rest of the manual</h2>
-          <div className="mt-8 overflow-hidden rounded-[20px] border border-line">
+          <div className="mt-8 overflow-hidden rounded-xl bg-surface">
             <img src="/site/desktop.webp" alt="fracX on a computer: the Pokhara Trip group with balances and expenses in a table" className="block w-full" loading="lazy" width={1388} height={868} />
           </div>
           <dl className="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -178,7 +179,7 @@ export default function LandingScreen() {
               <details key={q} className="fx-faq group py-5 first:pt-0 last:pb-0">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-md text-[17px] font-medium">
                   {q}
-                  <span className="fx-chev text-muted" aria-hidden>+</span>
+                  <span className="fx-chev" aria-hidden><Ionicons name="chevron-down" size={18} color={PALETTE.dark.muted} /></span>
                 </summary>
                 <p className="mt-3 max-w-[62ch] text-[15px] leading-[1.65] text-muted">{a}</p>
               </details>
@@ -187,19 +188,19 @@ export default function LandingScreen() {
         </section>
 
         <section className="mx-auto mt-28 max-w-[1120px] px-5 pb-24 sm:mt-36">
-          <div className="rounded-[24px] border border-line bg-surface px-6 py-14 text-center sm:py-20">
+          <div className="rounded-xl bg-surface px-6 py-14 text-center sm:py-20">
             <div className="mx-auto mb-6 w-fit" aria-hidden><Logo size={56} /></div>
             <h2 className="fx-balance mx-auto max-w-[18ch] text-[32px] font-semibold leading-tight tracking-[-0.025em] sm:text-[48px]">Start your first group tonight</h2>
             <p className="mx-auto mt-4 max-w-[46ch] text-[17px] leading-[1.6] text-muted">Sign up with Google or email. Add your flatmates or friends, and split the next bill as it happens.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary rounded-full px-6 py-3.5 text-[15px] font-semibold">Sign up free</a>
-              <a href="#demo" onClick={watch} className="fx-secondary inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-[15px] font-semibold"><PlayIcon /> Watch the demo</a>
+              <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary fx-btn h-11 px-6 text-[15px] font-semibold">Sign up free</a>
+              <a href="#demo" onClick={watch} className="fx-secondary fx-btn h-11 gap-2 pl-5 pr-6 text-[15px] font-semibold"><PlayIcon /> Watch the demo</a>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
+      <footer>
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
           <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX. All rights reserved.</span>
           <span className="flex gap-5">
@@ -228,7 +229,7 @@ function Feature({ id, title, shots, flip, children }: { id: string; title: stri
             loading="lazy"
             width={382}
             height={784}
-            className={`fx-phone w-[min(46%,260px)] rounded-[28px] border border-line ${shots.length === 1 ? 'w-[min(78%,300px)]' : ''} ${i === 1 ? 'mt-16' : ''}`}
+            className={`fx-phone w-[min(46%,260px)] rounded-[28px] bg-surface ${shots.length === 1 ? 'w-[min(78%,300px)]' : ''} ${i === 1 ? 'mt-16' : ''}`}
           />
         ))}
       </div>
@@ -241,7 +242,7 @@ function List({ items }: { items: string[] }) {
     <ul className="space-y-2.5">
       {items.map((t) => (
         <li key={t} className="flex gap-3">
-          <svg width="18" height="18" viewBox="0 0 18 18" className="mt-[3px] shrink-0 text-owed" aria-hidden><path d="M4 9.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <span aria-hidden className="mt-[3px] shrink-0"><Ionicons name="checkmark" size={18} color={OWED} /></span>
           <span>{t}</span>
         </li>
       ))}
@@ -249,9 +250,11 @@ function List({ items }: { items: string[] }) {
   );
 }
 
-const PlayIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
-);
+// Nudged right a pixel: a triangle's visual centre sits left of its box
+const PlayIcon = () => <span aria-hidden style={{ marginLeft: 1, display: 'inline-flex' }}><Ionicons name="play" size={15} color={INK} /></span>;
+// The site is always dark, whatever the app theme: icon colours are the dark palette's, given directly
+const INK = PALETTE.dark.ink;
+const OWED = PALETTE.dark.owed;
 
 const PROMISES: [string, string][] = [
   ['No ads', 'Nothing between you and your balances.'],
@@ -284,19 +287,25 @@ const FAQ: [string, string][] = [
 // Bits Tailwind classes can't say: balanced headings, the primary button in the brand's light-on-dark
 // treatment, focus rings in the palette, the FAQ toggle, and the one motion: screens rising into place.
 const SITE_CSS = `
-.fx-site { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+.fx-site { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; font-family: Manrope_400Regular, ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-synthesis: none; }
+.fx-site .font-medium { font-family: Manrope_500Medium, ui-sans-serif, system-ui, sans-serif; font-weight: normal; }
+.fx-site .font-semibold, .fx-site h1, .fx-site h2, .fx-site h3 { font-family: Manrope_700Bold, ui-sans-serif, system-ui, sans-serif; font-weight: normal; }
+.fx-site h1 { font-family: Manrope_800ExtraBold, ui-sans-serif, system-ui, sans-serif; }
+.fx-btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; white-space: nowrap; }
+.fx-btn:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .fx-btn, .fx-btn:hover, .fx-btn:active { transform: none; transition: none; } }
 .fx-site ::selection { background: rgb(var(--brand) / 0.4); }
 .fx-balance { text-wrap: balance; }
-.fx-primary { background: rgb(var(--ink)); color: rgb(var(--canvas)); transition: transform .2s cubic-bezier(.2,.8,.2,1), background .2s; }
-.fx-primary:hover { background: rgb(255 255 255 / 0.92); transform: translateY(-1px); }
-.fx-secondary { background: rgb(var(--surface-2)); color: rgb(var(--ink)); transition: background .2s, transform .2s cubic-bezier(.2,.8,.2,1); }
-.fx-secondary:hover { background: rgb(var(--line)); transform: translateY(-1px); }
-.fx-site a:focus-visible, .fx-site summary:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 3px; }
+.fx-primary { background: rgb(var(--ink)); color: rgb(var(--canvas)); transition: transform .2s cubic-bezier(0.2,0,0,1), background .2s; }
+.fx-primary:hover { background: rgb(var(--ink) / 0.9); }
+.fx-secondary { background: rgb(var(--surface-2)); color: rgb(var(--ink)); transition: background .2s, transform .2s cubic-bezier(0.2,0,0,1); }
+.fx-secondary:hover { background: rgb(var(--line)); }
+.fx-site a:focus-visible, .fx-site summary:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 .fx-film { box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.7); }
 .fx-phone { box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.75); }
 .fx-faq summary::-webkit-details-marker { display: none; }
-.fx-faq[open] .fx-chev { transform: rotate(45deg); }
-.fx-chev { display: inline-block; font-size: 22px; line-height: 1; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.fx-faq[open] .fx-chev { transform: rotate(180deg); }
+.fx-chev { display: inline-flex; transition: transform .25s cubic-bezier(0.2,0,0,1); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .fx-phone { animation: fx-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }

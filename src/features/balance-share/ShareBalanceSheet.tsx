@@ -12,6 +12,7 @@ import { Banner, Button, confirm } from '@/shared/components/ui';
 import { Sheet } from '@/shared/components/Sheet';
 import { toast } from '@/shared/components/Toast';
 import { UNREADABLE_PHOTO, imageDecodes } from '@/shared/imageDecodes';
+import { haptics } from '@/infrastructure/haptics';
 
 const base = WEB_URL ?? (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined);
 
@@ -89,7 +90,7 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
     }
   };
   const copy = async (url: string) => {
-    await navigator.clipboard.writeText(url).then(() => setMsg({ ok: true, text: 'Link copied' }), () => setMsg({ ok: true, text: url }));
+    await navigator.clipboard.writeText(url).then(() => { haptics.success(); setMsg({ ok: true, text: 'Link copied' }); }, () => setMsg({ ok: true, text: url }));
   };
   const stop = async () => {
     if (!(await confirm('Stop sharing?', 'The link stops working for everyone who has it.'))) return;
@@ -117,10 +118,16 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
   return (
     <Sheet title="Share balances" onClose={onClose}>
       <View className="gap-3">
-        {step.at === 'loading' && <Text className="py-8 text-center text-sm text-muted">Making the link…</Text>}
+        {/* Loading: the ready layout's shape (link box, button), so the sheet doesn't jump */}
+        {step.at === 'loading' && (
+          <View accessibilityLabel="Making the link" accessibilityRole="progressbar" className="gap-3">
+            <View className="rounded-xl bg-surface p-4"><View className="h-3 w-56 rounded-md bg-surface-2" /><View className="mt-3 h-4 w-full rounded-md bg-surface-2" /></View>
+            <View className="h-11 rounded-lg bg-surface" />
+          </View>
+        )}
 
         {step.at === 'qr' && (
-          <View className="items-center rounded-2xl bg-surface p-5">
+          <View className="items-center rounded-xl bg-surface p-5">
             <Icon name="qr-code" size={32} />
             <Text className="mt-3 text-center text-[17px] font-semibold text-ink">Add {step.payee}’s payment QR</Text>
             <Text className="mt-1 text-center text-sm text-muted">
@@ -135,13 +142,13 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
 
         {step.at === 'ready' && (
           <>
-            <View className="rounded-2xl bg-surface p-4">
+            <View className="rounded-xl bg-surface p-4">
               <Text className="text-[13px] text-muted">Anyone with this link can see it, no account needed</Text>
               <Text selectable className="mt-2 text-[15px] text-ink" numberOfLines={1}>{step.url}</Text>
             </View>
             <Button icon="share-social" title="Share link" onPress={() => shareUrl(step.url)} />
             {Platform.OS === 'web' && <Button variant="secondary" icon="copy" title="Copy link" onPress={() => copy(step.url)} />}
-            <Text className="text-center text-xs text-muted">It shows who had what, who owes what, and the QR of whoever paid. It updates when expenses change</Text>
+            <Text className="text-center text-[13px] text-muted">It shows who had what, who owes what, and the QR of whoever paid. It updates when expenses change</Text>
             <Button variant="secondary" title="Stop sharing" pending={busy === 'stop' && 'Turning off…'} onPress={stop} />
           </>
         )}

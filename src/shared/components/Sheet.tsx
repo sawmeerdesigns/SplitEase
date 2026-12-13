@@ -16,8 +16,8 @@ export function Sheet({ title, onClose, footer, children }: { title: string; onC
   const reducedMotion = useReducedMotion();
   return (
     <Modal visible transparent={desktop} animationType={reducedMotion || desktop ? 'fade' : 'slide'} presentationStyle={desktop ? undefined : 'pageSheet'} onRequestClose={onClose}>
-      <View className={desktop ? 'flex-1 items-center justify-center bg-black/60 p-6' : 'flex-1 bg-canvas'}>
-        <View className={desktop ? 'max-h-[85%] w-full max-w-[480px] rounded-2xl bg-canvas pb-4' : 'flex-1'} style={desktop ? undefined : { paddingBottom: Math.max(insets.bottom, 12) }}>
+      <View className={desktop ? 'flex-1 items-center justify-center bg-canvas/70 p-6' : 'flex-1 bg-canvas'}>
+        <View className={desktop ? 'max-h-[85%] w-full max-w-[480px] rounded-xl bg-canvas pb-4' : 'flex-1'} style={desktop ? undefined : { paddingBottom: Math.max(insets.bottom, 12) }}>
           <View className="h-14 flex-row items-center px-2">
             <Text className="ml-2 flex-1 text-[20px] font-semibold text-ink" numberOfLines={1}>{title}</Text>
             <IconButton icon="close" label="Close" onPress={onClose} />

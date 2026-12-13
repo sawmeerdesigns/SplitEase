@@ -15,10 +15,10 @@ import { NotificationPopover } from './NotificationPopover';
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Keyboard shortcut hint on a small pill. */
+/** Keyboard shortcut hint on a small key cap. */
 export function Kbd({ children, label }: { children: ReactNode; label?: string }) {
   return (
-    <kbd title={label} className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-surface-2 px-1.5 py-0.5 font-sans text-xs font-semibold text-muted">
+    <kbd title={label} className="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-semibold text-muted">
       {label ? <><span aria-hidden>{children}</span><span className="sr-only">{label}</span></> : children}
     </kbd>
   );
@@ -41,7 +41,7 @@ export const go = (href: string) => {
   }));
 };
 
-const ROW = `flex w-full items-center justify-between rounded-xl p-2 text-left transition-colors ${FOCUS}`;
+const ROW = `flex h-10 w-full items-center justify-between rounded-lg px-2.5 text-left transition-colors ${FOCUS}`;
 
 /** A real link (middle-click, copy address) whose plain left click navigates in-app. */
 export const inApp = (nav: () => void) => (e: MouseEvent) => {
@@ -56,7 +56,7 @@ function NavItem({ icon, label, href, selected, badge, onPress }: {
   const body = (
     <>
       <span className="flex min-w-0 items-center gap-2">
-        <Icon name={icon} filled={selected} size={20} color={selected ? '#191919' : '#9b9b9b'} />
+        <Icon name={icon} filled={selected} size={20} color={selected ? '#121110' : '#aaa195'} />
         <span className={`whitespace-nowrap text-sm font-medium ${selected ? 'text-canvas' : 'text-muted'}`}>{label}</span>
       </span>
       {badge}
@@ -80,7 +80,7 @@ const NAV: { key: string; label: string; icon: string; href: string; match: (p: 
 function BarButton({ label, onPress, selected, children }: { label: string; onPress: () => void; selected?: boolean; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} title={label} onClick={onPress} aria-pressed={selected}
-      className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
+      className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${selected ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
       {children}
     </button>
   );
@@ -109,26 +109,26 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 px-4">
       <button type="button" onClick={onSearch}
-        className={`flex h-10 w-full max-w-[360px] cursor-pointer items-center gap-2 rounded-full bg-surface pl-3.5 pr-2 text-left text-sm text-muted hover:bg-surface-2 ${FOCUS}`}>
+        className={`flex h-10 w-full max-w-[360px] cursor-pointer items-center gap-2 rounded-lg bg-surface pl-3.5 pr-2 transition-colors text-left text-sm text-muted hover:bg-surface-2 ${FOCUS}`}>
         <Icon name="search" size={16} />
         <span className="flex-1">Search groups, friends and expenses</span>
         <Kbd label={isMac ? 'Command K' : 'Control K'}>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
       </button>
       <span className="flex-1" />
       <BarButton label={dark ? 'Switch to light mode' : 'Switch to dark mode'} onPress={() => setTheme(dark ? 'light' : 'dark')}>
-        <Icon name={dark ? 'sunny' : 'moon'} size={20} color="#d4d4d4" />
+        <Icon name={dark ? 'sunny' : 'moon'} size={20} color="#faf9f7" />
       </BarButton>
       <BarButton label="Settings" selected={onAccount} onPress={() => go('/account')}>
-        <Icon name="settings" filled={onAccount} size={20} color="#d4d4d4" />
+        <Icon name="settings" filled={onAccount} size={20} color="#faf9f7" />
       </BarButton>
       <NotificationPopover selected={path === '/notifications'}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
-        <Icon name="notifications" size={20} color="#d4d4d4" />
+        className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${path === '/notifications' ? 'bg-surface-2' : 'hover:bg-surface-2'} ${FOCUS}`}>
+        <Icon name="notifications" filled={path === '/notifications'} size={20} color="#faf9f7" />
         <span className="sr-only">{unread ? `Notifications, ${unread} unread` : 'Notifications'}</span>
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-brand px-1 text-center text-[11px] font-semibold leading-[18px] text-canvas">{unread > 99 ? '99+' : unread}</span>}
       </NotificationPopover>
       <a href="/account" aria-label={`${me?.name ?? 'Your'} profile`} onClick={inApp(() => go('/account'))}
-        className={`ml-1 flex h-12 items-center gap-2.5 rounded-full pl-1 pr-4 hover:bg-surface-2 ${FOCUS}`}>
+        className={`ml-1 flex h-12 items-center gap-2.5 rounded-lg pl-1.5 pr-3 transition-colors hover:bg-surface-2 ${FOCUS}`}>
         <Avatar user={me} size={36} />
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="max-w-[180px] truncate text-sm font-medium text-ink">{me?.name?.split(' ')[0] ?? 'Account'}</span>
@@ -142,18 +142,18 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
 export function Sidebar() {
   const path = usePathname();
   return (
-    <aside className="flex h-full w-[248px] shrink-0 flex-col overflow-y-auto rounded-2xl bg-surface p-3">
+    <aside className="flex h-full w-[248px] shrink-0 flex-col overflow-y-auto rounded-xl bg-surface p-3">
       <a href="/" aria-label="fracX, go to Home" onClick={inApp(() => go('/'))}
-        className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:opacity-80 ${FOCUS}`}>
+        className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:opacity-80 ${FOCUS}`}>
         <Logo size={32} />
         <span className="text-lg font-semibold tracking-tight text-ink">fracX</span>
       </a>
       <a
         href="/expense/add"
         onClick={inApp(() => router.push('/expense/add'))}
-        className={`mt-5 flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand hover:opacity-80 ${FOCUS}`}
+        className={`mt-5 flex h-10 items-center justify-center gap-1.5 rounded-lg bg-ink px-4 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 active:opacity-80 ${FOCUS}`}
       >
-        <Icon name="add" filled size={18} color="#447acb" />
+        <Icon name="add" filled size={18} color="#121110" />
         Add expense
       </a>
       <nav aria-label="Main" className="mt-5 flex flex-col gap-1">

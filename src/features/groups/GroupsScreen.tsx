@@ -10,6 +10,7 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { GroupTile, Icon } from '@/shared/components/icons';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
+import { haptics } from '@/infrastructure/haptics';
 import { AvatarStack, BalanceLabel, Card, Empty, Toggle, rowed } from '@/shared/components/ui';
 
 export default function GroupsScreen() {
@@ -35,7 +36,7 @@ export default function GroupsScreen() {
           </Text>
         </View>
       ))}
-      {ls.length > 2 && <Text className="pl-3 text-[13px] text-muted">Plus {ls.length - 2} more balance{ls.length > 3 ? 's' : ''}</Text>}
+      {ls.length > 2 && <Text className="text-[13px] text-muted">Plus {ls.length - 2} more balance{ls.length > 3 ? 's' : ''}</Text>}
     </View>
   );
   const list = useRef<FlatList<Group>>(null);
@@ -56,7 +57,7 @@ export default function GroupsScreen() {
         groups.length ? (
           <View className="mb-2 flex-row items-center justify-between">
             <Text className="text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
-            <Pressable onPress={() => router.push('/group/new')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
+            <Pressable onPress={() => { haptics.tap(); router.push('/group/new'); }} accessibilityRole="button" hitSlop={12} className="flex-row items-center active:opacity-80">
               <Icon name="add" size={16} color="#447acb" />
               <Text className="ml-0.5 text-[13px] font-medium text-brand">New group</Text>
             </Pressable>

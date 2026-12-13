@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useStore, useMe } from '@/store';
 import { Text } from '@/shared/components/Text';
 import { GROUP_ICONS, GroupTile, Icon } from '@/shared/components/icons';
-import { Banner, Button, Field, Pill, SectionTitle } from '@/shared/components/ui';
+import { Banner, Button, Disclosure, Field, Pill, SectionTitle } from '@/shared/components/ui';
+import { haptics } from '@/infrastructure/haptics';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { labelFor } from '@/core/people/people';
 import type { Currency } from '@/core/types';
@@ -22,9 +23,10 @@ export default function NewGroupScreen() {
   const [members, setMembers] = useState<string[]>([]);
   const [error, setError] = useState('');
 
+  const fail = (msg: string) => { haptics.warn(); setError(msg); };
   const create = () => {
-    if (!name.trim()) return setError('Give the group a name');
-    if (!members.length) return setError('Add at least one member');
+    if (!name.trim()) return fail('Give the group a name');
+    if (!members.length) return fail('Add at least one member');
     const g = addGroup({ name: name.trim(), emoji: icon, photo, currency, memberIds: [me, ...members] });
     toast('Group created');
     router.replace(`/group/${g.id}`);
@@ -34,35 +36,13 @@ export default function NewGroupScreen() {
       const uri = await pickPhoto();
       if (uri) setPhoto(uri);
     } catch (e: any) {
-      setError(e?.message ?? 'Could not open your photos');
+      fail(e?.message ?? 'Could not open your photos');
     }
   };
 
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="w-full max-w-[720px] p-4 pb-16" keyboardShouldPersistTaps="handled">
       <Field label="Group name" value={name} onChangeText={setName} placeholder="e.g. Kathmandu Flatmates" maxLength={80} autoFocus />
-      <SectionTitle>Photo</SectionTitle>
-      <View className="flex-row items-center gap-3">
-        <GroupTile group={{ emoji: icon, photo }} size={48} />
-        <Button small variant="secondary" icon="image" title={photo ? 'Change photo' : 'Add photo'} onPress={choosePhoto} />
-        {!!photo && <Button small variant="ghost" title="Remove" onPress={() => setPhoto(undefined)} />}
-      </View>
-      <Text className="mt-2 text-xs text-muted">Optional. Without a photo, the group shows its icon.</Text>
-      <SectionTitle>Icon</SectionTitle>
-      <View className="flex-row flex-wrap gap-2">
-        {GROUP_ICONS.map((i) => (
-          <Pressable
-            key={i}
-            onPress={() => setIcon(i)}
-            accessibilityRole="radio"
-            accessibilityLabel={i}
-            accessibilityState={{ selected: icon === i }}
-            className={`h-12 w-12 items-center justify-center rounded-xl border ${icon === i ? 'border-brand bg-surface-2' : 'border-transparent bg-surface'}`}
-          >
-            <Icon name={i} size={20} color={icon === i ? '#d4d4d4' : '#9b9b9b'} />
-          </Pressable>
-        ))}
-      </View>
       <SectionTitle right={<Button small variant="ghost" icon="person-add" title="New friend" onPress={() => router.push('/friend/new')} />}>Members</SectionTitle>
       <View className="flex-row flex-wrap gap-y-2">
         <Pill label="You" active onPress={() => {}} />
@@ -73,6 +53,29 @@ export default function NewGroupScreen() {
       </View>
       <SectionTitle>Add someone by name</SectionTitle>
       <AddPersonByName cta="Add to group" exclude={members} onPick={(id) => setMembers((m) => (m.includes(id) ? m : [...m, id]))} />
+      {/* Photo and icon are optional: folded away so the form is just name and members */}
+      <Disclosure title="Photo and icon" summary={photo ? 'Custom photo' : 'Optional, the group shows an icon'}>
+        <View className="mt-1 flex-row items-center gap-3">
+          <GroupTile group={{ emoji: icon, photo }} size={48} />
+          <Button small variant="secondary" icon="image" title={photo ? 'Change photo' : 'Add photo'} onPress={choosePhoto} />
+          {!!photo && <Button small variant="ghost" title="Remove" onPress={() => setPhoto(undefined)} />}
+        </View>
+        <Text className="mb-2 mt-4 text-[13px] text-muted">Icon</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {GROUP_ICONS.map((i) => (
+            <Pressable
+              key={i}
+              onPress={() => { if (icon !== i) haptics.select(); setIcon(i); }}
+              accessibilityRole="radio"
+              accessibilityLabel={i}
+              accessibilityState={{ selected: icon === i }}
+              className={`h-12 w-12 items-center justify-center rounded-lg ${icon === i ? 'bg-brand-soft' : 'bg-surface-2 active:opacity-80'}`}
+            >
+              <Icon name={i} size={20} filled={icon === i} color={icon === i ? '#447acb' : '#aaa195'} />
+            </Pressable>
+          ))}
+        </View>
+      </Disclosure>
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-6"><Button title="Create group" onPress={create} /></View>
       <Text className="mt-3 text-center text-xs text-muted">Simplify debts is on by default, and you can change it any time</Text>

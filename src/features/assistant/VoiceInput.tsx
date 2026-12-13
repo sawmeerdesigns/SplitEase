@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { SILENCE_MS, startListening, type VoiceSession } from '@/infrastructure/voice';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
+import { haptics } from '@/infrastructure/haptics';
 
 // ponytail: English only; pass the user's locale here once Nepali (ne-NP) is verified on devices.
 const LOCALE = 'en-US';
@@ -50,6 +51,7 @@ export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string)
   }, []);
 
   const toggle = async () => {
+    haptics.tap();
     if (session.current) {
       clearSilence();
       return session.current.stop();
@@ -70,6 +72,7 @@ export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string)
       },
       onError: (m) => {
         failed.current = true;
+        haptics.error();
         setError(m);
         setState('error');
       },
@@ -85,6 +88,7 @@ export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string)
     if (!r.ok) {
       busy.current = false;
       if (!mounted.current) return;
+      haptics.error();
       setError(r.reason);
       return setState('error');
     }
@@ -103,12 +107,12 @@ export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string)
         accessibilityState={{ busy: state === 'preparing' }}
         className={`h-16 w-16 items-center justify-center rounded-full ${listening ? 'bg-owe' : 'bg-ink'} active:opacity-80 ${state === 'preparing' ? 'opacity-60' : ''}`}
       >
-        <Icon name={listening ? 'stop' : 'mic'} filled size={28} color={listening ? '#d4d4d4' : '#191919'} />
+        <Icon name={listening ? 'stop' : 'mic'} filled size={28} color={listening ? '#faf9f7' : '#121110'} />
       </Pressable>
-      <Text accessibilityLiveRegion="polite" className={`mt-2 text-center text-xs ${error ? 'text-owe' : 'text-muted'}`}>
+      <Text accessibilityLiveRegion="polite" className={`mt-3 text-center text-[13px] ${error ? 'text-owe' : 'text-muted'}`}>
         {state === 'error' ? error : HINT[state]}
       </Text>
-      <Text className="mt-1 text-center text-xs text-muted">Speech is recognised on this device. No audio leaves it.</Text>
+      <Text className="mt-1 text-center text-[13px] text-muted">Speech is recognised on this device. No audio leaves it.</Text>
     </View>
   );
 }

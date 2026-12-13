@@ -8,18 +8,19 @@ import { Avatar, Button, confirm } from './ui';
 import type { Settlement, SettlementStatus } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
 
-const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; bg: string; fg: string }> = {
-  pending: { label: 'Pending', icon: 'time', color: '#447acb', bg: 'bg-brand/10', fg: 'text-brand' },
-  confirmed: { label: 'Confirmed', icon: 'checkmark-circle', color: '#4f9768', bg: 'bg-owed/10', fg: 'text-owed' },
-  rejected: { label: 'Rejected', icon: 'close-circle', color: '#be524b', bg: 'bg-owe/10', fg: 'text-owe' },
+const CHIP: Record<SettlementStatus, { label: string; icon: string; color: string; fg: string }> = {
+  pending: { label: 'Pending', icon: 'time', color: '#447acb', fg: 'text-brand' },
+  confirmed: { label: 'Confirmed', icon: 'checkmark-circle', color: '#68b889', fg: 'text-owed' },
+  rejected: { label: 'Rejected', icon: 'close-circle', color: '#e47a73', fg: 'text-owe' },
 };
 
+/** Payment status as a filled icon and coloured word (no badge): the icon carries it without colour. */
 export function StatusChip({ status }: { status: SettlementStatus }) {
   const c = CHIP[status];
   return (
-    <View className={`flex-row items-center self-start rounded-full px-2 py-0.5 ${c.bg}`}>
-      <Icon name={c.icon} size={12} color={c.color} />
-      <Text className={`ml-1 text-[11px] font-medium ${c.fg}`}>{c.label}</Text>
+    <View className="flex-row items-center self-start">
+      <Icon name={c.icon} filled size={14} color={c.color} />
+      <Text className={`ml-1 text-xs font-medium ${c.fg}`}>{c.label}</Text>
     </View>
   );
 }
@@ -54,7 +55,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
   const answer = (accept: boolean) => answerSettlement(s, nm(s.fromId, true), accept, respondSettlement);
 
   return (
-    <View className="mb-2 rounded-2xl bg-surface p-3">
+    <View className="mb-2 rounded-xl bg-surface p-3">
       <View className="flex-row items-center">
         <Avatar user={user(s.fromId)} size={28} />
         <View className="mx-1"><Icon name="arrow-forward" size={12} /></View>
@@ -70,7 +71,7 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
           <Text className="text-[11px] text-muted">{s.currency}</Text>
         </View>
       </View>
-      <View className="ml-[76px] mt-2">
+      <View className="ml-[88px] mt-2">
         <StatusChip status={status} />
         {!!s.note && <Text className="mt-1.5 text-[13px] text-muted">“{s.note}”</Text>}
         {status === 'pending' && s.toId !== me && <Text className="mt-1.5 text-xs text-muted">Waiting for {nm(s.toId, true)} to confirm. It doesn’t change balances until then.</Text>}

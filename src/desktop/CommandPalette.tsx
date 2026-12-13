@@ -29,11 +29,11 @@ function Item({ id, icon, label, detail }: { id: string; icon: string; label: st
     <MenuItem
       id={id}
       textValue={label}
-      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left outline-none data-[focused]:bg-surface-2"
+      className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none data-[focused]:bg-surface-2"
     >
       <Icon name={icon} size={16} />
       <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{label}</span>
-      {detail ? <span className="shrink-0 text-xs text-muted">{detail}</span> : null}
+      {detail ? <span className="shrink-0 text-xs tabular-nums text-muted">{detail}</span> : null}
     </MenuItem>
   );
 }
@@ -71,7 +71,7 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
       className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/60 px-4 pt-[12vh] transition-opacity duration-150 data-[entering]:opacity-0 data-[exiting]:opacity-0"
     >
       <Modal className="flex max-h-[min(520px,76vh)] w-full max-w-[560px] flex-col outline-none transition-[opacity,transform] duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
-        <Dialog aria-label="Search and commands" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface outline-none">
+        <Dialog aria-label="Search and commands" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface outline-none">
           <Autocomplete inputValue={q} onInputChange={setQ}>
             <SearchField aria-label="Search groups, friends, expenses and pages" autoFocus className="flex h-11 shrink-0 items-center gap-2.5 pl-3.5 pr-2.5">
               <Icon name="search" size={16} />
@@ -94,7 +94,11 @@ export function CommandPalette({ isOpen, onOpenChange }: { isOpen: boolean; onOp
                 else go(href); // top-level page: don't stack it
               }}
               renderEmptyState={() => (
-                <div className="flex min-h-28 items-center justify-center px-4 text-center text-sm text-muted">Nothing matches “{q.trim()}”</div>
+                <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-6 text-center">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name="search" size={20} /></span>
+                  <p className="text-sm font-medium text-ink">Nothing called “{q.trim()}” yet</p>
+                  <p className="text-sm text-muted">Try part of a group, friend or expense name, or a page like Settle up</p>
+                </div>
               )}
               className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1.5 outline-none"
             >

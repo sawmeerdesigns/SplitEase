@@ -22,16 +22,16 @@ function Card({ t, paused }: { t: Toast; paused: boolean }) {
   return (
     <div
       role={t.error ? 'alert' : 'status'}
-      className={`relative flex w-full items-start gap-3 rounded-2xl bg-surface p-4 pr-11 transition-all duration-200 ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
+      className={`relative flex w-full items-start gap-3 rounded-xl bg-surface-2 p-4 pr-11 transition-[opacity,transform] duration-200 motion-reduce:translate-y-0 ${shown ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}
     >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${t.error ? 'bg-owe/10' : 'bg-owed/10'}`}>
-        <Icon name={t.error ? 'alert-circle' : 'checkmark-circle'} filled size={20} color={t.error ? '#be524b' : '#4f9768'} />
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${t.error ? 'bg-owe-soft' : 'bg-owed-soft'}`}>
+        <Icon name={t.error ? 'alert-circle' : 'checkmark-circle'} filled size={20} color={t.error ? '#e47a73' : '#68b889'} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-sm font-medium text-ink">{t.title}</p>
         {!!t.message && <p className="whitespace-pre-line text-sm text-muted">{t.message}</p>}
       </div>
-      <button type="button" aria-label="Close" onClick={() => remove(t.id)} className={`absolute right-3 top-3 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-surface-2 ${FOCUS}`}>
+      <button type="button" aria-label="Close" onClick={() => remove(t.id)} className={`absolute right-2.5 top-2.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-line ${FOCUS}`}>
         <Icon name="close" filled size={16} />
       </button>
     </div>

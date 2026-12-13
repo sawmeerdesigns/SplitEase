@@ -64,12 +64,13 @@ export default function PaymentQrScreen() {
       <Text className="text-[17px] font-semibold text-ink">{view.title}</Text>
       <Text className="mt-1 text-sm text-muted">{view.providerName}{view.accountDisplayName ? `, ${view.accountDisplayName}` : ''}</Text>
       {view.demo && <View className="mt-3 w-full"><Banner ok={false} text="Demo QR: a sample picture, not a real payment code" /></View>}
-      <View className="mt-4 rounded-2xl bg-white p-3">
+      <View className="mt-4 rounded-xl bg-white p-3">
         {url ? (
           <Image source={{ uri: url }} style={{ width: 260, height: 260 }} resizeMode="contain" accessibilityLabel={`${view.providerName} payment QR`} />
         ) : (
-          <View style={{ width: 260, height: 260 }} className="items-center justify-center">
-            <Text className="text-sm text-neutral-500">{error || 'Loading QR…'}</Text>
+          // Loading: a placeholder the size of the QR, so nothing moves when it lands. The white tile stays white in dark mode.
+          <View style={{ width: 260, height: 260 }} className={`items-center justify-center rounded-lg ${error ? '' : 'bg-neutral-100'}`} accessibilityLabel={error ? undefined : 'Loading QR'}>
+            {!!error && <Text className="px-4 text-center text-sm text-neutral-500">{error}</Text>}
           </View>
         )}
       </View>
@@ -77,7 +78,7 @@ export default function PaymentQrScreen() {
         <View className="flex-1"><Button variant="secondary" icon="download" title="Save" pending={busy === 'save' && 'Saving…'} disabled={!url} onPress={() => run('save')} /></View>
         <View className="flex-1"><Button variant="secondary" icon="share" title="Share" pending={busy === 'share' && 'Opening…'} disabled={!url} onPress={() => run('share')} /></View>
       </View>
-      <Text className="mt-4 text-center text-xs leading-4 text-muted">
+      <Text className="mt-4 max-w-sm text-center text-[13px] leading-5 text-muted">
         Scan it in your wallet or bank app. fracX never takes payments. After you pay, go back and tap “I’ve paid” so they can confirm it.
       </Text>
     </ScrollView>

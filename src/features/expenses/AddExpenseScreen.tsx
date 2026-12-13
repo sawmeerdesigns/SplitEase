@@ -20,6 +20,7 @@ import { FriendPicker, GroupPicker } from '@/shared/components/RecentPicker';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { DateInput, Dropzone } from '@/shared/components/DesktopViews';
 import { toast } from '@/shared/components/Toast';
+import { haptics } from '@/infrastructure/haptics';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
@@ -248,13 +249,13 @@ export default function AddExpenseScreen() {
         {/* A group, or friends without a group: picking one clears the other. Nothing is preselected. */}
         {(!editing || groupId) && (
           <>
-            <Text className="mb-1 text-xs text-muted">Group</Text>
+            <Text className="mb-1.5 text-[13px] text-muted">Group</Text>
             <GroupPicker selected={groupId} onPick={onScope} />
           </>
         )}
         {!editing || !groupId ? (
           <>
-            <Text className="mb-1 mt-3 text-xs text-muted">{groupId ? 'Or split with people instead' : 'Or split with people'}</Text>
+            <Text className="mb-1.5 mt-4 text-[13px] text-muted">{groupId ? 'Or split with people instead' : 'Or split with people'}</Text>
             <FriendPicker selected={groupId ? [] : friendIds} onToggle={(id) => {
               if (groupId) onScope(null);
               setFriendIds((f) => (groupId ? [id] : f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
@@ -277,7 +278,7 @@ export default function AddExpenseScreen() {
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => amountRef.current?.focus()}
-              className="h-12 rounded-xl border bg-surface px-3.5 text-[16px] text-ink"
+              className="h-12 rounded-lg border bg-surface px-3.5 text-[16px] text-ink"
             />
           </View>
         </View>
@@ -294,7 +295,7 @@ export default function AddExpenseScreen() {
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
         </View>
-        <Text className="mt-1.5 text-xs text-muted">
+        <Text className="mt-1.5 text-[13px] text-muted">
           {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', from the description' : ''}
           {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
         </Text>
@@ -350,7 +351,7 @@ export default function AddExpenseScreen() {
             const toggle = () => setIncluded({ ...included, [id]: !inc });
             return (
               <PersonRow key={id} id={id} name={name(id)} sub={total > 0 && share ? fmt(share) : undefined} onPress={mode === 'equal' || mode === 'adjust' ? toggle : undefined} dim={(mode === 'equal' || mode === 'adjust') && !inc}>
-                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#447acb' : '#9b9b9b'} />}
+                {mode === 'equal' && <Icon name={inc ? 'checkmark-circle' : 'ellipse'} filled={inc} size={22} color={inc ? '#447acb' : '#aaa195'} />}
                 {mode === 'exact' && <MoneyInput label={`${name(id)} owes`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} />}
                 {mode === 'percent' && <MoneyInput label={`${name(id)} percentage`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t })} suffix="%" />}
                 {mode === 'shares' && <MoneyInput label={`${name(id)} shares`} value={valueText[id] ?? ''} onChange={(t) => setValueText({ ...valueText, [id]: t.replace(/[^0-9.]/g, '') })} suffix="sh" numeric />}
@@ -373,7 +374,7 @@ export default function AddExpenseScreen() {
 
           {/* NPR only for now: no currency picker. A converted prefill (receipt in another currency) still shows its rate. */}
           {currency !== baseCurrency && (
-            <View className="mt-2 flex-row items-center rounded-xl bg-surface-2 px-3 py-2">
+            <View className="mt-3 flex-row items-center rounded-lg bg-surface-2 px-3 py-2">
               <Text className="text-sm text-muted">1 {currency} =</Text>
               <Input value={rateText} onChangeText={setRateText} keyboardType="decimal-pad" className="mx-2 h-11 w-28 rounded-lg border bg-surface px-2 text-right text-ink" accessibilityLabel="Exchange rate" />
               <Text className="text-sm text-muted">{baseCurrency}</Text>
@@ -384,12 +385,12 @@ export default function AddExpenseScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {MODES.map((m) => <Pill key={m.value} label={m.label} active={mode === m.value} onPress={() => setMode(m.value)} />)}
           </ScrollView>
-          <Text className="mt-1.5 text-xs text-muted">{modeLabel.hint}</Text>
+          <Text className="mt-1.5 text-[13px] text-muted">{modeLabel.hint}</Text>
 
           <View className="mt-6 flex-row items-center justify-between">
             <View>
               <Text className="text-[15px] text-ink">Multiple payers</Text>
-              <Text className="mt-0.5 text-xs text-muted">When more than one person paid</Text>
+              <Text className="mt-0.5 text-[13px] text-muted">When more than one person paid</Text>
             </View>
             <Toggle value={multiPayer} onValueChange={setMultiPayer} accessibilityLabel="Multiple payers" />
           </View>
@@ -407,17 +408,17 @@ export default function AddExpenseScreen() {
           {desktop ? (
             <Dropzone label={receiptUri ? 'Receipt attached' : 'Attach a receipt photo'} image={receiptUri} onPick={setReceiptUri} onRemove={receiptUri ? () => setReceiptUri(null) : undefined} />
           ) : (
-          <Pressable onPress={pickReceipt} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl bg-surface px-3 active:bg-surface-2">
+          <Pressable onPress={() => { haptics.tap(); void pickReceipt(); }} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl bg-surface px-3 active:bg-surface-2">
             {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
             <Text className="ml-3 flex-1 text-sm text-ink">{receiptUri ? 'Receipt attached' : 'Attach a receipt photo'}</Text>
-            {receiptUri && <Pressable onPress={() => setReceiptUri(null)} hitSlop={10}><Text className="text-sm text-owe">Remove</Text></Pressable>}
+            {receiptUri && <Pressable onPress={() => { haptics.tap(); setReceiptUri(null); }} hitSlop={12} accessibilityRole="button" className="active:opacity-60"><Text className="text-sm font-medium text-owe">Remove</Text></Pressable>}
           </Pressable>
           )}
         </Disclosure>
 
         <View className="mt-6">
           {!!error && <Banner ok={false} text={error} />}
-          {pf && <Text className="text-xs text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
+          {pf && <Text className="text-[13px] text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
         </View>
       </KeyboardScroll>
       <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} done={done} /></Footer>
@@ -433,13 +434,13 @@ function PersonRow({ id, name, sub, children, onPress, dim }: { id: string; name
       <Avatar user={user} size={32} />
       <View className="ml-3 flex-1">
         <Text className="text-[15px] text-ink">{name}</Text>
-        {sub && <Text className="mt-0.5 text-xs text-muted">{sub}</Text>}
+        {sub && <Text className="mt-0.5 text-[13px] text-muted">{sub}</Text>}
       </View>
       {children}
     </>
   );
   // A disabled Pressable disables nested inputs on web, so only wrap tappable rows.
-  return onPress ? <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: !dim }} className={cls}>{body}</Pressable> : <View className={cls}>{body}</View>;
+  return onPress ? <Pressable onPress={() => { haptics.select(); onPress(); }} accessibilityRole="checkbox" accessibilityState={{ checked: !dim }} className={`${cls} active:bg-surface-2`}>{body}</Pressable> : <View className={cls}>{body}</View>;
 }
 
 function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }: { label: string; value: string; onChange: (t: string) => void; prefix?: string; suffix?: string; signed?: boolean; numeric?: boolean }) {
@@ -454,7 +455,7 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
         accessibilityLabel={label}
         className="h-11 w-24 rounded-lg border bg-surface-2 px-2 text-right text-[16px] text-ink"
       />
-      {suffix && <Text className="ml-1 w-5 text-xs text-muted">{suffix}</Text>}
+      {suffix && <Text className="ml-1 w-5 text-[13px] text-muted">{suffix}</Text>}
     </View>
   );
 }

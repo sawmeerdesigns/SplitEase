@@ -8,7 +8,8 @@ import { totalsByCurrency } from '@/core/insights/insightsCalculator';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { Avatar } from '@/shared/components/ui';
+import { Avatar, Empty } from '@/shared/components/ui';
+import { haptics } from '@/infrastructure/haptics';
 import { RollingNumber } from '@/shared/components/RollingNumber';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
 import { Dashboard } from '@/shared/components/DesktopViews';
@@ -48,10 +49,10 @@ export default function HomeScreen() {
 
   return (
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
-      <View className="mb-3 rounded-2xl bg-surface p-5">
+      <View className="mb-3 rounded-xl bg-surface p-5">
         <View className="flex-row items-center justify-between">
           <Text className="text-[13px] text-muted">{totals.length ? 'Your balances' : 'Overall'}</Text>
-          <Pressable onPress={() => router.push('/insights')} accessibilityRole="button" hitSlop={8} className="flex-row items-center">
+          <Pressable onPress={() => { haptics.tap(); router.push('/insights'); }} accessibilityRole="button" hitSlop={12} className="flex-row items-center active:opacity-80">
             <Text className="text-[13px] font-medium text-brand">Insights</Text>
             <Icon name="chevron-forward" size={14} color="#447acb" />
           </Pressable>
@@ -84,8 +85,8 @@ export default function HomeScreen() {
 
       <View className="mb-3 flex-row justify-between">
         {QUICK.map((q) => (
-          <Pressable key={q.href} onPress={() => router.push(q.href)} accessibilityRole="button" accessibilityLabel={q.label} className="w-[19%] items-center rounded-2xl py-2 active:bg-surface">
-            <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#d4d4d4" /></View>
+          <Pressable key={q.href} onPress={() => { haptics.tap(); router.push(q.href); }} accessibilityRole="button" accessibilityLabel={q.label} className="w-[19%] items-center rounded-lg py-2 active:bg-surface">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name={q.icon} size={20} color="#faf9f7" /></View>
             <Text className="mt-1.5 text-center text-[11px] leading-[14px] text-muted" numberOfLines={2}>{q.label}</Text>
           </Pressable>
         ))}
@@ -95,13 +96,13 @@ export default function HomeScreen() {
         <>
           <View className="mb-2 mt-3 flex-row items-center justify-between">
             <Text className="text-[13px] font-medium text-muted">Friends</Text>
-            <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" accessibilityLabel="See all friends" hitSlop={8}>
+            <Pressable onPress={() => { haptics.tap(); router.push('/friends'); }} accessibilityRole="button" accessibilityLabel="See all friends" hitSlop={12} className="active:opacity-80">
               <Text className="text-[13px] font-medium text-brand">View more</Text>
             </Pressable>
           </View>
-          <View className="mb-3 overflow-hidden rounded-2xl bg-surface">
+          <View className="mb-3 overflow-hidden rounded-xl bg-surface">
             {top.map((f, i) => (
-              <Pressable key={f.user.id} onPress={() => router.push(`/friend/${f.user.id}`)} accessibilityRole="button" accessibilityLabel={`${f.user.name}, ${f.total > 0 ? 'owes you' : 'you owe'} ${formatMoney(Math.abs(f.total), defaultCurrency)}`} className="min-h-[60px] flex-row items-center px-4 py-2.5 active:bg-surface-2">
+              <Pressable key={f.user.id} onPress={() => { haptics.tap(); router.push(`/friend/${f.user.id}`); }} accessibilityRole="button" accessibilityLabel={`${f.user.name}, ${f.total > 0 ? 'owes you' : 'you owe'} ${formatMoney(Math.abs(f.total), defaultCurrency)}`} className="min-h-[60px] flex-row items-center px-4 py-2.5 active:bg-surface-2">
                 <Avatar user={f.user} size={36} />
                 <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{f.user.name}</Text>
                 <View className="ml-2 items-end">
@@ -116,14 +117,14 @@ export default function HomeScreen() {
 
       <View className="mb-2 mt-3 flex-row items-center justify-between">
         <Text className="text-[13px] font-medium text-muted">Recent activity</Text>
-        <Pressable onPress={() => router.push('/activity')} accessibilityRole="button" accessibilityLabel="See all activity" hitSlop={8}>
+        <Pressable onPress={() => { haptics.tap(); router.push('/activity'); }} accessibilityRole="button" accessibilityLabel="See all activity" hitSlop={12} className="active:opacity-80">
           <Text className="text-[13px] font-medium text-brand">View more</Text>
         </Pressable>
       </View>
       {recent.length ? (
         <View className="gap-2">{recent.map((a) => <ActivityRow key={a.id} a={a} />)}</View>
       ) : (
-        <Text className="text-[13px] text-muted">Expenses, payments and comments will show here</Text>
+        <Empty inline icon="time" title="Quiet so far" body="Expenses, payments and comments from your groups will show up here" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
       )}
     </ScrollView>
   );

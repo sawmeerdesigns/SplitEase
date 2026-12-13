@@ -49,7 +49,12 @@ export interface RankItem { label: string; value: number; icon?: string; color?:
 export function RankList({ data, currency, empty }: { data: RankItem[]; currency: Currency; empty: string }) {
   const c = useColors();
   const total = data.reduce((a, d) => a + d.value, 0);
-  if (!total) return <Text className="py-4 text-center text-sm text-muted">{empty}</Text>;
+  if (!total) return (
+    <View className="items-center py-6">
+      <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name="pie-chart" size={20} /></View>
+      <Text className="mt-3 max-w-xs text-center text-sm text-muted">{empty}</Text>
+    </View>
+  );
   const sorted = [...data].filter((d) => d.value).sort((a, b) => b.value - a.value);
   const max = sorted[0].value;
   return (

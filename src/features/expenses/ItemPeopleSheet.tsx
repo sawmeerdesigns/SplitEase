@@ -11,6 +11,7 @@ import { Avatar, Button, IconButton, Input, Segmented } from '@/shared/component
 import { Sheet } from '@/shared/components/Sheet';
 import { AddPersonByName } from '@/shared/components/AddPersonByName';
 import { useRecentFriends } from '@/shared/components/RecentPicker';
+import { haptics } from '@/infrastructure/haptics';
 
 /**
  * Who had one item: everyone on the expense with a tick (or portions), then anyone else to add to
@@ -48,21 +49,21 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
           }} options={[{ value: 'equal', label: 'Share equally' }, { value: 'custom', label: 'By portions' }]} />
 
           <View className="mb-1 mt-5 flex-row items-center justify-between">
-            <Text className="text-xs text-muted">{custom ? 'How many each person had' : 'Who had it'}</Text>
+            <Text className="text-[13px] text-muted">{custom ? 'How many each person had' : 'Who had it'}</Text>
             {custom && qty > 1 && (
-              <Text className={`text-xs font-medium tabular-nums ${assigned === qty ? 'text-owed' : 'text-muted'}`}>{assigned} of {qty} portions</Text>
+              <Text className={`text-[13px] font-medium tabular-nums ${assigned === qty ? 'text-owed' : 'text-muted'}`}>{assigned} of {qty} portions</Text>
             )}
           </View>
           {people.map((id, i) => {
             const on = w(id) > 0;
             return (
-              <Pressable key={id} onPress={custom ? undefined : () => set(id, on ? 0 : 1)} disabled={custom}
+              <Pressable key={id} onPress={custom ? undefined : () => { haptics.select(); set(id, on ? 0 : 1); }} disabled={custom}
                 accessibilityRole={custom ? undefined : 'checkbox'} accessibilityState={custom ? undefined : { checked: on }}
-                className="min-h-14 flex-row items-center py-2">
+                className={`min-h-14 flex-row items-center rounded-lg py-2 ${custom ? '' : 'active:bg-surface'}`}>
                 <Avatar user={user(id)} size={32} />
                 <View className="ml-3 flex-1">
                   <Text className="text-[15px] text-ink" numberOfLines={1}>{name(id)}</Text>
-                  {on && price > 0 && <Text className="text-xs tabular-nums text-muted">{formatMoney(shares[i], currency)}</Text>}
+                  {on && price > 0 && <Text className="text-[13px] tabular-nums text-muted">{formatMoney(shares[i], currency)}</Text>}
                 </View>
                 {custom ? (
                   <View className="flex-row items-center">
@@ -71,7 +72,7 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
                     <IconButton icon="add-circle" label={`More portions for ${name(id)}`} onPress={() => set(id, w(id) + 1)} />
                   </View>
                 ) : (
-                  <Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#9b9b9b'} />
+                  <Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#aaa195'} />
                 )}
               </Pressable>
             );
@@ -79,24 +80,24 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
 
           {onAddPerson && (
             <>
-              <Text className="mb-2 mt-6 text-xs text-muted">Add someone else to this item</Text>
-              <View className="mb-2 h-12 flex-row items-center rounded-xl bg-surface pl-3.5">
+              <Text className="mb-2 mt-6 text-[13px] text-muted">Add someone else to this item</Text>
+              <View className="mb-2 h-12 flex-row items-center rounded-lg bg-surface pl-3.5">
                 <Icon name="search" size={16} />
                 <Input value={q} onChangeText={setQ} placeholder="Search friends" autoCapitalize="none" accessibilityLabel="Search friends" className="ml-2 h-full flex-1 text-[16px] text-ink" />
               </View>
               {others.map((u) => (
-                <Pressable key={u.id} onPress={() => add(u.id)} accessibilityRole="button" accessibilityLabel={`Add ${u.name}`} className="min-h-14 flex-row items-center py-2 active:bg-surface">
+                <Pressable key={u.id} onPress={() => { haptics.tap(); add(u.id); }} accessibilityRole="button" accessibilityLabel={`Add ${u.name}`} className="min-h-14 flex-row items-center rounded-lg py-2 active:bg-surface">
                   <Avatar user={u} size={32} />
                   <Text className="ml-3 flex-1 text-[15px] text-ink" numberOfLines={1}>{u.name}</Text>
                   <Icon name="add-circle" size={24} color="#447acb" />
                 </Pressable>
               ))}
               {adding ? (
-                <View className="mt-3 rounded-2xl bg-surface p-3">
+                <View className="mt-3 rounded-xl bg-surface p-3">
                   <AddPersonByName showNote={false} cta="Add friend" exclude={people} onPick={add} />
                 </View>
               ) : (
-                <Pressable onPress={() => setAdding(true)} accessibilityRole="button" className="mt-3 min-h-12 flex-row items-center rounded-xl bg-surface px-3.5 active:bg-surface-2">
+                <Pressable onPress={() => { haptics.tap(); setAdding(true); }} accessibilityRole="button" className="mt-3 min-h-12 flex-row items-center rounded-lg bg-surface px-3.5 active:bg-surface-2">
                   <Icon name="person-add" size={20} color="#447acb" />
                   <Text className="ml-3 text-[15px] font-medium text-brand">Add new friend</Text>
                 </Pressable>

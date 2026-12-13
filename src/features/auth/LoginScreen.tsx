@@ -8,6 +8,7 @@ import { requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure
 import { Text } from '@/shared/components/Text';
 import { Logo } from '@/shared/components/Logo';
 import { Button, Field } from '@/shared/components/ui';
+import { haptics } from '@/infrastructure/haptics';
 
 export default function LoginScreen() {
   const loginDemo = useStore((s) => s.loginDemo);
@@ -18,7 +19,9 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setErrorText] = useState('');
+  // A shown problem gets a soft warning buzz; clearing it doesn't
+  const setError = (m: string) => { if (m) haptics.warn(); setErrorText(m); };
   const [info, setInfo] = useState('');
 
   const submit = async () => {
@@ -88,25 +91,21 @@ export default function LoginScreen() {
             <Text className="mt-3 text-base leading-6 text-muted">fracX keeps a running ledger with your flatmates, trips and friends, down to the last paisa</Text>
           </View>
 
-          <View className="rounded-2xl bg-surface p-5">
+          <View className="rounded-xl bg-surface p-5">
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
-            <View className="my-4 flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-line" />
-              <Text className="text-xs text-muted">or with email</Text>
-              <View className="h-px flex-1 bg-line" />
-            </View>
+            <Text className="my-4 text-center text-xs text-muted">or with email</Text>
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" />}
             <Field label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
             <Field label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" onSubmitEditing={submit} />
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}
             {!!info && <Text className="mb-3 text-sm text-owed">{info}</Text>}
             <View className="mt-1"><Button title={mode === 'in' ? 'Sign in' : 'Create account'} pending={busy && (mode === 'in' ? 'Signing in…' : 'Creating account…')} onPress={submit} /></View>
-            <Pressable onPress={() => setMode(mode === 'in' ? 'up' : 'in')} accessibilityRole="button" className="mt-3 h-11 justify-center">
+            <Pressable onPress={() => { haptics.select(); setMode(mode === 'in' ? 'up' : 'in'); }} accessibilityRole="button" className="mt-3 h-11 justify-center active:opacity-80">
               <Text className="text-center text-sm text-brand">{mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</Text>
             </Pressable>
             {mode === 'in' && (
-              <Pressable onPress={forgot} disabled={busy} accessibilityRole="button" className="h-11 justify-center">
+              <Pressable onPress={() => { haptics.tap(); forgot(); }} disabled={busy} accessibilityRole="button" className="h-11 justify-center active:opacity-80">
                 <Text className="text-center text-sm text-muted">Forgot password?</Text>
               </Pressable>
             )}

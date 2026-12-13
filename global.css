@@ -5,18 +5,20 @@
 @layer base {
   /* Dark palette until the app applies the chosen theme (src/shared/theme.ts, generated from PALETTE.dark). */
   :root {
+    /* Manrope faces are single-weight families: never let the browser fake a bolder one */
+    font-synthesis: none;
     --brand: 68 122 203;
-    --brand-soft: 31 40 45;
-    --owed: 79 151 104;
-    --owed-soft: 36 43 38;
-    --owe: 190 82 75;
-    --owe-soft: 51 37 35;
-    --ink: 212 212 212;
-    --muted: 155 155 155;
-    --line: 55 55 55;
-    --canvas: 25 25 25;
-    --surface: 37 37 37;
-    --surface-2: 47 47 47;
+    --brand-soft: 27 36 51;
+    --owed: 104 184 137;
+    --owed-soft: 16 40 28;
+    --owe: 228 122 115;
+    --owe-soft: 56 21 18;
+    --ink: 250 249 247;
+    --muted: 170 161 149;
+    --line: 81 75 68;
+    --canvas: 18 17 16;
+    --surface: 30 27 25;
+    --surface-2: 53 49 45;
   }
 
   /* Web: text fields draw their own focus state (blue border, or the search pill), so drop the browser's inner box. */

@@ -20,6 +20,7 @@ import { ShareBalanceButton } from '@/features/balance-share';
 import { LedgerTable } from '@/shared/components/DesktopViews';
 import { pickPhoto } from './pickPhoto';
 import { toast } from '@/shared/components/Toast';
+import { haptics } from '@/infrastructure/haptics';
 
 /** Saved here first; the next sync uploads it for the whole group (cloud), or it stays on this device (demo). */
 const changePhoto = (groupId: string) =>
@@ -66,9 +67,9 @@ export default function GroupDetailScreen() {
       <Stack.Screen options={{ title: g.name }} />
       <ScrollView className="flex-1 bg-canvas" contentContainerClassName="pb-28">
         {/* Header: who's in it, your position (the one big figure), and the one primary action */}
-        <View className="mx-4 mt-2 rounded-2xl bg-surface p-5">
+        <View className="mx-4 mt-2 rounded-xl bg-surface p-5">
           <View className="flex-row items-center">
-            <Pressable onPress={() => changePhoto(g.id)} accessibilityRole="button" accessibilityLabel={g.photo ? 'Change group photo' : 'Add group photo'}>
+            <Pressable onPress={() => { haptics.tap(); changePhoto(g.id); }} className="active:opacity-80" accessibilityRole="button" accessibilityLabel={g.photo ? 'Change group photo' : 'Add group photo'}>
               <GroupTile group={g} size={64} tag={`group-${g.id}`} />
             </Pressable>
             <View className="ml-3 flex-1">
@@ -103,7 +104,7 @@ export default function GroupDetailScreen() {
           {g.memberIds.map((m) => {
             const v = bal[m] ?? 0;
             return (
-              <View key={m} className="w-36 items-center rounded-2xl bg-surface px-3 py-4">
+              <View key={m} className="w-36 items-center rounded-xl bg-surface px-3 py-4">
                 <Avatar user={user(m)} size={40} />
                 <Text className="mt-2 text-sm font-medium text-ink" numberOfLines={1}>{first(m)}</Text>
                 <Text className="mt-1 text-xs text-muted">{v === 0 ? 'settled' : v > 0 ? 'gets back' : 'owes'}</Text>

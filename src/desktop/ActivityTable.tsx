@@ -38,7 +38,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
             <span className="relative shrink-0">
               <Avatar user={users.find((u) => u.id === a.userId)} size={32} />
               <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
-                <Icon name={badge} size={9} color="#d4d4d4" />
+                <Icon name={badge} size={9} color="#faf9f7" />
               </span>
             </span>
             <span className={a.type === 'expense_deleted' ? 'line-through' : ''}>{renderActivity(a.text, me, users)}</span>
@@ -73,13 +73,13 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         onChange={(e) => f.setQ(e.target.value)}
         placeholder="Filter activity"
         aria-label="Filter activity"
-        className="h-9 w-48 rounded-full border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/25"
+        className="h-9 w-48 rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none placeholder:text-muted focus:border-brand focus:ring-2 focus:ring-brand/25"
       />
       <Select label="Group" value={f.groupId ?? ''} onChange={(v) => f.setGroupId(v || null)} options={[{ value: '', label: 'All groups' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} />
       <Select<string> label="Category" value={f.category ?? ''} onChange={(v) => f.setCategory((v || null) as Category | null)} options={[{ value: '', label: 'All categories' }, ...(Object.keys(CATEGORIES) as Category[]).map((c) => ({ value: c, label: CATEGORIES[c].label }))]} />
       <Select label="Dates" value={String(f.days)} onChange={(v) => f.pickDays(Number(v))} options={DATES.map((d) => ({ value: String(d.days), label: d.label }))} />
       {f.filtered && (
-        <button type="button" onClick={f.clear} className={`h-9 cursor-pointer rounded-full px-3 text-sm font-medium text-brand hover:bg-surface-2 ${FOCUS}`}>Clear</button>
+        <button type="button" onClick={f.clear} className={`h-9 cursor-pointer rounded-lg px-3 text-sm font-medium text-brand transition-colors hover:bg-surface-2 ${FOCUS}`}>Clear</button>
       )}
     </>
   ) : null;
@@ -97,7 +97,7 @@ export function ActivityTable({ items, total, f }: { items: Activity[]; total: n
         onOpen={(a) => { const href = hrefOf(a); if (href) router.push(href as never); }}
         canOpen={(a) => !!hrefOf(a)}
         empty={f.filtered ? (
-          <Empty icon="search" title="No luck there" body="Nothing matches these filters. Try loosening them" action={{ label: 'Clear filters', onPress: f.clear }} />
+          <Empty icon="search" title="No luck there" body="Nothing here matches these filters. Try widening the dates or clearing a filter" action={{ label: 'Clear filters', onPress: f.clear }} />
         ) : (
           <Empty icon="time" title="Quiet so far" body="Expenses, edits and payments from you and your friends will appear here" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
         )}
@@ -116,9 +116,9 @@ function Inbox() {
     <a
       href={href}
       onClick={(e: MouseEvent) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); router.push(href); } }}
-      className={`flex flex-1 items-center gap-3 rounded-2xl bg-surface p-3 hover:bg-surface-2 ${FOCUS}`}
+      className={`flex flex-1 items-center gap-3 rounded-xl bg-surface p-3 transition-colors hover:bg-surface-2 ${FOCUS}`}
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#d4d4d4" /></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2"><Icon name={icon} size={20} color="#faf9f7" /></span>
       <span className="flex-1">
         <span className="block text-sm font-medium text-ink">{title}</span>
         <span className={`block text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</span>
@@ -128,7 +128,7 @@ function Inbox() {
   );
   return (
     <div className="mb-4 flex gap-3">
-      {link('notifications', 'Notifications', unread ? `${unread} unread` : 'Nothing new', unread > 0, '/notifications')}
+      {link('notifications', 'Notifications', unread ? `${unread} unread` : 'You’re all caught up', unread > 0, '/notifications')}
       {link('cash', 'Payments', toConfirm ? `${toConfirm} waiting for you to confirm` : 'Pending and past payments', toConfirm > 0, '/payments')}
     </div>
   );

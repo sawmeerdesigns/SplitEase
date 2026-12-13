@@ -18,6 +18,7 @@ import { ItemSplitEditor, emptyItemRow } from './ItemSplitEditor';
 import { Banner, Button, Empty, Field, Footer, SectionTitle, notify, Input, KeyboardScreen, KeyboardScroll } from '@/shared/components/ui';
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
+import { haptics } from '@/infrastructure/haptics';
 
 type Stage = 'pick' | 'preview' | 'review';
 
@@ -79,8 +80,10 @@ export default function ScanReceiptScreen() {
     setScanning(true);
     const r = await recognizeText(image);
     setScanning(false);
+    const read = r.ok && r.lines.some((l) => l.trim());
+    if (read) haptics.success(); else haptics.warn();
     if (!r.ok) return fill([], [r.reason]);
-    fill(r.lines, r.lines.some((l) => l.trim()) ? [] : ['No text was found in the photo. Try a sharper, well-lit photo, or enter the items by hand.']);
+    fill(r.lines, read ? [] : ['We couldn’t read any text in that photo. Try a sharper, well-lit one, or type the items in.']);
   };
 
   const split = editorToItemSplit(items);
@@ -133,7 +136,7 @@ export default function ScanReceiptScreen() {
 
         {stage === 'preview' && image && (
           <View className="gap-3">
-            <Image source={{ uri: image }} className="mt-2 h-96 w-full rounded-2xl bg-surface" resizeMode="contain" accessibilityLabel="Receipt photo preview" />
+            <Image source={{ uri: image }} className="mt-2 h-96 w-full rounded-xl bg-surface" resizeMode="contain" accessibilityLabel="Receipt photo preview" />
             <Button title="Scan receipt" pending={scanning && 'Reading…'} onPress={scan} />
             <Button variant="secondary" icon="refresh" title="Retake" onPress={() => { setImage(null); setStage('pick'); }} />
           </View>
@@ -150,7 +153,7 @@ export default function ScanReceiptScreen() {
             <ItemSplitEditor state={items} onChange={setItems} currency={currency} />
 
             <SectionTitle>Total on the receipt</SectionTitle>
-            <View className="h-14 flex-row items-center rounded-xl bg-surface px-4">
+            <View className="h-14 flex-row items-center rounded-lg bg-surface px-4">
               <Text className="mr-2 text-lg text-muted">{symbolOf(currency)}</Text>
               <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00"
                 accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />

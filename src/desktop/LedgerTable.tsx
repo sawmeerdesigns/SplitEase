@@ -100,10 +100,10 @@ export function LedgerTable({ label, items, showGroup, title, toolbar, empty }: 
             {status === 'pending' && r.s.toId !== me && <div className="text-xs text-muted">Waiting for {full(r.s.toId, true)} to confirm</div>}
             {canRespond(me, r.s) && (
               <div className="flex gap-1.5">
-                <Button onPress={() => answerSettlement(r.s, full(r.s.fromId, true), true, respondSettlement)} className={`h-8 cursor-pointer rounded-full bg-ink px-3 text-xs font-semibold text-canvas hover:opacity-90 ${FOCUS}`}>
+                <Button onPress={() => answerSettlement(r.s, full(r.s.fromId, true), true, respondSettlement)} className={`h-8 cursor-pointer rounded-lg bg-ink px-3 text-xs font-semibold text-canvas transition-opacity hover:opacity-90 data-[pressed]:opacity-80 ${FOCUS}`}>
                   Confirm received
                 </Button>
-                <Button onPress={() => answerSettlement(r.s, full(r.s.fromId, true), false, respondSettlement)} className={`h-8 cursor-pointer rounded-full bg-owe/10 px-3 text-xs font-semibold text-owe hover:bg-owe/20 ${FOCUS}`}>
+                <Button onPress={() => answerSettlement(r.s, full(r.s.fromId, true), false, respondSettlement)} className={`h-8 cursor-pointer rounded-lg bg-owe/10 px-3 text-xs font-semibold text-owe transition-colors hover:bg-owe/20 ${FOCUS}`}>
                   Reject
                 </Button>
               </div>

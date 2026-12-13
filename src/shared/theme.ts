@@ -6,24 +6,24 @@ export type Scheme = 'light' | 'dark';
 export type ThemePref = 'system' | Scheme;
 
 /**
- * The two palettes (Notion's dark and light). Tailwind classes read them as CSS variables
+ * The two palettes: Sameer's design system (warm neutrals, Manrope), with fracX blue as the one accent. Tailwind classes read them as CSS variables
  * (tailwind.config.js), code that needs a raw colour (icons, animated styles) reads them through useColors().
  * Blue = links and selection; green/red = money only; `soft` = a tinted background for that colour.
  */
 export const PALETTE = {
   dark: {
-    brand: '#447acb', 'brand-soft': '#1f282d',
-    owed: '#4f9768', 'owed-soft': '#242b26',
-    owe: '#be524b', 'owe-soft': '#332523',
-    ink: '#d4d4d4', muted: '#9b9b9b', line: '#373737',
-    canvas: '#191919', surface: '#252525', 'surface-2': '#2f2f2f',
+    brand: '#447acb', 'brand-soft': '#1b2433',
+    owed: '#68b889', 'owed-soft': '#10281c',
+    owe: '#e47a73', 'owe-soft': '#381512',
+    ink: '#faf9f7', muted: '#aaa195', line: '#514b44',
+    canvas: '#121110', surface: '#1e1b19', 'surface-2': '#35312d',
   },
   light: {
-    brand: '#2383e2', 'brand-soft': '#e7f3f8',
-    owed: '#448361', 'owed-soft': '#edf3ec',
-    owe: '#d44c47', 'owe-soft': '#fdebec',
-    ink: '#37352f', muted: '#787774', line: '#e3e2e0',
-    canvas: '#ffffff', surface: '#f7f7f5', 'surface-2': '#efefed',
+    brand: '#2383e2', 'brand-soft': '#e7f1fb',
+    owed: '#327b53', 'owed-soft': '#eff8f2',
+    owe: '#ae3b35', 'owe-soft': '#fff1ef',
+    ink: '#1e1b19', muted: '#756e66', line: '#ded9d0',
+    canvas: '#ffffff', surface: '#f5f3ef', 'surface-2': '#ece9e3',
   },
 } as const;
 export type Colors = { [K in keyof typeof PALETTE.dark]: string };

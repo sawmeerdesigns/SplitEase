@@ -1,6 +1,7 @@
 // Adapted from BoardUI (MIT), components/base/file-upload/file-upload.tsx. See ./LICENSE-BoardUI.
 import { useRef, useState } from 'react';
 import { Icon } from '@/shared/components/icons';
+import { useScheme } from '@/shared/theme';
 import { FOCUS } from './Sidebar';
 import { UNREADABLE_PHOTO, imageDecodes } from '@/shared/imageDecodes';
 
@@ -66,7 +67,7 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
           setOver(false);
           take(e.dataTransfer.files?.[0]);
         }}
-        className={`group flex w-full cursor-pointer items-center justify-center gap-4 rounded-2xl border-2 border-dashed px-4 transition-colors duration-200 ${over ? 'border-brand bg-surface-2' : 'border-line bg-surface hover:border-muted'} ${tall ? 'h-[164px] flex-col gap-3' : 'min-h-[88px] py-3'} ${FOCUS}`}
+        className={`group flex w-full cursor-pointer items-center justify-center gap-4 rounded-xl border-2 border-dashed px-4 transition-colors duration-200 ${over ? 'border-brand bg-surface-2' : 'border-line bg-surface hover:border-muted'} ${tall ? 'h-[164px] flex-col gap-3' : 'min-h-[88px] py-3'} ${FOCUS}`}
       >
         <input
           ref={input}
@@ -85,18 +86,18 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
           <img src={image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-surface-2 object-cover" />
         ) : (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2">
-            <Icon name="cloud-upload" size={22} color={over ? '#447acb' : '#9b9b9b'} />
+            <Icon name="cloud-upload" size={22} color={over ? '#447acb' : '#aaa195'} />
           </span>
         )}
         <span className={`flex min-w-0 flex-col ${tall ? 'items-center text-center' : ''}`}>
           <span className={`text-sm ${error ? 'text-owe' : 'text-ink'}`}>{error || label}</span>
           <span className="text-xs text-muted">
-            Drag and drop {image ? 'to replace' : 'a photo'} or <span className="text-brand">select</span>, JPG, PNG or WebP (max 5 MB)
+            Drop {image ? 'a new photo here' : 'a photo here'} or <span className="text-brand">choose one</span>. JPG, PNG or WebP, up to 5 MB
           </span>
         </span>
       </div>
       {onRemove && (
-        <button type="button" onClick={onRemove} className={`h-9 self-start cursor-pointer rounded-full bg-owe/10 px-4 text-sm font-semibold text-owe hover:bg-owe/20 ${FOCUS}`}>
+        <button type="button" onClick={onRemove} className={`h-9 self-start cursor-pointer rounded-lg bg-owe/10 transition-colors px-4 text-sm font-semibold text-owe hover:bg-owe/20 ${FOCUS}`}>
           Remove
         </button>
       )}
@@ -106,13 +107,15 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
 
 /** Native date picker for desktop web; same YYYY-MM-DD text the mobile field takes. */
 export function DateInput({ value, onChange, label }: { value: string; onChange: (day: string) => void; label: string }) {
+  const scheme = useScheme(); // the browser's calendar icon and popup follow the app theme
   return (
     <input
       type="date"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className="mb-3 h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base text-ink outline-none [color-scheme:dark] focus:border-brand focus:ring-2 focus:ring-brand/25"
+      style={{ colorScheme: scheme }}
+      className="mb-3 h-12 w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25"
     />
   );
 }

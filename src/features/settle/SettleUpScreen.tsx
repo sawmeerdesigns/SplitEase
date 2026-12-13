@@ -10,6 +10,7 @@ import { Avatar, Banner, Button, Card, Empty, Field, Footer, SectionTitle, goBac
 import { initialStatus, statusOf } from '@/core/settlements/settlements';
 import type { Currency } from '@/core/types';
 import { toast } from '@/shared/components/Toast';
+import { haptics } from '@/infrastructure/haptics';
 
 interface Candidate { key: string; from: string; to: string; amount: number; currency: Currency; groupId: string | null }
 
@@ -88,18 +89,18 @@ export default function SettleUpScreen() {
   const listItem = (c: Candidate) => {
     const on = picked.includes(c.key);
     return (
-      <Pressable key={c.key} onPress={() => choose(c)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-        className={`mb-2 min-h-16 flex-row items-center rounded-2xl border p-3 ${on ? 'border-brand bg-brand-soft' : 'border-transparent bg-surface'}`}>
-        <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#9b9b9b'} /></View>
+      <Pressable key={c.key} onPress={() => { haptics.select(); choose(c); }} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+        className={`mb-2 min-h-16 flex-row items-center rounded-xl p-3 ${on ? 'bg-brand-soft' : 'bg-surface active:bg-surface-2'}`}>
+        <View className="mr-2"><Icon name={on ? 'checkmark-circle' : 'ellipse'} filled={on} size={24} color={on ? '#447acb' : '#aaa195'} /></View>
         <Avatar user={user(c.from)} size={32} />
         <View className="mx-1"><Icon name="arrow-forward" size={14} /></View>
         <Avatar user={user(c.to)} size={32} />
         <View className="ml-3 flex-1">
           <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
-          <Text className="mt-0.5 text-xs text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
-          {pendingFor(c) > 0 && <Text className="mt-0.5 text-xs text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
+          <Text className="mt-0.5 text-[13px] text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
+          {pendingFor(c) > 0 && <Text className="mt-0.5 text-[13px] text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
         </View>
-        <Text className="text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
+        <Text className="ml-2 text-right text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
       </Pressable>
     );
   };
@@ -109,7 +110,7 @@ export default function SettleUpScreen() {
       <KeyboardScroll contentContainerClassName="p-4 pb-8">
         {/* The amount first: several payments are each settled in full; one payment can be partial */}
         {chosen.length > 1 && (
-          <View className="mb-4 items-center rounded-2xl bg-surface py-5">
+          <View className="mb-4 items-center rounded-xl bg-surface py-5">
             <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
             {/* never added across currencies: one total per currency */}
             <Text className="mt-1 text-center text-[28px] font-semibold tracking-tight text-ink">{manyTotals.map(([cur, v]) => formatMoney(v, cur)).join(' + ')}</Text>
@@ -134,7 +135,7 @@ export default function SettleUpScreen() {
 
         <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>
         {candidates.map(listItem)}
-        <Text className="mt-2 text-xs text-muted">
+        <Text className="mt-2 text-[13px] text-muted">
           {sel ? (willBe === 'pending'
             ? `${nm(sel.to)} confirms this before it counts towards balances.`
             : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on fracX, so this counts straight away.`)

@@ -34,7 +34,7 @@ export default function SearchScreen() {
   return (
     <View className="flex-1 bg-canvas">
       <AppBar onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))} search={false}>
-        <View className="h-11 flex-row items-center rounded-full bg-surface pl-3.5">
+        <View className="h-11 flex-row items-center rounded-lg bg-surface pl-3.5">
           <Icon name="search" size={16} />
           <Input
             value={q}
@@ -46,7 +46,7 @@ export default function SearchScreen() {
             className="ml-2 h-full flex-1 text-[16px] text-ink"
           />
           {!!q && (
-            <IconButton icon="close-circle" filled color="#9b9b9b" label="Clear search" onPress={() => setQ('')} />
+            <IconButton icon="close-circle" filled color="#aaa195" label="Clear search" onPress={() => setQ('')} />
           )}
         </View>
       </AppBar>

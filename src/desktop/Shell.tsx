@@ -7,6 +7,17 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { Toaster } from './Toaster';
 import { toast, clearToasts } from './toasts';
 import { CommandPalette } from './CommandPalette';
+import { FACE } from '@/infrastructure/fonts';
+
+/**
+ * Plain DOM elements here (and in react-aria's portalled dialogs) don't get the app Text's Manrope face or its
+ * tabular figures. Each face is its own family, so the weight classes pick the family and reset the weight
+ * (a kept weight would be faked bold on top). Mounted with the shell, so it never touches the mobile layout.
+ */
+const DOM_FONT = `body{font-family:${FACE['400']},system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body .font-medium{font-family:${FACE['500']},system-ui,sans-serif;font-weight:400}
+body .font-semibold{font-family:${FACE['600']},system-ui,sans-serif;font-weight:400}
+body .font-bold{font-family:${FACE['700']},system-ui,sans-serif;font-weight:400}`;
 
 /**
  * Desktop web frame (>= 1024px, signed in): sidebar beside the app's own Stack, full width. Also owns the desktop overlays: confirm() dialog, notify() toasts and ⌘K.
@@ -63,11 +74,12 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh w-full gap-4 overflow-hidden bg-canvas p-3">
+      <style>{DOM_FONT}</style>
       <Sidebar />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <TopBar onSearch={() => setPaletteOpen(true)} />
         {/* Full width, so empty states centre on the page; forms cap their own width (KeyboardScreen) */}
-        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-2xl">{children}</div>
+        <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-xl">{children}</div>
       </main>
       <ConfirmDialog request={request} onDone={answer} />
       <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />

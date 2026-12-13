@@ -48,8 +48,8 @@ export function ToastHost() {
     <View pointerEvents="box-none" className="absolute left-0 right-0 items-center px-4" style={{ top: insets.top + 8 }}>
       <Animated.View key={t.id} entering={m.reduced ? m.fade : FadeInUp.springify().damping(16).stiffness(220)} exiting={m.reduced ? m.exit : FadeOutUp.duration(150)} className="w-full max-w-md">
         <Pressable onPress={() => show(null)} accessibilityRole="alert" accessibilityLiveRegion="polite"
-          className={`min-h-12 flex-row items-center rounded-2xl border px-3.5 py-2.5 ${error ? 'border-owe bg-owe-soft' : 'border-owed bg-owed-soft'}`}>
-          <Icon name={error ? 'alert-circle' : 'checkmark-circle'} filled size={22} color={error ? '#be524b' : '#4f9768'} />
+          className={`min-h-12 flex-row items-center rounded-xl px-3.5 py-2.5 ${error ? 'bg-owe-soft' : 'bg-owed-soft'}`}>
+          <Icon name={error ? 'alert-circle' : 'checkmark-circle'} filled size={22} color={error ? '#e47a73' : '#68b889'} />
           <View className="ml-2.5 flex-1">
             <Text className="text-[15px] font-medium text-ink">{t.title}</Text>
             {!!t.message && <Text className="mt-0.5 text-[13px] text-muted">{t.message}</Text>}

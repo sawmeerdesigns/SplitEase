@@ -85,7 +85,7 @@ export function ShareExpense({ e }: { e: Expense }) {
       {msg && <Banner ok={msg.ok} text={msg.text} />}
 
       {/* The image card: a plain view with solid colours so the capture matches on every platform */}
-      <View ref={card} collapsable={false} style={{ backgroundColor: '#191919' }} className="mt-3 rounded-2xl bg-surface p-5">
+      <View ref={card} collapsable={false} style={{ backgroundColor: '#121110' }} className="mt-3 rounded-xl bg-surface p-5">
         <View className="mb-4 flex-row items-center">
           <View className="h-6 w-6 flex-row overflow-hidden rounded-full">
             <View className="flex-1 bg-owed" />

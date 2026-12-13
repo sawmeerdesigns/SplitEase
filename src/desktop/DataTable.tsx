@@ -34,10 +34,11 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
   const [sort, setSort] = useState<SortDescriptor>(initialSort);
   const by = columns.find((c) => c.id === sort.column)?.sort;
   const sorted = by ? [...rows].sort((a, b) => (sort.direction === 'ascending' ? by(a, b) : by(b, a))) : rows;
-  const cellCls = (c: Col<T>) => `${c.end ? 'text-right' : 'text-left'} ${c.className ?? ''}`;
+  // Numbers right-aligned in tabular figures, so digits line up down the column
+  const cellCls = (c: Col<T>) => `${c.end ? 'text-right tabular-nums' : 'text-left'} ${c.className ?? ''}`;
 
   return (
-    <section className="flex w-full flex-col rounded-2xl bg-surface pt-2">
+    <section className="flex w-full flex-col rounded-xl bg-surface pt-2">
       {(title || toolbar) && (
         <div className="flex w-full items-center justify-between gap-3 px-3 pb-2 pt-1">
           <div className="text-sm text-muted">{title}</div>
@@ -59,7 +60,7 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
                 id={c.id}
                 isRowHeader={!!c.rowHeader}
                 allowsSorting={!!c.sort}
-                className={`whitespace-nowrap bg-surface px-3 py-2.5 align-middle text-sm font-medium text-muted outline-none ${cellCls(c)}`}
+                className={`whitespace-nowrap bg-surface px-3 py-2.5 align-middle text-[13px] font-medium text-muted outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand ${cellCls(c)}`}
               >
                 {({ sortDirection }) => (
                   <span className={`inline-flex items-center gap-0.5 ${c.sort ? 'cursor-pointer hover:text-ink' : ''}`}>
@@ -93,7 +94,7 @@ export function DataTable<T extends { id: string }>({ label, title, toolbar, col
   );
 }
 
-/** Native <select> styled as a toolbar pill (filters). */
+/** Native <select> styled as a toolbar control (filters). */
 export function Select<V extends string>({ label, value, onChange, options }: {
   label: string; value: V; onChange: (v: V) => void; options: { value: V; label: string }[];
 }) {
@@ -102,7 +103,7 @@ export function Select<V extends string>({ label, value, onChange, options }: {
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as V)}
-      className="h-9 cursor-pointer rounded-full border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/25"
+      className="h-9 cursor-pointer rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors hover:bg-surface-2 focus:border-brand focus:ring-2 focus:ring-brand/25"
     >
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

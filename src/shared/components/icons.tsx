@@ -6,7 +6,7 @@ import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
 import { useColors, useThemed } from '@/shared/theme';
 
-export const MUTED = '#9b9b9b';
+export const MUTED = '#aaa195';
 
 /** One icon set (Ionicons outline), one stroke, muted by default. */
 export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
@@ -36,7 +36,7 @@ export function GroupTile({ group, size = 48, tag }: { group: Pick<Group, 'emoji
   }
   return (
     <Animated.View sharedTransitionTag={shared} style={[style, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#d4d4d4" />
+      <Icon name={groupIcon(group.emoji)} size={size * 0.46} color="#faf9f7" />
     </Animated.View>
   );
 }

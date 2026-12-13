@@ -17,13 +17,27 @@ export default function SharedSummaryScreen() {
     return () => { live = false; };
   }, [token]);
 
-  if (s === undefined) return <View className="flex-1 bg-canvas"><Stack.Screen options={{ title: 'Shared expense' }} /></View>;
+  if (s === undefined) {
+    // Same shape as the card below, so nothing jumps when it arrives
+    return (
+      <View className="mx-auto w-full max-w-md flex-1 bg-canvas p-4" accessibilityLabel="Loading" accessibilityRole="progressbar">
+        <Stack.Screen options={{ title: 'Shared expense' }} />
+        <View className="rounded-xl bg-surface p-5">
+          <View className="h-3 w-48 rounded-md bg-surface-2" />
+          <View className="mt-3 h-5 w-40 rounded-md bg-surface-2" />
+          <View className="mt-3 h-9 w-36 rounded-md bg-surface-2" />
+          <View className="mt-4 h-3 w-32 rounded-md bg-surface-2" />
+          {[0, 1, 2].map((i) => <View key={i} className="mt-4 flex-row justify-between"><View className="h-4 w-24 rounded-md bg-surface-2" /><View className="h-4 w-16 rounded-md bg-surface-2" /></View>)}
+        </View>
+      </View>
+    );
+  }
   if (!s) return <View className="flex-1 justify-center bg-canvas"><Stack.Screen options={{ title: 'Shared expense' }} /><Empty icon="link" title="This link doesn’t work" body="It may have been removed, or the expense was deleted" /></View>;
   const money = (v: number) => formatMoney(v, s.currency);
   return (
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4 pb-16">
       <Stack.Screen options={{ title: 'Shared expense' }} />
-      <View className="rounded-2xl bg-surface p-5">
+      <View className="rounded-xl bg-surface p-5">
         <Text className="text-[13px] text-muted">{s.category}, {s.group ?? 'Non-group expense'}, {s.date}</Text>
         <Text className="mt-1 text-[20px] font-semibold text-ink">{s.title}</Text>
         <Text className="mt-1 text-[32px] font-semibold tracking-tight text-ink">{money(s.amount)}</Text>
@@ -32,7 +46,7 @@ export default function SharedSummaryScreen() {
           {s.shares.map((x, i) => (
             <View key={i} className="flex-row justify-between py-1">
               <Text className="text-[15px] text-ink">{x.name}</Text>
-              <Text className="text-[15px] text-ink">{money(x.amount)}</Text>
+              <Text className="text-right text-[15px] text-ink">{money(x.amount)}</Text>
             </View>
           ))}
         </View>

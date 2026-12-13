@@ -8,7 +8,7 @@ import { formatMoney } from '@/core/money/currency';
 import { CATEGORIES } from '@/core/categories/categories';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
-import { FirstLoad, RowsSkeleton } from '@/shared/components/Skeleton';
+import { FirstLoad, RowsSkeleton, TableSkeleton } from '@/shared/components/Skeleton';
 import { Avatar, Card, Empty, relDate, Input, rowed } from '@/shared/components/ui';
 import { activityHref } from '@/core/notifications/notifications';
 import { canRespond } from '@/core/settlements/settlements';
@@ -59,7 +59,7 @@ export default function ActivityScreen() {
       a.at >= since,
   );
 
-  if (loading) return <FirstLoad state={loading} skeleton={<RowsSkeleton rows={6} />} what="Your activity" />;
+  if (loading) return <FirstLoad state={loading} skeleton={desktop ? <TableSkeleton /> : <RowsSkeleton rows={6} />} what="Your activity" />;
   if (desktop) return <ActivityTable items={items} total={activity.length} f={{ q, setQ, groupId, setGroupId, category, setCategory, days, pickDays, filtered, clear }} />;
 
   return (
@@ -74,7 +74,7 @@ export default function ActivityScreen() {
         <Inbox />
         {activity.length ? (
           <View className="px-4 pt-4">
-            <View className="mb-4 h-12 flex-row items-center rounded-xl bg-surface px-3.5">
+            <View className="mb-4 h-12 flex-row items-center rounded-lg bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input
                 value={q}
@@ -90,7 +90,7 @@ export default function ActivityScreen() {
       }
       ListEmptyComponent={
         filtered ? (
-          <Empty icon="search" title="No luck there" body={`Nothing in your activity matches “${q.trim()}”`} action={{ label: 'Clear search', onPress: clear }} />
+          <Empty icon="search" title="No luck there" body={q.trim() ? `Nothing in your activity matches “${q.trim()}”` : 'Nothing in your activity matches these filters'} action={{ label: q.trim() ? 'Clear search' : 'Clear filters', onPress: clear }} />
         ) : (
           <Empty icon="time" title="Quiet so far" body="Expenses, edits and payments from you and your friends will appear here" action={{ label: 'Add an expense', onPress: () => router.push('/expense/add') }} />
         )
@@ -114,7 +114,7 @@ export function ActivityRow({ a }: { a: Activity }) {
       <View>
         <Avatar user={users.find((u) => u.id === a.userId)} size={40} />
         <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full border-2 border-surface bg-surface-2">
-          <Icon name={badge} size={11} color="#d4d4d4" />
+          <Icon name={badge} size={11} color="#faf9f7" />
         </View>
       </View>
       <View className="ml-3 flex-1">
@@ -138,7 +138,7 @@ function Inbox() {
   const toConfirm = settlements.filter((s) => canRespond(me, s)).length;
   const row = (icon: string, title: string, sub: string, hot: boolean, href: '/payments') => (
     <Card onPress={() => router.push(href)} className="mb-2 flex-row items-center p-3">
-      <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#d4d4d4" /></View>
+      <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#faf9f7" /></View>
       <View className="ml-3 flex-1">
         <Text className="text-[15px] font-medium text-ink">{title}</Text>
         <Text className={`mt-0.5 text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</Text>

@@ -41,7 +41,7 @@ export function AddPersonByName({ onPick, exclude = [], showNote = true, cta = '
 
   if (matches) {
     return (
-      <View className="mt-2 rounded-2xl bg-surface p-3">
+      <View className="mt-2 rounded-xl bg-surface p-3">
         <Text className="mb-2 text-sm text-ink">
           {matches.length === 1 ? 'Someone' : `${matches.length} people`} already go{matches.length === 1 ? 'es' : ''} by “{name.trim()}”. Who did you mean?
         </Text>

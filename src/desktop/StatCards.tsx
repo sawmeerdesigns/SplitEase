@@ -8,13 +8,13 @@ type Total = { currency: Currency; owed: number; owe: number; net: number };
 
 function Card({ icon, label, value, valueCls = 'text-ink', foot }: { icon: string; label: string; value: string; valueCls?: string; foot?: ReactNode }) {
   return (
-    <section className="flex min-h-[124px] min-w-0 flex-col justify-between gap-3 rounded-2xl bg-surface p-5">
+    <section className="flex min-h-[124px] min-w-0 flex-col justify-between gap-3 rounded-xl bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] text-muted">{label}</p>
-          <p className={`mt-1 whitespace-nowrap text-2xl font-semibold tracking-tight ${valueCls}`}>{value}</p>
+          <p className={`mt-1 whitespace-nowrap text-2xl font-semibold tabular-nums tracking-tight ${valueCls}`}>{value}</p>
         </div>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink"><Icon name={icon} filled size={18} color="#191919" /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2"><Icon name={icon} filled size={18} color="#faf9f7" /></span>
       </div>
       {foot}
     </section>
@@ -37,14 +37,14 @@ export function StatCards({ totals, active }: { totals: Total[]; active: number 
           value={t.net === 0 ? 'Even' : formatMoney(Math.abs(t.net), t.currency)}
           valueCls={t.net > 0 ? 'text-owed' : t.net < 0 ? 'text-owe' : 'text-ink'}
           foot={t.owed + t.owe > 0 && (
-            <p className="flex justify-between gap-3 text-xs text-muted">
+            <p className="flex justify-between gap-3 text-xs tabular-nums text-muted">
               <span>Owed to you <span className="text-ink">{formatMoney(t.owed, t.currency)}</span></span>
               <span>You owe <span className="text-ink">{formatMoney(t.owe, t.currency)}</span></span>
             </p>
           )}
         />
       ))}
-      <Card icon="people" label="Active groups" value={String(active)} foot={<p className="text-xs text-muted">with open balances</p>} />
+      <Card icon="people" label="Active groups" value={String(active)} foot={<p className="text-xs text-muted">With money still to settle</p>} />
     </div>
   );
 }

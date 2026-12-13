@@ -17,7 +17,7 @@ import { FOCUS, go } from './Sidebar';
 export function NotificationPopover({ className, selected, children }: { className: string; selected: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   // Built here, not at module level: Sidebar and this file import each other.
-  const SMALL = `h-8 cursor-pointer rounded-full px-3 text-xs font-semibold disabled:cursor-default disabled:opacity-40 ${FOCUS}`;
+  const SMALL = `h-8 cursor-pointer rounded-lg px-3 transition-colors text-xs font-semibold disabled:cursor-default disabled:opacity-40 ${FOCUS}`;
   const loading = useFirstLoad();
   const { notifications, notificationPrefs, expenses, groups, markNotificationsRead } = useStore();
   const items = visibleNotifications(notifications, notificationPrefs);
@@ -33,7 +33,7 @@ export function NotificationPopover({ className, selected, children }: { classNa
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       <Button aria-current={selected ? 'page' : undefined} className={`${className} cursor-pointer`}>{children}</Button>
       <Popover placement="bottom end" offset={8} className="z-50 w-[400px] max-w-[calc(100vw-24px)] outline-none transition-[opacity,transform] origin-top-right duration-150 ease-out data-[entering]:scale-95 data-[entering]:opacity-0 data-[exiting]:scale-95 data-[exiting]:opacity-0 motion-reduce:data-[entering]:scale-100 motion-reduce:data-[exiting]:scale-100">
-        <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-2xl bg-surface outline-none">
+        <Dialog aria-label="Notifications" className="flex max-h-[min(600px,80vh)] flex-col overflow-hidden rounded-xl bg-surface outline-none">
           <div className="flex items-start justify-between gap-4 p-4 pb-2">
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading slot="title" className="text-base font-semibold text-ink">Notifications</Heading>
@@ -44,10 +44,22 @@ export function NotificationPopover({ className, selected, children }: { classNa
             </Button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
-            {loading ? (
-              <p className="px-6 py-10 text-center text-sm text-muted">
-                {loading === 'loading' ? 'Loading your notifications…' : 'Couldn’t reach the server. Your notifications will show here once fracX syncs.'}
-              </p>
+            {loading === 'loading' ? (
+              // Same shape as the rows below, so nothing jumps when they arrive
+              <ul aria-label="Loading notifications" className="flex animate-pulse flex-col gap-1 motion-reduce:animate-none">
+                {[0, 1, 2, 3].map((i) => (
+                  <li key={i} className="flex gap-3 px-2 py-2.5">
+                    <span className="h-9 w-9 shrink-0 rounded-full bg-surface-2" />
+                    <span className="flex flex-1 flex-col gap-2 pt-1"><span className="h-3.5 w-3/5 rounded-md bg-surface-2" /><span className="h-3 w-4/5 rounded-md bg-surface-2" /></span>
+                  </li>
+                ))}
+              </ul>
+            ) : loading ? (
+              <div className="flex min-h-56 flex-col items-center justify-center gap-2 px-6 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name="cloud-offline" size={20} /></span>
+                <p className="text-sm font-medium text-ink">Can’t connect right now</p>
+                <p className="text-sm text-muted">Your notifications will show here once fracX syncs. We’ll keep trying</p>
+              </div>
             ) : !items.length ? (
               <div className="flex min-h-56 flex-col items-center justify-center gap-2 px-6 text-center">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2"><Icon name="notifications" size={20} /></span>
@@ -69,9 +81,9 @@ export function NotificationPopover({ className, selected, children }: { classNa
                           markNotificationsRead([n.id]);
                           if (href) leave(href);
                         }}
-                        className={`flex w-full cursor-pointer gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-surface-2 ${n.readAt ? 'opacity-70' : ''} ${FOCUS}`}
+                        className={`flex w-full cursor-pointer gap-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-surface-2 ${n.readAt ? 'opacity-70' : ''} ${FOCUS}`}
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><Icon name={ICON[n.type] ?? 'notifications'} size={16} color="#d4d4d4" /></span>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2"><Icon name={ICON[n.type] ?? 'notifications'} size={16} color="#faf9f7" /></span>
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="flex items-start justify-between gap-3">
                             <span className={`min-w-0 text-sm text-ink ${n.readAt ? '' : 'font-semibold'}`}>{n.title}</span>
@@ -90,8 +102,8 @@ export function NotificationPopover({ className, selected, children }: { classNa
             )}
           </div>
           <div className="p-2">
-            <Button onPress={() => leave('/notifications', true)} className={`h-9 w-full cursor-pointer rounded-xl text-sm font-medium text-ink hover:bg-surface-2 ${FOCUS}`}>
-              {items.length > 30 ? `View all ${items.length}` : 'Open notifications page'}
+            <Button onPress={() => leave('/notifications', true)} className={`h-9 w-full cursor-pointer rounded-lg text-sm font-medium text-ink transition-colors hover:bg-surface-2 ${FOCUS}`}>
+              {items.length > 30 ? `View all ${items.length}` : 'See all notifications'}
             </Button>
           </div>
         </Dialog>
