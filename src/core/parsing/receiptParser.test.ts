@@ -370,3 +370,54 @@ test('items that do not add up: the printed total is kept and the mismatches are
   assert.equal(r.subtotal, 40000);
   assert.ok(r.warnings.some((w) => /subtotal/.test(w)));
 });
+
+test('Apple Vision columns: "2 x Item" names, then a Rs price column; order id and Add. Charge are not items', () => {
+  // Real OCR output (Apple Vision) of a Chiya Pasal estimate invoice, photographed as HEIC on an iPhone.
+  const lines = [
+    "CHIYA PASAL",
+    "ESTIMATE INVOICE",
+    "Mobile: 9863181047 | PAN/No:",
+    "ORDER ID",
+    "ORD-10510",
+    "TAKEN BY",
+    "Apple tab",
+    "STATUS",
+    "PENDING",
+    "TABLE",
+    "ORDERED AT",
+    "PRINTED AT",
+    "2026-12-12, 11:38:31 am",
+    "2026-12-12, 02:54:49 pm",
+    "ITEMS",
+    "2 x Milk Tea",
+    "1 x Black Tea",
+    "2 x Chicken Thukpa",
+    "1 x Surya Light",
+    "1 x Kadak Black Tea",
+    "Rs,80.00",
+    "Rs.30.00",
+    "Rs.490.00",
+    "Rs.30.00",
+    "Rs.60.00",
+    "SUBTOTAL : R$.690.00",
+    "TAX (13%) : Rs.0,00",
+    "DISCOUNT : Rs.0,00",
+    "Add. Charge: Rs.0.00",
+    "TOTAL",
+    ": R$.690.00",
+    "THANK YOU FOR YOUR VISIT!"
+  ];
+  const r = parseReceipt(lines, { fallbackCurrency: 'NPR' });
+  assert.deepEqual(r.items, [
+    { name: 'Milk Tea', quantity: 2, price: 8000 },
+    { name: 'Black Tea', quantity: 1, price: 3000 },
+    { name: 'Chicken Thukpa', quantity: 2, price: 49000 },
+    { name: 'Surya Light', quantity: 1, price: 3000 },
+    { name: 'Kadak Black Tea', quantity: 1, price: 6000 },
+  ]);
+  assert.equal(r.subtotal, 69000);
+  assert.equal(r.total, 69000);
+  assert.equal(r.merchant, 'CHIYA PASAL');
+  assert.equal(r.date, '2026-12-12');
+  assert.ok(!r.warnings.some((w) => /add up|match/.test(w)), r.warnings.join('; '));
+});

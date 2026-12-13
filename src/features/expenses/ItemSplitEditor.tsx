@@ -57,7 +57,8 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
           {people && name && (() => {
             const on = people.filter((p) => (r.weights[p] ?? 0) > 0);
             const portions = on.some((p) => r.weights[p] > 1);
-            const summary = !on.length ? 'Tap to add who had it' : portions ? 'Custom portions' : on.length === people.length ? 'Everyone' : on.length === 1 ? name(on[0]) : `${on.length} people`;
+            // "You 2, Sarad 1, Bashistha 1": portions read at a glance without opening the sheet
+            const summary = !on.length ? 'Tap to add who had it' : portions ? on.map((p) => `${name(p)} ${r.weights[p]}`).join(', ') : on.length === people.length ? 'Everyone' : on.length === 1 ? name(on[0]) : `${on.length} people`;
             return (
               <Pressable onPress={() => setSheetFor(r.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Who had ${r.name || `item ${idx + 1}`}: ${summary}`}
                 className="mt-2 min-h-11 flex-row items-center">
@@ -72,7 +73,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
         </View></Row>
       ))}
       {sheetRow && people && name && (
-        <ItemPeopleSheet row={sheetRow} title={sheetRow.name.trim() || 'Item'} people={people} name={name} onAddPerson={onAddPerson}
+        <ItemPeopleSheet row={sheetRow} title={sheetRow.name.trim() || 'Item'} people={people} name={name} currency={currency} onAddPerson={onAddPerson}
           onChange={(weights) => setRow(sheetRow.id, { weights })} onClose={() => setSheetFor(null)} />
       )}
       <Button small variant="secondary" icon="add" title="Add item" onPress={() => onChange({ ...state, rows: [...state.rows, emptyItemRow(people)] })} />

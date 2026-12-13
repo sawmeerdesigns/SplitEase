@@ -190,7 +190,8 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
       onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       className={`${focused ? 'border-brand' : 'border-line'} ${className}`}
       // Bordered fields (the class has `border`) get a soft brand ring on focus; inline inputs inside a search pill don't.
-      style={{ paddingVertical: 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
+      // Multi-line text starts on the same inset as single-line fields, not flush with the top edge
+      style={{ paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
       {...props}
     />
   );
@@ -203,7 +204,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
       {label && <Text className="mb-1.5 text-[13px] text-muted">{label}</Text>}
       <Input
         accessibilityLabel={props.accessibilityLabel ?? label}
-        className="h-12 rounded-xl border bg-surface px-3.5 text-[16px] text-ink"
+        className={`${props.multiline ? 'min-h-24' : 'h-12'} rounded-xl border bg-surface px-3.5 text-[16px] text-ink`}
         {...props}
       />
     </View>

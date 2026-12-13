@@ -131,8 +131,9 @@ function classify(line: string): { kind: Kind; priority: number } {
   if (/\btota?l\s*(?:discount|disc)\b/.test(s)) return { kind: 'discount', priority: 0 };
   if (/\btota?l\b|जम्मा/.test(s)) return { kind: 'total', priority: 1 };
   if (/discount|\bdisc\b|\bless\b|coupon|promo|savings?\b|\boff\b|छुट/.test(s)) return { kind: 'discount', priority: 0 };
-  if (/service|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity|सेवा\s*शुल्क/.test(s)) return { kind: 'service', priority: 0 };
+  if (/service|\badd(?:l|itional)?\.?\s*charges?\b|\bextra\s*charges?\b|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity|सेवा\s*शुल्क/.test(s)) return { kind: 'service', priority: 0 };
   if (/\b(vat|gst|cgst|sgst|igst|utgst|hst|pst|tax|cess)\b|भ्याट|मू\.?\s*अ\.?\s*कर/.test(s)) return { kind: 'tax', priority: 0 };
+  if (/^[a-z]{2,5}-?\d{4,}$/i.test(line.trim())) return { kind: 'ignore', priority: 0 }; // an order / bill id ("ORD-10510"), not "Roll-150"
   if (/\b(tel|phone|mobile|ph|fax|invoice|bill\s*no|receipt\s*no|order\s*(no|#)|token|table|cashier|server|waiter|guest|pax|covers?|thank|visit|www\.|https?:|@\w|date|time|kot|counter|terminal)\b/.test(s)) return { kind: 'ignore', priority: 0 };
   if (/\b(st|street|road|rd|marg|ave|avenue|chowk|tole|nagar|floor|lane|blvd|suite)\b\.?/.test(s) && !endsWithAmount(line, tokens(line).at(-1))) return { kind: 'ignore', priority: 0 };
   return { kind: null, priority: 0 };
@@ -204,19 +205,28 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
     else out.push(l);
     return out;
   }, []);
-  const inline = lines.filter((l) => letters(l) >= 2 && endsWithAmount(l, tokens(l).at(-1)) && classify(l).kind === null).length;
+  // a bare "Rs. 30.00" has letters too, but it's a price, not a row with its name on it
+  const inline = lines.filter((l) => letters(l.replace(CUR_MARK, '')) >= 2 && endsWithAmount(l, tokens(l).at(-1)) && classify(l).kind === null).length;
   if (!inline) {
     const firstAmount = lines.findIndex(amountOnly);
-    const labels = lines.slice(0, Math.max(firstAmount, 0)).map((l, i) => ({ l, i })).filter(({ l }) => letters(l) >= 2 && !tokens(l).length && !['ignore', 'header'].includes(classify(l).kind ?? ''));
+    // a label may carry a quantity ("2 x Milk Tea"), just no price at its end
+    const isLabel = (l: string) => letters(l) >= 2 && !tokens(l).some((t) => endsWithAmount(l, t)) && !['ignore', 'header'].includes(classify(l).kind ?? '');
+    const labels = lines.slice(0, Math.max(firstAmount, 0)).map((l, i) => ({ l, i })).filter(({ l }) => isLabel(l));
     // only the price column itself: a "Total" label below it pairs with the amount after it, not with an item
     let runEnd = Math.max(firstAmount, 0);
     while (runEnd < lines.length && amountOnly(lines[runEnd])) runEnd++;
     const amounts = lines.slice(Math.max(firstAmount, 0), runEnd);
     const rest = lines.slice(runEnd).flatMap((l, k, xs) => (amountOnly(l) && k > 0 && !tokens(xs[k - 1]).length && classify(xs[k - 1]).kind ? [] : [amountOnly(xs[k + 1] ?? '') && !tokens(l).length && classify(l).kind ? `${l} ${xs[k + 1]}` : l]));
-    // the merchant name sits above the item labels: drop leading labels until the counts line up
+    // The item names are the labels right above the price column. Key/value headers above them ("TAKEN BY",
+    // "STATUS") are labels too, so prefer the unbroken run that ends at the prices; else drop up to 3 leading
+    // labels (the merchant name) until the counts line up.
+    let runStart = Math.max(firstAmount, 0);
+    while (runStart > 0 && isLabel(lines[runStart - 1])) runStart--;
+    const run = labels.filter(({ i }) => i >= runStart);
     const extra = labels.length - amounts.length;
-    if (amounts.length && extra >= 0 && extra <= 3) {
-      const used = labels.slice(extra);
+    const source = run.length >= amounts.length ? run.slice(run.length - amounts.length) : extra >= 0 && extra <= 3 ? labels.slice(extra) : null;
+    if (amounts.length && source) {
+      const used = source;
       lines = [...lines.slice(0, used[0]?.i ?? 0).filter((l) => !amountOnly(l)), ...used.map(({ l }, k) => `${l} ${amounts[k]}`), ...rest];
       warnings.push('Prices were in a separate column; check that each item got the right price');
     }
