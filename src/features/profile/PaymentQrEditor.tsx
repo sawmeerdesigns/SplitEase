@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { UNREADABLE_PHOTO, imageDecodes } from '@/shared/imageDecodes';
 import { useStore, useMe } from '@/store';
 import { deletePaymentProfileRemote, savePaymentProfileRemote } from '@/infrastructure/supabase/repositories/settlements.repo';
 import { qrImageUrl } from '@/infrastructure/supabase/repositories/storage.repo';
@@ -47,7 +48,10 @@ export function PaymentQrEditor() {
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled) return;
     const a = r.assets[0];
-    setPicked(web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri);
+    const uri = web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
+    // the QR also shows on shared balance links, in any browser
+    if (!(await imageDecodes(uri))) return setError(UNREADABLE_PHOTO);
+    setPicked(uri);
     setRemoved(false);
   };
 
@@ -135,10 +139,13 @@ export function PaymentQrEditor() {
           />
         </View>
       ) : (
-      <View className="mt-3 flex-row gap-2">
-        <View className="flex-1"><Button small variant="secondary" icon="image" title={shown ? 'Replace' : 'Gallery'} onPress={() => pick(false)} /></View>
-        <View className="flex-1"><Button small variant="secondary" icon="camera" title="Camera" onPress={() => pick(true)} /></View>
-        {shown && <View className="flex-1"><Button small variant="danger" icon="trash" title="Remove" onPress={() => { setPicked(null); setRemoved(true); }} /></View>}
+      <View className="mt-3 gap-2">
+        {/* two per row: three labelled buttons don't fit a 375px phone */}
+        <View className="flex-row gap-2">
+          <View className="flex-1"><Button small variant="secondary" icon="image" title={shown ? 'Replace' : 'Gallery'} onPress={() => pick(false)} /></View>
+          <View className="flex-1"><Button small variant="secondary" icon="camera" title="Camera" onPress={() => pick(true)} /></View>
+        </View>
+        {shown && <Button small variant="danger" icon="trash" title="Remove QR" onPress={() => { setPicked(null); setRemoved(true); }} />}
       </View>
       )}
       {!!error && <Banner ok={false} text={error} />}

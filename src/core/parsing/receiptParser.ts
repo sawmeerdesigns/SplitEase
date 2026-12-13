@@ -36,7 +36,10 @@ export function cleanOcrLine(line: string): string {
       .replace(/(?<=\d)S(?=\d)|(?<=^|\s)S(?=\d+[.,]\d\d$)/g, '5') // 2S0.00, "Total S30.00"
       .replace(/(?<=[A-Za-z])0(?=[A-Za-z])/g, 'O');
   }
-  return s.replace(/(?<=\d)[\s'"`*º°.,~’‘“”•·]+$/, '');
+  return s
+    .replace(/\b(rs|npr|inr)\s*[.,;:]{1,2}\s*(?=\d)/gi, '$1.') // "Rs ,80.00" / "Rs, 80.00" / "Rs,30.00" (tesseract) -> "Rs.80.00"
+    .replace(/^(\d{1,2})\s*[%*]\s+(?=[a-z])/i, '$1 x ') // "1 % Black Tea": tesseract reads the x as %
+    .replace(/(?<=\d)[\s'"`*º°.,~’‘“”•·]+$/, '');
 }
 
 /** "1,234.50" / "1,20,000" / "12,50" (decimal comma) -> minor units; null if not money-shaped. */
@@ -134,7 +137,7 @@ function classify(line: string): { kind: Kind; priority: number } {
   if (/service|\badd(?:l|itional)?\.?\s*charges?\b|\bextra\s*charges?\b|\bsvc\b|^s\.?\s?c\.?\b|\btips?\b|gratuity|सेवा\s*शुल्क/.test(s)) return { kind: 'service', priority: 0 };
   if (/\b(vat|gst|cgst|sgst|igst|utgst|hst|pst|tax|cess)\b|भ्याट|मू\.?\s*अ\.?\s*कर/.test(s)) return { kind: 'tax', priority: 0 };
   if (/^[a-z]{2,5}-?\d{4,}$/i.test(line.trim())) return { kind: 'ignore', priority: 0 }; // an order / bill id ("ORD-10510"), not "Roll-150"
-  if (/\b(tel|phone|mobile|ph|fax|invoice|bill\s*no|receipt\s*no|order\s*(no|#)|token|table|cashier|server|waiter|guest|pax|covers?|thank|visit|www\.|https?:|@\w|date|time|kot|counter|terminal)\b/.test(s)) return { kind: 'ignore', priority: 0 };
+  if (/\b(tel|phone|mobile|ph|fax|invoice|bill\s*no|receipt\s*no|order\s*(no|#|id)|token|table|cashier|server|waiter|guest|pax|covers?|thank|visit|www\.|https?:|@\w|date|time|kot|counter|terminal)\b/.test(s)) return { kind: 'ignore', priority: 0 };
   if (/\b(st|street|road|rd|marg|ave|avenue|chowk|tole|nagar|floor|lane|blvd|suite)\b\.?/.test(s) && !endsWithAmount(line, tokens(line).at(-1))) return { kind: 'ignore', priority: 0 };
   return { kind: null, priority: 0 };
 }
@@ -291,7 +294,8 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
     if (base > 0) { total = expected; warnings.push('No total found; it was calculated from the items'); }
     else warnings.push('No total found');
   } else if (total !== expected && (items.length || subtotal !== null)) {
-    warnings.push('The printed total doesn’t match items + tax + service − discount');
+    const n = (v: number) => (v / 100).toLocaleString('en-IN', { minimumFractionDigits: v % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    warnings.push(`The printed total ${n(total)} doesn’t match items + tax + service − discount (${n(expected)}). Check the prices against the photo`);
   }
   if (!currency) warnings.push('Currency not recognised');
   if (!date && !bs) warnings.push('No date found');

@@ -44,7 +44,9 @@ export function personLines(e: Expense, userId: string): SharedExpense | null {
       line.items.push({ name: it.name || 'Item', portions, amount });
     }
     const extras = share - line.items.reduce((a, i) => a + i.amount, 0);
-    if (extras) line.items.push({ name: extras > 0 ? 'Tax and service' : 'Discount', portions: null, amount: extras });
+    const { tax, serviceCharge } = e.itemSplit;
+    const added = tax && serviceCharge ? 'Tax and service charge' : tax ? 'Tax' : 'Service charge';
+    if (extras) line.items.push({ name: extras > 0 ? added : 'Discount', portions: null, amount: extras });
   }
   return line;
 }
@@ -70,14 +72,14 @@ export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }
 
 /**
  * You and one friend: the same total the Friends tab shows (all groups + non-group, in `display`), the
- * per-group parts, and the non-group expenses you shared, item by item.
+ * per-group parts, and every bill you were both in, item by item.
  */
 export function friendShare(d: { expenses: Expense[]; settlements: Settlement[] }, groups: Group[], users: User[], me: string, friendId: string, display: Currency): BalanceShare {
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Someone';
   const f = friendBalances(d, groups, me, display)[friendId] ?? { total: 0, lines: [] };
-  const solo = groupData(d, null).expenses
-    .filter((e) => [...e.payers, ...e.splits].some((s) => s.userId === friendId) && [...e.payers, ...e.splits].some((s) => s.userId === me))
-    .sort(newest);
+  // every bill you were both in, group or not (in the link's currency, so the amounts add up as shown)
+  const inIt = (e: Expense, id: string) => [...e.payers, ...e.splits].some((s) => s.userId === id);
+  const solo = d.expenses.filter((e) => !e.deletedAt && e.currency === display && inIt(e, friendId) && inIt(e, me)).sort(newest);
   const had = (id: string) => solo.flatMap((e) => personLines(e, id) ?? []).slice(0, MAX_EXPENSES);
   return {
     v: 1, kind: 'friend', title: `${name(me)} and ${name(friendId)}`, sharer: name(me), currency: display,

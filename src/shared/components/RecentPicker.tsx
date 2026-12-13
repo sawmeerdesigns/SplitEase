@@ -40,7 +40,7 @@ export function FriendPicker({ selected, onToggle }: { selected: string[]; onTog
   return (
     <View className="flex-row flex-wrap items-center gap-y-2">
       {chosen.map((u) => (
-<Row key={u.id}>        <Pressable onPress={() => onToggle(u.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
+        <Row key={u.id}><Pressable onPress={() => onToggle(u.id)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Remove ${labelFor(u, users, me)}`}
           className="mr-2 h-9 flex-row items-center rounded-full border border-brand bg-brand-soft pl-1 pr-2.5">
           <Avatar user={u} size={26} />
           <Text className="ml-1.5 text-sm font-medium text-ink">{labelFor(u, users, me)}</Text>

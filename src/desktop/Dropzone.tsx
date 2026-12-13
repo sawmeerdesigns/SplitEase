@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { Icon } from '@/shared/components/icons';
 import { FOCUS } from './Sidebar';
+import { UNREADABLE_PHOTO, imageDecodes } from '@/shared/imageDecodes';
 
 // Same types and size as the storage buckets accept (supabase/schema.sql), so a picked photo is never refused on upload.
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
@@ -29,11 +30,14 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
 
   const take = async (f: File | undefined) => {
     if (!f) return;
-    if (!TYPES.includes(f.type)) return setError('Choose a JPG, PNG, WebP or HEIC photo');
+    if (!TYPES.includes(f.type)) return setError('Choose a JPG, PNG or WebP photo');
     if (f.size > MAX_BYTES) return setError('That photo is larger than 5 MB');
     setError('');
     try {
-      onPick(await readDataUrl(f));
+      const url = await readDataUrl(f);
+      // HEIC is only drawable in Safari: elsewhere it would be a blank picture (and a blank QR on share links)
+      if (!(await imageDecodes(url))) return setError(UNREADABLE_PHOTO);
+      onPick(url);
     } catch {
       setError('Couldn’t read that file');
     }
@@ -87,7 +91,7 @@ export function Dropzone({ label, image, onPick, onRemove, tall }: {
         <span className={`flex min-w-0 flex-col ${tall ? 'items-center text-center' : ''}`}>
           <span className={`text-sm ${error ? 'text-owe' : 'text-ink'}`}>{error || label}</span>
           <span className="text-xs text-muted">
-            Drag and drop {image ? 'to replace' : 'a photo'} or <span className="text-brand">select</span>, JPG, PNG, WebP, HEIC (max 5 MB)
+            Drag and drop {image ? 'to replace' : 'a photo'} or <span className="text-brand">select</span>, JPG, PNG or WebP (max 5 MB)
           </span>
         </span>
       </div>

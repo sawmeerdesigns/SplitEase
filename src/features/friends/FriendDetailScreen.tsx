@@ -81,8 +81,9 @@ export default function FriendDetailScreen() {
           <View className={`${bal.lines.length ? 'mt-2' : 'mt-5'} flex-row gap-2`}>
             {bal.total > 0 && <View className="flex-1"><Button variant="secondary" title="Remind" onPress={() => sendReminder(friend, bal.total, defaultCurrency, logReminder)} /></View>}
             <View className="flex-1"><Button variant={bal.lines.length ? 'secondary' : 'primary'} icon="add" title="Expense" onPress={() => router.push({ pathname: '/expense/add', params: { friendId: friend.id } })} /></View>
+            {desktop && bal.lines.length > 0 && <View className="flex-1"><ShareBalanceButton kind="friend" subjectId={friend.id} small={false} /></View>}
           </View>
-          {bal.lines.length > 0 && <View className="mt-2"><ShareBalanceButton kind="friend" subjectId={friend.id} /></View>}
+          {!desktop && bal.lines.length > 0 && <View className="mt-2"><ShareBalanceButton kind="friend" subjectId={friend.id} /></View>}
           {!friend.guest && (
             <View className="mt-2"><Button small variant="ghost" icon="qr-code" title={`View ${first}'s payment QR`} onPress={() => router.push({ pathname: '/payment-qr', params: { userId: friend.id } })} /></View>
           )}

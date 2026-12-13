@@ -67,11 +67,12 @@ export default function BalanceShareScreen() {
         )}
       </View>
 
-      {/* One QR per person who paid: everyone else pays them directly */}
+      {/* One QR per person who paid: everyone else pays them directly. Side by side on wide screens */}
+      {payees.length > 0 && <View className="flex-row flex-wrap gap-3">
       {payees.map((name) => {
         const qr = s.qr?.[name];
         return (
-          <View key={name} className="items-center rounded-2xl bg-surface p-5">
+          <View key={name} className="w-full items-center rounded-2xl bg-surface p-5 md:w-auto md:min-w-[300px] md:flex-1">
             <Text className="text-[17px] font-semibold text-ink">Pay {name}</Text>
             {qr ? (
               <>
@@ -88,6 +89,7 @@ export default function BalanceShareScreen() {
           </View>
         );
       })}
+      </View>}
 
       <View className="mt-3 flex-row items-end justify-between px-1">
         <Text className="text-[17px] font-semibold text-ink">{s.kind === 'group' ? 'Everyone' : 'Each of you'}</Text>

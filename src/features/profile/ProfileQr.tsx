@@ -46,7 +46,7 @@ export function ProfileQr() {
         <Text className="mt-0.5 text-sm text-muted">Friends scan this in fracX to add you</Text>
       </View>
       <View className="mt-4 flex-row gap-2">
-        <View className="flex-1"><Button variant="secondary" icon="download" title="Download QR" pending={saving && 'Saving…'} onPress={download} /></View>
+        <View className="flex-1"><Button variant="secondary" icon="download" title="Download" pending={saving && 'Saving…'} onPress={download} /></View>
         <View className="flex-1"><Button variant="secondary" icon="share" title="Share" onPress={share} /></View>
       </View>
     </Card>

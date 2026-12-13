@@ -39,6 +39,7 @@ export default function GroupDetailScreen() {
   if (!g) return <Empty icon="people" title="We can’t find this group" body="It may have been deleted, or it hasn’t synced yet" action={{ label: 'Back to groups', onPress: () => router.replace('/') }} />;
 
   const data = { expenses, settlements };
+  const hasExpenses = expenses.some((e) => e.groupId === g.id && !e.deletedAt);
   const bal = groupBalances(data, g.id);
   const transfers = groupTransfers(data, g);
   const { expenses: gx } = groupData(data, g.id);
@@ -91,8 +92,10 @@ export default function GroupDetailScreen() {
               )}
             </View>
             {transfers.length > 0 && <View className="flex-1"><Button variant="secondary" icon="add" title="Expense" onPress={addExpense} /></View>}
+            {/* desktop has room for it in the same row */}
+            {desktop && hasExpenses && <View className="flex-1"><ShareBalanceButton kind="group" subjectId={g.id} small={false} /></View>}
           </View>
-          {expenses.some((e) => e.groupId === g.id && !e.deletedAt) && <View className="mt-2"><ShareBalanceButton kind="group" subjectId={g.id} /></View>}
+          {!desktop && hasExpenses && <View className="mt-2"><ShareBalanceButton kind="group" subjectId={g.id} /></View>}
         </View>
 
         {/* Balances carousel: one fixed card width, figures centred */}

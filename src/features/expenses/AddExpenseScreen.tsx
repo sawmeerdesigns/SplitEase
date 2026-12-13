@@ -97,7 +97,10 @@ export default function AddExpenseScreen() {
   const [error, setError] = useState('');
 
   // ----- derived -----
-  const total = parseMoney(amountText); // in `currency`
+  const itemSplit = mode === 'items' ? editorToItemSplit(itemState, people) : undefined; // hidden assignees from a previous scope drop out
+  const itemsTotal = itemSplit ? itemSplit.items.reduce((a, i) => a + i.price, 0) + itemSplit.tax + itemSplit.serviceCharge - itemSplit.discount : 0;
+  // By item with no total typed: the bill is what the items add up to (a typed total is checked against them)
+  const total = itemSplit && !amountText.trim() ? Math.max(itemsTotal, 0) : parseMoney(amountText); // in `currency`
   const rate = currency === baseCurrency ? 1 : Number(rateText) || 0;
   const baseTotal = convertAmount(total, rate);
   const firstOf = (id: string) => users.find((u) => u.id === id)?.name.trim().split(' ')[0] ?? '?';
@@ -112,7 +115,6 @@ export default function AddExpenseScreen() {
     const t = valueText[id] ?? '';
     return { userId: id, value: isMoneyMode(mode) ? parseMoney(t) : Number(t) || 0, included: isIncluded(mode, included[id], !!(editing && group)) };
   });
-  const itemSplit = mode === 'items' ? editorToItemSplit(itemState, people) : undefined; // hidden assignees from a previous scope drop out
   const itemResult = itemSplit ? calculateItemSplit(total, itemSplit) : null;
   const split = itemResult ? { splits: itemResult.splits, remaining: 0, error: itemResult.error } : calculateSplit(total, mode, inputs);
   // items mode keeps each person's computed share as their input (re-edit reads the items, not these)
@@ -144,19 +146,21 @@ export default function AddExpenseScreen() {
   };
 
   const amountRef = useRef<TextInputInstance>(null);
+  // The inline banner sits under a long form: a toast says why nothing happened wherever the person is
+  const fail = (m: string) => { setError(m); toast(m, 'error'); };
   const save = () => {
     if (busy.current) return;
     setError('');
-    if (!description.trim()) return setError('Add a description');
-    if (total <= 0) return setError('Enter an amount');
-    if (people.length < 2) return setError('Pick a group or at least one friend');
-    if (rate <= 0) return setError('The exchange rate must be more than 0');
-    if (baseTotal <= 0) return setError(`The amount is too small to convert into ${baseCurrency}`);
-    if (split.error) return setError(split.error);
-    if (payerLeft !== 0) return setError(`Payers must add up to ${fmt(total)}`);
-    if (strangers(people, payersOrig, split.splits).length) return setError('Everyone paying or sharing must be in this group or friend list');
+    if (!description.trim()) return fail('Add a description');
+    if (total <= 0) return fail('Enter an amount');
+    if (people.length < 2) return fail('Pick a group or at least one friend');
+    if (rate <= 0) return fail('The exchange rate must be more than 0');
+    if (baseTotal <= 0) return fail(`The amount is too small to convert into ${baseCurrency}`);
+    if (split.error) return fail(split.error);
+    if (payerLeft !== 0) return fail(`Payers must add up to ${fmt(total)}`);
+    if (strangers(people, payersOrig, split.splits).length) return fail('Everyone paying or sharing must be in this group or friend list');
     const day = new Date(`${dayText}T12:00:00`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayText) || isNaN(day.getTime())) return setError('Enter the date as YYYY-MM-DD');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dayText) || isNaN(day.getTime())) return fail('Enter the date as YYYY-MM-DD');
     // Keep the original time when the day is unchanged; turning on a repeat starts it today (its anchor day).
     const startsRepeat = recurring !== 'none' && (!editing || editing.recurring === 'none') && dayText === initialDay;
     const date = startsRepeat ? new Date().toISOString() : dayText === initialDay ? editing?.date ?? new Date().toISOString() : day.toISOString();
@@ -285,7 +289,7 @@ export default function AddExpenseScreen() {
             onChangeText={setAmountText}
             returnKeyType="done"
             keyboardType="decimal-pad"
-            placeholder="0.00"
+            placeholder={itemSplit && itemsTotal > 0 ? minorToInput(itemsTotal) : '0.00'}
             accessibilityLabel={`Amount in ${currency}`}
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />

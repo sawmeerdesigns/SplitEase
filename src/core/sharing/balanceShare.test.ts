@@ -32,10 +32,10 @@ const group: Group = { id: 'g', name: 'Chiya crew', emoji: '', color: '', member
 test('item bills list each person\'s portions, then their share of tax and service', () => {
   assert.deepEqual(personLines(tea, 'me'), {
     title: 'Dinner', date: '2026-12-12', amount: 11000,
-    items: [{ name: 'Masala Tea', portions: '2 of 4', amount: 10000 }, { name: 'Tax and service', portions: null, amount: 1000 }],
+    items: [{ name: 'Masala Tea', portions: '2 of 4', amount: 10000 }, { name: 'Service charge', portions: null, amount: 1000 }],
   });
   assert.deepEqual(personLines(tea, 'sarad')?.items.map((i) => [i.name, i.portions, i.amount]), [
-    ['Masala Tea', '1 of 4', 5000], ['Thukpa', null, 30000], ['Tax and service', null, 3500],
+    ['Masala Tea', '1 of 4', 5000], ['Thukpa', null, 30000], ['Service charge', null, 3500],
   ]);
   assert.equal(personLines(tea, 'nobody'), null);
 });
@@ -58,14 +58,14 @@ test('a confirmed payment moves the group balance; a pending one does not', () =
   assert.equal(pending.people.find((p) => p.name === 'Bashistha')?.net, -5500);
 });
 
-test('friend link: the Friends-tab total, its group part, and the non-group bills you shared', () => {
-  const solo = base({ id: 'solo', groupId: null, description: 'Momo', amount: 150000, originalAmount: 150000, payers: [{ userId: 'me', amount: 150000 }], splits: [{ userId: 'bash', amount: 150000 }] });
+test('friend link: the Friends-tab total, its group part, and every bill you were both in', () => {
+  const solo = base({ id: 'solo', groupId: null, description: 'Momo', date: '2026-12-13T09:00:00Z', amount: 150000, originalAmount: 150000, payers: [{ userId: 'me', amount: 150000 }], splits: [{ userId: 'bash', amount: 150000 }] });
   const s = friendShare({ expenses: [tea, solo], settlements: [] }, [group], users, 'me', 'bash', 'NPR');
   assert.equal(s.title, 'Sameer and Bashistha');
   assert.deepEqual(s.transfers, [{ from: 'Bashistha', to: 'Sameer', amount: 155500 }]);
   assert.deepEqual(s.groups, [{ name: 'Chiya crew', amount: 5500, currency: 'NPR' }]);
   assert.deepEqual(s.people.map((p) => [p.name, p.net]), [['Sameer', 155500], ['Bashistha', -155500]]);
-  assert.deepEqual(s.people[1].had.map((h) => [h.title, h.amount]), [['Momo', 150000]]);
+  assert.deepEqual(s.people[1].had.map((h) => [h.title, h.amount]), [['Momo', 150000], ['Dinner', 5500]]);
 });
 
 test('text fallback says who pays whom', () => {

@@ -3,6 +3,7 @@ import { Image, Platform, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useStore } from '@/store';
+import { UNREADABLE_PHOTO, imageDecodes } from '@/shared/imageDecodes';
 import { recognizeText } from '@/infrastructure/ocr';
 import { putPrefill } from '.';
 import { parseReceipt } from '@/core/parsing/receiptParser';
@@ -50,7 +51,10 @@ export default function ScanReceiptScreen() {
     const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets?.[0]) return;
     const a = r.assets[0];
-    setImage(web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri);
+    const uri = web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
+    // Chrome and Firefox can't open iPhone HEIC photos: say so instead of showing a blank preview
+    if (!(await imageDecodes(uri))) return notify('Can’t open that photo', UNREADABLE_PHOTO);
+    setImage(uri);
     setDemo(false);
     setStage('preview');
   };
@@ -177,3 +181,4 @@ export default function ScanReceiptScreen() {
     </KeyboardScreen>
   );
 }
+

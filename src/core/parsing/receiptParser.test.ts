@@ -421,3 +421,17 @@ test('Apple Vision columns: "2 x Item" names, then a Rs price column; order id a
   assert.equal(r.date, '2026-12-12');
   assert.ok(!r.warnings.some((w) => /add up|match/.test(w)), r.warnings.join('; '));
 });
+
+test('tesseract (web) on the same receipt: "Rs ,80.00" / "Rs,30.00", "1 % Item" for "1 x", ORDER ID line', () => {
+  const lines = ['CHIYA PASAL', 'ESTIMATE INVOICE', 'Bi 1c: 863181047 | PAN/No:', '', 'ORDER ID: ORO-10510', '', 'TAKEN BY : Apple tab', '', 'STATUS : PENDING', '', 'TABLE YET', '',
+    'ORDERED AT 1 2026-12-12, 11:38:31 am', 'PRINTED AT : 2026-12-12, 02;54:49 pm', 'ITEMS', '', '2 x Milk Tea Rs ,80.00', '', '1 % Black Tea Rs.30.00', '2 x Chicken Thukpa Rs.480.00',
+    '1% Surya Light Rs,30.00', '1 x Kadak Black Tea Rs, 80.00', 'SUBTOTAL  : Rs.B90.00', '', 'TAX (13%) : Rs.0,00', 'DISCOUNT + Rs.C,00', 'Add, Charge; Rs,0.00', 'TOTAL : Rs.690.00', '',
+    'he THANK YOU FOR YOUR VISIT!', '~ .', '~', ''];
+  const r = parseReceipt(lines);
+  // 480 and 80 are tesseract misreading 490 and 60: the parser keeps what was read, and the total check flags it
+  assert.deepEqual(r.items.map((i) => [i.name, i.quantity, i.price]), [
+    ['Milk Tea', 2, 8000], ['Black Tea', 1, 3000], ['Chicken Thukpa', 2, 48000], ['Surya Light', 1, 3000], ['Kadak Black Tea', 1, 8000],
+  ]);
+  assert.equal(r.total, 69000);
+  assert.ok(r.warnings.includes('The printed total 690 doesn’t match items + tax + service − discount (700). Check the prices against the photo'), r.warnings.join('; '));
+});

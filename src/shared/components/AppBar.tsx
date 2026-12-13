@@ -55,14 +55,16 @@ function Bell() {
 const NO_SEARCH = new Set(['expense/add', 'settle', 'group/new', 'friend/new', 'search', 'reset-password']);
 const TAB_ROOTS = new Set(['index', 'groups', 'friends', 'account']);
 const SIDEBAR_PAGES = new Set(['activity', 'insights', 'payments', 'notifications']);
+// Public share links: opened by people without an account, so no search and no "back" into the app
+const PUBLIC_LINKS = new Set(['s/[token]', 'b/[token]']);
 
 interface HeaderProps { navigation: { goBack(): void }; route: { name: string }; options: { title?: string }; back?: unknown }
 
 /** `header` for both the Stack and the Tabs navigators, so every screen gets the same bar. */
 export function appHeader({ navigation, route, options, back }: HeaderProps) {
   // A detail page opened directly (web reload, deep link) has no history: back goes home instead.
-  const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) ? undefined : () => router.replace('/');
+  const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) || PUBLIC_LINKS.has(route.name) ? undefined : () => router.replace('/');
   // Friends: scan a friend's profile QR to add them (phone only; the camera isn't used on the web).
   const actions = route.name === 'friends' && Platform.OS !== 'web' ? <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} /> : undefined;
-  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
+  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name) && !PUBLIC_LINKS.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
 }
