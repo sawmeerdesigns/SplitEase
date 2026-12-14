@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { formatMoney } from '@/core/money/currency';
 import type { SharedPerson } from '@/core/sharing/balanceShare';
-import { fetchBalanceShare, type PublicBalanceShare } from '@/infrastructure/supabase/repositories/balanceShare.repo';
+import { fetchBalanceShare, sharedReceiptUrls, type PublicBalanceShare } from '@/infrastructure/supabase/repositories/balanceShare.repo';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { Empty, Input, relDate } from '@/shared/components/ui';
@@ -20,9 +20,16 @@ export default function BalanceShareScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const [s, setS] = useState<PublicBalanceShare | null | undefined>(undefined);
   const [q, setQ] = useState('');
+  const [receipts, setReceipts] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
-    fetchBalanceShare(token ?? '').then((r) => live && setS(r), () => live && setS(null));
+    fetchBalanceShare(token ?? '').then((r) => {
+      if (!live) return;
+      setS(r);
+      // photos after the numbers: the page is readable before they arrive
+      const count = 1 + Math.max(-1, ...(r?.people ?? []).flatMap((p) => p.had.map((e) => e.receipt ?? -1)));
+      sharedReceiptUrls(token ?? '', count).then((u) => live && setReceipts(u), () => {});
+    }, () => live && setS(null));
     return () => { live = false; };
   }, [token]);
 
@@ -116,7 +123,7 @@ export default function BalanceShareScreen() {
           <Input value={q} onChangeText={setQ} placeholder="Find your name" returnKeyType="search" autoCapitalize="words" accessibilityLabel="Find your name" className="ml-2 h-full flex-1 text-[16px] text-ink" />
         </View>
       )}
-      {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} open={s.people.length <= 2} />)}
+      {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} receipts={receipts} open={s.people.length <= 2} />)}
       {!people.length && <Empty inline icon="search" title={`We can’t find “${q.trim()}”`} body="Check the spelling, or try just your first name" action={{ label: 'Show everyone', onPress: () => setQ('') }} />}
 
       <Text className="mt-4 text-center text-xs text-muted">Shared from fracX</Text>
@@ -124,7 +131,7 @@ export default function BalanceShareScreen() {
   );
 }
 
-function PersonCard({ p, money, open: initiallyOpen }: { p: SharedPerson; money: (v: number) => string; open: boolean }) {
+function PersonCard({ p, money, receipts, open: initiallyOpen }: { p: SharedPerson; money: (v: number) => string; receipts: string[]; open: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
   const status = p.net > 0 ? { text: `Gets back ${money(p.net)}`, cls: 'text-owed' } : p.net < 0 ? { text: `Owes ${money(-p.net)}`, cls: 'text-owe' } : { text: 'Settled up', cls: 'text-muted' };
   const had = p.had.reduce((a, e) => a + e.amount, 0);
@@ -158,6 +165,13 @@ function PersonCard({ p, money, open: initiallyOpen }: { p: SharedPerson; money:
                   <Text className="text-[13px] tabular-nums text-muted">{money(it.amount)}</Text>
                 </View>
               ))}
+              {e.receipt !== undefined && !!receipts[e.receipt] && (
+                <Pressable onPress={() => Linking.openURL(receipts[e.receipt!])} accessibilityRole="link" accessibilityLabel={`Receipt for ${e.title}`}
+                  className="mt-2 min-h-11 flex-row items-center gap-3 self-start rounded-lg active:opacity-70">
+                  <Image source={{ uri: receipts[e.receipt] }} style={{ width: 44, height: 44, borderRadius: 8 }} resizeMode="cover" />
+                  <Text className="text-[13px] font-medium text-ink">Receipt</Text>
+                </Pressable>
+              )}
             </View>
           ))}
         </View>

@@ -50,6 +50,15 @@ test('group link: everyone\'s net, who pays whom, and no notes, receipts or ids'
   for (const secret of ['private note', 'storage:x', 'me@x.test', '"sarad"', '"bash"']) assert.ok(!json.includes(secret), secret);
 });
 
+test('receipts: only a number in the link, one per bill, and only when asked for', () => {
+  const receipts: string[] = [];
+  const s = groupShare({ expenses: [tea], settlements: [] }, group, users, 'me', receipts);
+  assert.deepEqual(receipts, ['storage:x']);
+  assert.deepEqual(s.people.map((p) => p.had[0]?.receipt), [0, 0, 0]);
+  assert.ok(!JSON.stringify(s).includes('storage:'));
+  assert.equal(groupShare({ expenses: [tea], settlements: [] }, group, users, 'me').people[0].had[0].receipt, undefined);
+});
+
 test('a confirmed payment moves the group balance; a pending one does not', () => {
   const paid = { id: 's1', groupId: 'g', fromId: 'bash', toId: 'me', amount: 5500, currency: 'NPR' as const, method: 'Cash' as const, date: '2026-12-12' };
   const s = groupShare({ expenses: [tea], settlements: [paid] }, group, users, 'me');

@@ -4,12 +4,13 @@ import { allocate } from '../splitting/splitCalculator.ts';
 
 /**
  * What a public balance link shows (Group → Share, Friend → Share): who had what, what each person owes or
- * gets back, and who pays whom. Display names only: no ids, emails, notes, comments or receipts.
+ * gets back, and who pays whom. Display names only: no ids, emails, notes, comments or storage paths;
+ * a bill's receipt shows only as a number (the sharer's app copies the photo next to the link: balanceShare.repo).
  * Built on the sharer's device from the same balance maths as the app, then published as a snapshot that
  * the app refreshes after every sync.
  */
 export interface SharedItem { name: string; /** "2 of 4" when the item was split by portions */ portions: string | null; amount: number }
-export interface SharedExpense { title: string; date: string; /** this person's share */ amount: number; items: SharedItem[] }
+export interface SharedExpense { title: string; date: string; /** this person's share */ amount: number; items: SharedItem[]; /** which of the link's receipt photos is this bill's */ receipt?: number }
 export interface SharedPerson { name: string; /** + gets back, − owes, 0 settled */ net: number; had: SharedExpense[] }
 export interface SharedTransfer { from: string; to: string; amount: number }
 export interface BalanceShare {
@@ -26,12 +27,23 @@ export interface BalanceShare {
 }
 
 const MAX_EXPENSES = 60; // per person, newest first: keeps the payload small on long-running groups
+const MAX_RECEIPTS = 40; // photos copied per link
+
+/** This bill's number in `receipts` (the link's receipt photos, as storage: uris), adding it if there's room. */
+function receiptIndex(e: Expense, receipts: string[]): number | undefined {
+  if (!e.receiptUri?.startsWith('storage:')) return undefined;
+  const k = receipts.indexOf(e.receiptUri);
+  if (k >= 0) return k;
+  return receipts.length < MAX_RECEIPTS ? receipts.push(e.receiptUri) - 1 : undefined;
+}
 
 /** One person's lines on one expense: item by item for bills split by item, else their share. */
-export function personLines(e: Expense, userId: string): SharedExpense | null {
+export function personLines(e: Expense, userId: string, receipts?: string[]): SharedExpense | null {
   const share = e.splits.find((s) => s.userId === userId)?.amount ?? 0;
   if (!share) return null;
   const line: SharedExpense = { title: e.description, date: e.date.slice(0, 10), amount: share, items: [] };
+  const receipt = receipts && receiptIndex(e, receipts);
+  if (receipt !== undefined) line.receipt = receipt;
   // item prices are in the bill's own currency; only list them when that's the expense currency too
   if (e.itemSplit && e.originalCurrency === e.currency) {
     for (const it of e.itemSplit.items) {
@@ -53,15 +65,15 @@ export function personLines(e: Expense, userId: string): SharedExpense | null {
 
 const newest = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
 
-/** Whole group: every member's lines, net balance and the group's who-pays-whom list. */
-export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }, group: Group, users: User[], me: string): BalanceShare {
+/** Whole group: every member's lines, net balance and the group's who-pays-whom list. `receipts` collects the bills' photos. */
+export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }, group: Group, users: User[], me: string, receipts?: string[]): BalanceShare {
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Someone';
   const { expenses } = groupData(d, group.id);
   const bal = groupBalances(d, group.id);
   const people = group.memberIds.map((id) => ({
     name: name(id),
     net: bal[id] ?? 0,
-    had: [...expenses].sort(newest).flatMap((e) => personLines(e, id) ?? []).slice(0, MAX_EXPENSES),
+    had: [...expenses].sort(newest).flatMap((e) => personLines(e, id, receipts) ?? []).slice(0, MAX_EXPENSES),
   }));
   return {
     v: 1, kind: 'group', title: group.name, sharer: name(me), currency: group.currency, groups: [],
@@ -74,13 +86,13 @@ export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }
  * You and one friend: the same total the Friends tab shows (all groups + non-group, in `display`), the
  * per-group parts, and every bill you were both in, item by item.
  */
-export function friendShare(d: { expenses: Expense[]; settlements: Settlement[] }, groups: Group[], users: User[], me: string, friendId: string, display: Currency): BalanceShare {
+export function friendShare(d: { expenses: Expense[]; settlements: Settlement[] }, groups: Group[], users: User[], me: string, friendId: string, display: Currency, receipts?: string[]): BalanceShare {
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Someone';
   const f = friendBalances(d, groups, me, display)[friendId] ?? { total: 0, lines: [] };
   // every bill you were both in, group or not (in the link's currency, so the amounts add up as shown)
   const inIt = (e: Expense, id: string) => [...e.payers, ...e.splits].some((s) => s.userId === id);
   const solo = d.expenses.filter((e) => !e.deletedAt && e.currency === display && inIt(e, friendId) && inIt(e, me)).sort(newest);
-  const had = (id: string) => solo.flatMap((e) => personLines(e, id) ?? []).slice(0, MAX_EXPENSES);
+  const had = (id: string) => solo.flatMap((e) => personLines(e, id, receipts) ?? []).slice(0, MAX_EXPENSES);
   return {
     v: 1, kind: 'friend', title: `${name(me)} and ${name(friendId)}`, sharer: name(me), currency: display,
     people: [{ name: name(me), net: f.total, had: had(me) }, { name: name(friendId), net: -f.total, had: had(friendId) }],

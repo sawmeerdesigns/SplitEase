@@ -14,16 +14,16 @@ const MAX_QR = 500_000; // one QR as a data: URI; the column holds 1.5 MB in all
 const MAX_ALL = 1_450_000;
 
 /** The summary from what's on this device right now (null if the group or friend is gone). */
-function build(kind: ShareKind, subjectId: string): BalanceShare | null {
+function build(kind: ShareKind, subjectId: string, receipts?: string[]): BalanceShare | null {
   const s = useStore.getState();
   const me = s.session?.userId;
   if (!me) return null;
   const d = { expenses: s.expenses, settlements: s.settlements };
   if (kind === 'group') {
     const g = s.groups.find((x) => x.id === subjectId);
-    return g ? groupShare(d, g, s.users, me) : null;
+    return g ? groupShare(d, g, s.users, me, receipts) : null;
   }
-  return s.users.some((u) => u.id === subjectId) ? friendShare(d, s.groups, s.users, me, subjectId, s.defaultCurrency) : null;
+  return s.users.some((u) => u.id === subjectId) ? friendShare(d, s.groups, s.users, me, subjectId, s.defaultCurrency, receipts) : null;
 }
 
 async function toDataUri(url: string): Promise<string> {
@@ -83,7 +83,8 @@ export async function findBalanceShare(kind: ShareKind, subjectId: string): Prom
  * picked for a payee who has none on their profile (a data: URI); it stays on this link only.
  */
 export async function shareBalance(kind: ShareKind, subjectId: string, upload?: { payee: string; image: string }): Promise<string> {
-  const payload = build(kind, subjectId);
+  const receipts: string[] = [];
+  const payload = build(kind, subjectId, receipts);
   if (!payload) throw new Error('Nothing to share yet');
   if (upload && upload.image.length > MAX_QR) throw new Error('That image is too large. Try a screenshot of just the QR');
   const existing = await row(kind, subjectId);
@@ -94,16 +95,23 @@ export async function shareBalance(kind: ShareKind, subjectId: string, upload?: 
     check(await db().from('balance_shares').update({ payload, qr, updated_at: new Date().toISOString() }).eq('token', existing.token));
     pushed.set(existing.token, JSON.stringify(payload));
     tokens.set(`${kind}:${subjectId}`, existing.token);
+    await copyReceipts(existing.token, receipts);
     return existing.token;
   }
   const created = check(await db().from('balance_shares').insert({ kind, subject_id: subjectId, payload, qr }).select('token').single()) as { token: string };
   pushed.set(created.token, JSON.stringify(payload));
   tokens.set(`${kind}:${subjectId}`, created.token);
+  await copyReceipts(created.token, receipts);
   return created.token;
 }
 
 /** Stop sharing: the link shows "turned off" from now on. */
 export async function stopBalanceShare(kind: ShareKind, subjectId: string): Promise<void> {
+  // the copies first: only the link's sharer may delete them, and that's checked against the row
+  const token = (await row(kind, subjectId))?.token;
+  const files = token ? (await db().storage.from(SHARED).list(token)).data ?? [] : [];
+  if (files.length) check(await db().storage.from(SHARED).remove(files.map((f) => `${token}/${f.name}`)));
+  if (token) copied.delete(token);
   check(await db().from('balance_shares').delete().eq('kind', kind).eq('subject_id', subjectId));
   tokens.delete(`${kind}:${subjectId}`);
 }
@@ -120,12 +128,42 @@ const pushed = new Map<string, string>();
 export async function refreshBalanceShares(): Promise<void> {
   const rows = check(await db().from('balance_shares').select('token, kind, subject_id')) as { token: string; kind: ShareKind; subject_id: string }[];
   for (const r of rows) {
-    const payload = build(r.kind, r.subject_id);
+    const receipts: string[] = [];
+    const payload = build(r.kind, r.subject_id, receipts);
     const json = payload && JSON.stringify(payload);
     if (!payload || pushed.get(r.token) === json) continue;
     check(await db().from('balance_shares').update({ payload, updated_at: new Date().toISOString() }).eq('token', r.token));
     pushed.set(r.token, json!);
+    await copyReceipts(r.token, receipts);
   }
+}
+
+// Receipt photos on a link: copies in shared-receipts/<token>/<n>.jpg, readable by anyone with the link while
+// it's live. The originals' bucket is private and their paths carry ids, so the page never sees those.
+const SHARED = 'shared-receipts';
+// ponytail: what each link holds, for this session only; after a restart a changed link copies its photos again
+const copied = new Map<string, string[]>();
+
+/** Copy the receipts the link numbers (storage: uris, in order) that it doesn't hold yet; drop the extras. A photo that won't copy is left out. */
+async function copyReceipts(token: string, receipts: string[]): Promise<void> {
+  const had = copied.get(token) ?? [];
+  const now: string[] = [];
+  for (const [k, uri] of receipts.entries()) {
+    if (had[k] === uri) { now[k] = uri; continue; }
+    const { data } = await db().storage.from('receipts').download(uri.slice(8));
+    const up = data && (await db().storage.from(SHARED).upload(`${token}/${k}.jpg`, data, { upsert: true, contentType: data.type || 'image/jpeg' }));
+    if (up && !up.error) now[k] = uri;
+  }
+  const extra = had.map((_, k) => k).filter((k) => k >= receipts.length).map((k) => `${token}/${k}.jpg`);
+  if (extra.length) await db().storage.from(SHARED).remove(extra);
+  copied.set(token, now);
+}
+
+/** The page's receipt photos (index → short-lived URL, '' when missing). Anyone with the link. */
+export async function sharedReceiptUrls(token: string, count: number): Promise<string[]> {
+  if (!count || token.startsWith(DEMO_PREFIX)) return [];
+  const { data } = await db().storage.from(SHARED).createSignedUrls(Array.from({ length: count }, (_, k) => `${token}/${k}.jpg`), 3600);
+  return (data ?? []).map((x) => (x.error ? '' : x.signedUrl ?? ''));
 }
 
 /** Anyone, signed in or not: one link by its token, or null (wrong token, or sharing was stopped). */

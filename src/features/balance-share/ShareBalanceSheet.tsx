@@ -153,7 +153,7 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
             </View>
             <Button icon="share-social" title="Share link" onPress={() => shareUrl(step.url)} />
             {Platform.OS === 'web' && <Button variant="secondary" icon="copy" title="Copy link" onPress={() => copy(step.url)} />}
-            <Text className="text-center text-[13px] text-muted">It shows who had what, who owes what, and the QR of whoever paid. It updates when expenses change</Text>
+            <Text className="text-center text-[13px] text-muted">It shows who had what, who owes what, the receipts and the QR of whoever paid. It updates when expenses change</Text>
             <Button variant="secondary" title="Stop sharing" pending={busy === 'stop' && 'Turning off…'} onPress={stop} />
           </>
         )}
