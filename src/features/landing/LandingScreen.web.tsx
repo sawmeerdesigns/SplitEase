@@ -86,7 +86,7 @@ export default function LandingScreen() {
             <a href="#demo" onClick={watch} className="hidden rounded-lg px-3 py-2 text-sm text-muted hover:text-ink md:inline">Demo</a>
             <a href="#faq" className="hidden rounded-lg px-3 py-2 text-sm text-muted hover:text-ink md:inline">Questions</a>
             <a href="/login" onClick={go('/login')} className="rounded-lg px-3 py-2 text-sm text-ink hover:bg-surface-2">Sign in</a>
-            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-secondary fx-btn h-9 px-4 text-sm font-semibold">Sign up</a>
+            <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary fx-btn h-9 px-4 text-sm font-semibold">Sign up</a>
           </div>
         </nav>
       </header>
