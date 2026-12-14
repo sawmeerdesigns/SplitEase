@@ -23,7 +23,9 @@ const LIMIT = 3;
 
 /** The desktop face of ui.tsx notify(): a toast. Errors stay until closed; the rest leave after 5s. */
 export function toast(title: string, message = '', error?: boolean) {
-  list = [...list, { id: nextId++, title, message, error: error ?? ERROR.test(title) }];
+  const isError = error ?? ERROR.test(title);
+  // An error takes back the confirmations still showing ("removed" then "couldn't be removed"), as phones show only the newest
+  list = [...(isError ? list.filter((t) => t.error) : list), { id: nextId++, title, message, error: isError }];
   // Over the limit: the oldest non-error goes first; sticky errors leave only when closed (or all are errors).
   while (list.length > LIMIT) {
     const i = list.findIndex((t) => !t.error);

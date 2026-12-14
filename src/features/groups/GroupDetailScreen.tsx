@@ -239,9 +239,9 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
     removeMember(g.id, id);
     toast(`${u?.name ?? 'Member'} removed`);
     if (session?.mode === 'cloud') {
-      removeMemberRemote(g.id, id, !!u?.guest).catch((e: any) => {
+      removeMemberRemote(g.id, id, !!u?.guest).catch(() => {
         useStore.getState().restoreMember(g.id, id, prev);
-        toast(`${u?.name ?? 'They'} couldn’t be removed`, 'error', e?.message ?? 'Check your connection and try again.');
+        toast(`${u?.name ?? 'They'} couldn’t be removed`, 'error', 'They’re back in the group. Check your connection and try again.');
       });
     }
   };
