@@ -73,6 +73,7 @@ export default function RootLayout() {
             <Stack.Screen name="payment-qr" options={{ title: 'Payment QR' }} />
             <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
             <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
             <Stack.Screen name="activity" options={{ title: 'Activity' }} />
             <Stack.Screen name="insights" options={{ title: 'Insights' }} />
           </Stack.Protected>

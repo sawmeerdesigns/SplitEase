@@ -27,10 +27,11 @@ const SECTIONS: Section[] = [
   ]],
   ['How long it is kept', [
     'While your account is open. Deleting an expense hides it for everyone in the app; it stays in our database, marked deleted, so that group balances remain correct for the others in it.',
-    `To close your account, email ${OPERATOR.email} from the address you signed up with. We delete your account, profile, uploads and anything only you can see within 30 days. Shared expenses the other members still need keep your name on them.`,
+    'To delete your account, open Settings, then Delete account. Your sign-in, profile, profile picture, payment QR, notifications and share links are removed at once. Expenses, payments, receipt photos and comments you share with others stay for them under “Deleted user”, so their balances stay right; if nothing is shared, everything goes.',
+    `Can’t sign in? Email ${OPERATOR.email} from the address you signed up with and we’ll delete it within 30 days.`,
   ]],
   ['Your rights', [
-    'Wherever you live, you can ask to see the data fracX holds about you, correct it, delete it, get a copy of it, or withdraw your consent (which closes your account). You can also complain about how it’s handled, and under India’s DPDP Act name someone to act for you if you die or can’t act yourself.',
+    'Wherever you live, you can ask to see the data fracX holds about you, correct it, delete it, get a copy of it, or withdraw your consent (by deleting your account). You can also complain about how it’s handled, and under India’s DPDP Act name someone to act for you if you die or can’t act yourself.',
     `Write to ${OPERATOR.email}. We reply within 30 days. If you aren’t satisfied, you can complain to the data protection authority where you live: for example India’s Data Protection Board, or your national authority in the EU or UK.`,
   ]],
   ['Children', 'fracX is for people aged 18 and over. We don’t knowingly hold data about anyone younger; if you think we do, write to us and we’ll delete it.'],

@@ -18,7 +18,7 @@ const SECTIONS: Section[] = [
   ['Price and changes', 'fracX is free today. If we ever charge for it, we’ll tell you in advance and nothing already in your ledger will be locked away. We may change or stop features; if we stop the service, we’ll give you notice and a way to download your data.'],
   ['Availability', 'We work to keep fracX running and your data safe, but it is provided as it is, without a promise that it will always be available or free of errors. Keep your own export (Settings, Export) of anything you can’t afford to lose.'],
   ['Liability', 'As far as the law allows, we are not liable for indirect losses, or for losses from relying on balances that were entered wrongly. Nothing in these terms limits rights you have as a consumer that the law of your country doesn’t let anyone take away.'],
-  ['Closing your account', 'You can stop using fracX at any time and ask us to close your account (see the privacy policy). We may close accounts that break these terms.'],
+  ['Closing your account', 'You can delete your account at any time in Settings (see the privacy policy for what stays). We may close accounts that break these terms.'],
   ['Law and disputes', `These terms are governed by the law of ${OPERATOR.country}, and disputes go to its courts. If you live elsewhere, you keep the protections of your own country’s law that can’t be waived, and you can bring a claim where you live if that law allows it. Please write to ${OPERATOR.email} first: most problems are quicker to fix by talking.`],
   ['Changes to these terms', 'We post new versions here with their date, and email you before a change that matters to how you use fracX takes effect. If you don’t agree, you can close your account.'],
 ];

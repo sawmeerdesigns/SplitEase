@@ -161,8 +161,9 @@ export default function ScanReceiptScreen() {
             </View>
             {total > 0 && (computed === total
               ? <Banner ok text="Items + tax + service − discount match the total" />
-              : <Banner ok={false} text={`Items + tax + service − discount = ${fmt(computed)}, but the total says ${fmt(total)}. Fix an item or the total.`} />)}
-            {computed > 0 && computed !== total && <Button small variant="secondary" title={`Use ${fmt(computed)} as the total`} onPress={() => setTotalText(minorToInput(computed))} />}
+              // Usually a misread digit: something to recheck against the paper, not an error
+              : <Banner ok={false} note text={`The items add up to ${fmt(computed)}, but the receipt total is ${fmt(total)}. Recheck the prices against the receipt, or use the items’ total.`} />)}
+            {computed > 0 && computed !== total && <Button small variant="secondary" title={`Use ${fmt(computed)}, the items’ total`} onPress={() => setTotalText(minorToInput(computed))} />}
 
             <View className="mt-6 gap-3">
               {!!error && <Banner ok={false} text={error} />}

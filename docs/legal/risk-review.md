@@ -3,16 +3,14 @@
 Not legal advice: a developer's checklist of where fracX stands against the laws its users are likely under.
 Get a lawyer in the operator's country to read the terms and policy before a public launch.
 
-fracX is run by an individual (no company). Data sits in Supabase, Mumbai (ap-south-1); the website is on Vercel.
+fracX is run by Sameer Acharya, an individual in Kathmandu, Nepal (no company). Settings > Delete account removes an account in the app (Apple 5.1.1(v), Google Play). Data sits in Supabase, Mumbai (ap-south-1); the website is on Vercel.
 Users are mostly in Nepal and India, but the website is open to anyone.
 
 ## Must fix before launch
 
 | Risk | Why it matters | What to do |
 | --- | --- | --- |
-| Operator details are blanks | DPDP, GDPR and Nepal's Privacy Act all need a named person and a contact; the footer and legal pages show `[…]` placeholders | Fill in `src/features/legal/operator.ts` (name, address, email, country) |
-| No in-app account deletion | Apple App Store guideline 5.1.1(v) requires it for apps with sign-up; Google Play requires a deletion link. Today it is "email us" | Add Settings > Delete account (an edge function that deletes the auth user, profile, uploads, and anonymises shared expenses) |
-| Deletion within 30 days is a manual promise | The policy commits to it; nothing automates it | Keep a log of requests, or build the button above |
+| Deletion by email is a manual promise | For people who can't sign in, the policy promises deletion within 30 days | Keep a log of those requests |
 | Policy changes are promised by email | The policy and terms say users are emailed before a material change | Send that email when it happens; consider re-asking consent in the app (CONSENT_VERSION in `auth.repo.ts`) |
 
 ## Data protection

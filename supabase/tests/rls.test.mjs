@@ -4,7 +4,8 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').replace(/create extension[^;]*;/, '');
-const STUB = `create role authenticated nologin; create role anon nologin; create schema auth; create table auth.users(id uuid primary key, email text);
+const STUB = `create role authenticated nologin; create role anon nologin; create schema auth; create table auth.users(id uuid primary key, email text, encrypted_password text, phone text, raw_user_meta_data jsonb, banned_until timestamptz, deleted_at timestamptz);
+create table auth.identities(user_id uuid references auth.users on delete cascade); create table auth.sessions(user_id uuid references auth.users on delete cascade);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true),'')::uuid $$;
 create function auth.email() returns text language sql stable security definer as $$ select email from auth.users where id = auth.uid() $$;
 create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -441,6 +442,16 @@ await as(A,'GP photo_path in this group\'s folder is accepted', `update groups s
 await as(A,'GP photo_path in another group\'s folder is refused', `update groups set photo_path='${G9E}/photo.jpg' where id='${G9}' returning photo_path`, false);
 await as(C,'GP outsider C cannot change photo_path', `update groups set photo_path=null where id='${G9}' returning photo_path`, (o) => o === '[]');
 await as(B,'GP member B removes the photo', `delete from storage.objects where bucket_id='group-photos' and name='${gp}' returning id`, (o) => o !== '[]');
+// Delete account: gone entirely when nothing shared names them; otherwise "Deleted user", sign-in blocked
+const DX='00000000-0000-4000-8000-00000000de01', DY='00000000-0000-4000-8000-00000000de02';
+await db.exec(`insert into auth.users(id,email) values ('${DX}','dx@x'),('${DY}','dy@x'); insert into profiles(id,email,name) values ('${DX}','dx@x','DX'),('${DY}','dy@x','E');
+insert into auth.identities values ('${DY}');`);
+await as(DX,'DEL DX (nothing shared) deletes the account', `select delete_my_account()`, true);
+const adminCheck = async (label, q, ok) => { const out = JSON.stringify((await db.query(q)).rows); const pass = ok(out); if (!pass) bad++; console.log(pass ? 'PASS' : 'XXXX', label, '->', out.slice(0, 160)); };
+await adminCheck('DEL ...DX is gone', `select (select count(*) from profiles where id='${DX}') + (select count(*) from auth.users where id='${DX}') n`, (o) => o === '[{"n":0}]');
+await as(DY,'DEL E sets up a group', `insert into groups(id,name,emoji,color,currency,simplify_debts,created_at) values ('${G9E.slice(0,-2)}ee','E','x','#000','NPR',false,now())`, true);
+await as(DY,'DEL E (named in a group) deletes the account', `select delete_my_account()`, true);
+await adminCheck('DEL ...E is now a blocked "Deleted user" with no identities', `select p.name, u.banned_until = 'infinity' blocked, (select count(*) from auth.identities where user_id='${DY}') i from profiles p join auth.users u on u.id=p.id where p.id='${DY}'`, (o) => o.includes('Deleted user') && o.includes('"blocked":true') && o.includes('"i":0'));
 {
   const r = (await db.query(`select id, file_size_limit, allowed_mime_types from storage.buckets order by id`)).rows;
   const ok = r.length === 5 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));

@@ -111,9 +111,14 @@ export default function AccountScreen() {
     router.replace('/login');
   };
 
+  // Two steps: this dialog, then typing their name on the next screen
+  const deleteAccount = async () => {
+    if (await confirm('Delete your account?', 'Your profile, pictures and share links are removed for good. Expenses you share stay for the others, under “Deleted user”. Next, you’ll type your name to confirm.')) router.push('/delete-account');
+  };
+
   if (desktop) {
     const resetDemo = async () => (await confirm('Reset demo?', 'All demo changes will be replaced with fresh sample data.')) && s.loginDemo();
-    return <AccountSettings a={{ saveSetting, exportCsv, exportJson, importJson, doSync, syncing, resetDemo, logout }} />;
+    return <AccountSettings a={{ saveSetting, exportCsv, exportJson, importJson, doSync, syncing, resetDemo, logout, deleteAccount }} />;
   }
 
   return (
@@ -174,6 +179,9 @@ export default function AccountScreen() {
         </View>
       )}
       <Button variant="danger" title="Log out" onPress={logout} />
+      {s.session?.mode === 'cloud' && (
+        <View className="mt-6"><Button variant="ghost" title="Delete account" onPress={deleteAccount} /></View>
+      )}
     </ScrollView>
   );
 }

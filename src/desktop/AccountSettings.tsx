@@ -19,6 +19,7 @@ export interface AccountActions {
   syncing: boolean;
   resetDemo: () => void;
   logout: () => void;
+  deleteAccount: () => void;
 }
 
 type Page = 'profile' | 'qr' | 'preferences' | 'password' | 'data' | 'session';
@@ -159,6 +160,11 @@ export function AccountSettings({ a }: { a: AccountActions }) {
                 <SettingsRow label="Log out" description={cloud ? 'Unsynced changes are pushed first' : 'The demo workspace will be cleared'}>
                   <button type="button" onClick={a.logout} className={`${BTN} bg-owe/10 text-owe hover:bg-owe/20`}>Log out</button>
                 </SettingsRow>
+                {cloud && (
+                  <SettingsRow label="Delete account" description="Removes your profile, pictures and share links for good">
+                    <button type="button" onClick={a.deleteAccount} className={`${BTN} bg-owe/10 text-owe hover:bg-owe/20`}>Delete account</button>
+                  </SettingsRow>
+                )}
               </Card>
             )}
           </div>

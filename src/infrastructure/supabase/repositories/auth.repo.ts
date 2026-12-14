@@ -9,6 +9,7 @@ import type { User } from '@/core/types';
 import { db, check } from './db';
 import { colorFor, syncNow } from './sync.repo';
 import { scheduleSync } from '@/infrastructure/sync/sync';
+import { stopAllBalanceShares } from './balanceShare.repo';
 
 // ---------- Auth ----------
 
@@ -99,6 +100,21 @@ export async function signOut() {
   useStore.getState().logout();
 }
 
+
+/**
+ * Delete my account for good (Settings). Files go first through the Storage API (SQL can't remove them):
+ * my profile picture, payment QR and the receipt copies on my share links. Then the server removes the rest
+ * (delete_my_account: shared expenses stay for the others, under "Deleted user") and this device signs out.
+ */
+export async function deleteAccount() {
+  const me = useStore.getState().session!.userId;
+  await stopAllBalanceShares();
+  await db().storage.from('avatars').remove([`${me}/avatar.jpg`]);
+  await db().storage.from('payment-qr').remove([`${me}/qr.jpg`]);
+  check(await db().rpc('delete_my_account'));
+  await supabase?.auth.signOut({ scope: 'local' });
+  useStore.getState().logout();
+}
 
 // ---------- Passwords ----------
 

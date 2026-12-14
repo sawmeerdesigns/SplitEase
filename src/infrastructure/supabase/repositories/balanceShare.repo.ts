@@ -119,6 +119,12 @@ export async function stopBalanceShare(kind: ShareKind, subjectId: string): Prom
   tokens.delete(`${kind}:${subjectId}`);
 }
 
+/** Every link I share, stopped with its receipt copies (deleting my account). */
+export async function stopAllBalanceShares(): Promise<void> {
+  const { data } = await db().from('balance_shares').select('kind, subject_id');
+  for (const r of (data ?? []) as { kind: ShareKind; subject_id: string }[]) await stopBalanceShare(r.kind, r.subject_id);
+}
+
 // A link's address never changes once made, so the sheet can show it at once and refresh what it says behind.
 // ponytail: kept for this session only; persist it in the store if reopening after a restart must be instant too
 const tokens = new Map<string, string>();
