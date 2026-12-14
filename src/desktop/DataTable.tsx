@@ -99,13 +99,18 @@ export function Select<V extends string>({ label, value, onChange, options }: {
   label: string; value: V; onChange: (v: V) => void; options: { value: V; label: string }[];
 }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value as V)}
-      className="h-9 cursor-pointer rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors hover:bg-surface-2 focus:border-brand focus:ring-2 focus:ring-brand/25"
-    >
-      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+    // The browser's own arrow sits at an uneven inset, so it's replaced: text 12px from the left, and the chevron's
+    // visible edge 12px from the right (its 16px box carries ~2px of empty space, hence right-2.5)
+    <span className="relative inline-flex">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value as V)}
+        className="h-9 cursor-pointer appearance-none rounded-lg border border-line bg-surface pl-3 pr-8 text-sm text-ink outline-none transition-colors hover:bg-surface-2 focus:border-brand focus:ring-2 focus:ring-brand/25"
+      >
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <span aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 flex -translate-y-1/2"><Icon name="chevron-down" size={16} /></span>
+    </span>
   );
 }

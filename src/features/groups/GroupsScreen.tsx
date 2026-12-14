@@ -10,7 +10,6 @@ import { formatMoney } from '@/core/money/currency';
 import { Text } from '@/shared/components/Text';
 import { GroupTile, Icon } from '@/shared/components/icons';
 import { FirstLoad, GroupsSkeleton } from '@/shared/components/Skeleton';
-import { haptics } from '@/infrastructure/haptics';
 import { AvatarStack, BalanceLabel, Card, Empty, Toggle, rowed } from '@/shared/components/ui';
 
 export default function GroupsScreen() {
@@ -55,13 +54,7 @@ export default function GroupsScreen() {
       keyExtractor={(g) => g.id}
       ListHeaderComponent={
         groups.length ? (
-          <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
-            <Pressable onPress={() => { haptics.tap(); router.push('/group/new'); }} accessibilityRole="button" hitSlop={12} className="flex-row items-center active:opacity-80">
-              <Icon name="add" size={16} color="#447acb" />
-              <Text className="ml-0.5 text-[13px] font-medium text-brand">New group</Text>
-            </Pressable>
-          </View>
+          <Text className="mb-2 text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
         ) : undefined
       }
       ListFooterComponent={

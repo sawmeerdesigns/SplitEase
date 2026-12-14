@@ -70,10 +70,6 @@ export default function FriendsScreen() {
             <Text className={`mb-4 mt-1 text-[28px] font-semibold tracking-tight ${overall > 0 ? 'text-owed' : overall < 0 ? 'text-owe' : 'text-ink'}`}>
               {overall === 0 ? 'All settled up' : formatMoney(Math.abs(overall), defaultCurrency)}
             </Text>
-            <Pressable onPress={() => { haptics.tap(); router.push('/friend/new'); }} accessibilityRole="button" className="mb-6 h-12 flex-row items-center justify-center rounded-lg bg-surface active:bg-surface-2">
-              <Icon name="person-add" color="#faf9f7" />
-              <Text className="ml-2 text-[15px] font-medium text-ink">Add a friend or guest</Text>
-            </Pressable>
             <View className="mb-4 h-12 flex-row items-center rounded-lg bg-surface px-3.5">
               <Icon name="search" size={16} />
               <Input value={q} onChangeText={setQ} placeholder="Search your friends" returnKeyType="search" className="ml-2 h-full flex-1 text-[16px] text-ink" accessibilityLabel="Search your friends" autoCapitalize="none" />

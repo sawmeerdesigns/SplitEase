@@ -53,6 +53,11 @@ function PublicBar() {
   );
 }
 
+/** The title row's add action: a small filled button, the one call to action on its screen. */
+function HeaderAction({ title, href }: { title: string; href: '/group/new' | '/friend/new' }) {
+  return <View className="ml-2"><Button small icon="add" title={title} onPress={() => router.push(href)} /></View>;
+}
+
 /** Notifications, with the unread count as a badge. */
 function Bell() {
   const unread = useStore((s) => visibleNotifications(s.notifications, s.notificationPrefs).filter((n) => !n.readAt).length);
@@ -82,7 +87,14 @@ export function appHeader({ navigation, route, options, back }: HeaderProps) {
   // A detail page opened directly (web reload, deep link) has no history: back goes home instead.
   const onBack = back ? () => navigation.goBack() : TAB_ROOTS.has(route.name) || PUBLIC_LINKS.has(route.name) ? undefined : () => router.replace('/');
   // Friends: scan a friend's profile QR to add them (phone only; the camera isn't used on the web).
-  const actions = route.name === 'friends' && Platform.OS !== 'web' ? <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} /> : undefined;
+  // Groups and Friends: the screen's add action sits on the title row, so it reads as an action, not another card.
+  const actions = route.name === 'groups' ? <HeaderAction title="Add group" href="/group/new" />
+    : route.name === 'friends' ? (
+      <>
+        {Platform.OS !== 'web' && <IconButton icon="qr-code" label="Scan a friend’s QR code" onPress={() => router.push('/friend/scan')} />}
+        <HeaderAction title="Add friend" href="/friend/new" />
+      </>
+    ) : undefined;
   // Public links: the brand instead of a page title (the page's own heading says what it is), and a way in
   if (PUBLIC_LINKS.has(route.name)) return <PublicBar />;
   return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name) && !PUBLIC_LINKS.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
