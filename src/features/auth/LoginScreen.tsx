@@ -4,7 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '@/store';
 // eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
-import { requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure/supabase/repositories/auth.repo';
+import { recordConsent, requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure/supabase/repositories/auth.repo';
+import { Icon } from '@/shared/components/icons';
+import { useColors } from '@/shared/theme';
+import { rememberConsent, rememberNext, safeNext } from './returnTo';
 import { Text } from '@/shared/components/Text';
 import { Logo } from '@/shared/components/Logo';
 import { Button, Field } from '@/shared/components/ui';
@@ -13,7 +16,11 @@ import { haptics } from '@/infrastructure/haptics';
 export default function LoginScreen() {
   const loginDemo = useStore((s) => s.loginDemo);
   // The website's "Sign up" opens /login?mode=up
-  const params = useLocalSearchParams<{ mode?: string }>();
+  // …and a page that needs an account (a receipt on a share link) opens /login?next=/b/…, so sign-in returns there
+  const params = useLocalSearchParams<{ mode?: string; next?: string }>();
+  const next = safeNext(params.next) ?? '/';
+  const [agreed, setAgreed] = useState(false);
+  const [nudge, setNudge] = useState(false); // tried to continue without ticking the box
   const [mode, setMode] = useState<'in' | 'up'>(params.mode === 'up' ? 'up' : 'in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -32,11 +39,12 @@ export default function LoginScreen() {
     const mail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter a valid email address');
     if (password.length < 6) return setError('Use at least 6 characters for the password');
+    if (mode === 'up' && !agreed) { haptics.warn(); return setNudge(true); }
     if (!supabase) return setError('Cloud sign-in needs Supabase keys in .env, see the README. The demo workspace works meanwhile');
     setBusy(true);
     try {
       await signIn(mail, password, mode === 'up', name.trim());
-      router.replace('/');
+      router.replace(next as never);
     } catch (e: any) {
       setError(e?.message ?? 'Sign in failed');
     } finally {
@@ -63,10 +71,18 @@ export default function LoginScreen() {
 
   const google = async () => {
     setError('');
+    // Google makes an account on first use, so it needs the same agreement as Create account
+    if (!agreed) { haptics.warn(); return setNudge(true); }
     if (!supabase) return setError('Google sign-in needs Supabase keys in .env, see the README');
     setBusy(true);
+    rememberNext(next);
+    rememberConsent(true);
     try {
-      if (await signInWithGoogle()) router.replace('/');
+      if (await signInWithGoogle()) {
+        rememberConsent(false);
+        await recordConsent();
+        router.replace(next as never);
+      }
       else if (Platform.OS !== 'web') setBusy(false); // closed the sheet; web is leaving for Google
     } catch (e: any) {
       setError(e?.message ?? 'Google sign-in failed');
@@ -95,6 +111,7 @@ export default function LoginScreen() {
 
           <View className="rounded-xl bg-surface p-5">
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
+            <Agree value={agreed} nudge={nudge && !agreed} onChange={(v) => { setAgreed(v); setNudge(false); }} />
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
             <Text className="my-4 text-center text-xs text-muted">or with email</Text>
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />}
@@ -118,5 +135,22 @@ export default function LoginScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The one agreement new accounts give (stored with its version on the account: auth.repo recordConsent). */
+function Agree({ value, nudge, onChange }: { value: boolean; nudge: boolean; onChange: (v: boolean) => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={() => { haptics.select(); onChange(!value); }} accessibilityRole="checkbox" accessibilityState={{ checked: value }}
+      className="mb-4 min-h-11 flex-row items-start gap-3 active:opacity-80">
+      <View className="pt-0.5"><Icon name={value ? 'checkbox' : 'square'} filled={value} size={22} color={value ? c.brand : nudge ? '#e47a73' : c.muted} /></View>
+      <Text className="flex-1 text-sm leading-5 text-muted">
+        I’m 18 or older and agree to the{' '}
+        <Text className="text-sm text-brand" accessibilityRole="link" onPress={() => router.push('/terms')}>Terms</Text> and the{' '}
+        <Text className="text-sm text-brand" accessibilityRole="link" onPress={() => router.push('/privacy')}>Privacy policy</Text>
+        {nudge && <Text className="text-sm text-owe">{'\n'}Tick the box to continue</Text>}
+      </Text>
+    </Pressable>
   );
 }

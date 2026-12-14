@@ -4,7 +4,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').replace(/create extension[^;]*;/, '');
-const STUB = `create role authenticated nologin; create schema auth; create table auth.users(id uuid primary key, email text);
+const STUB = `create role authenticated nologin; create role anon nologin; create schema auth; create table auth.users(id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true),'')::uuid $$;
 create function auth.email() returns text language sql stable security definer as $$ select email from auth.users where id = auth.uid() $$;
 create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -241,13 +241,7 @@ await as(A,'R3 both receipts intact; the first keeps its ids', `select (select c
 await as(A,'R3 restore the original receipt', saveR(), true);
 
 // ---------- Batch B: assistant session log (own rows only) ----------
-await as(A,'AI A logs a session', `insert into ai_expense_sessions(input_text,source,parsed,outcome,expense_id) values ('lunch Rs 1000','local','{}','confirmed','${EI}')`, true);
-await as(B,'AI B cannot see A sessions', `select id from ai_expense_sessions`, (o) => o === '[]');
-await as(B,'AI B cannot log as A', `insert into ai_expense_sessions(user_id,input_text,source,outcome) values ('${A}','x','local','cancelled')`, false);
-await as(A,'AI A cannot attach an expense A cannot see', `insert into ai_expense_sessions(input_text,source,outcome,expense_id) values ('x','local','confirmed','${E3}')`, false);
-await as(B,'AI B cannot delete A sessions', `delete from ai_expense_sessions returning id`, (o) => o === '[]');
-await as(A,'AI A cannot rewrite a session', `update ai_expense_sessions set outcome='cancelled' returning id`, false);
-await as(A,'AI A sees and deletes own', `delete from ai_expense_sessions returning id`, (o) => o !== '[]');
+await as(A,'AI the assistant log table is gone', `select to_regclass('public.ai_expense_sessions') t`, (o) => o === '[{"t":null}]');
 
 // ---------- Batch A: link a guest to an account ----------
 await as(B,'L1 B cannot link A guest', `select link_guest('${GH}','${B}')`, false);
@@ -414,6 +408,22 @@ await as(B,'BAL B (group member) cannot list A\'s links', `select token from bal
 await as(B,'BAL B cannot change A\'s link', `update balance_shares set payload='{"title":"x"}' returning token`, (o) => o === '[]');
 await as(A,'BAL A refreshes own link', `update balance_shares set payload='{"title":"Trip 2"}', updated_at=now() where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa' returning token`, (o) => o.includes('bal_a'));
 await as(A,'BAL A cannot move a link to another group', `update balance_shares set subject_id='${G9E}' where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa' returning token`, false);
+// Receipt copies on a link: anyone for 2 hours after sharing, then only the group's people, signed in
+const SR = `shared-receipts/bal_aaaaaaaaaaaaaaaaaaaaaaaa/0.jpg`.replace('shared-receipts/', '');
+await as(A,'SR sharer A uploads a receipt copy', `insert into storage.objects(bucket_id,name) values ('shared-receipts','${SR}')`, true);
+await as(C,'SR outsider C cannot write into A\'s link folder', `insert into storage.objects(bucket_id,name) values ('shared-receipts','bal_aaaaaaaaaaaaaaaaaaaaaaaa/1.jpg')`, false);
+await as(C,'SR within 2 hours anyone with the link sees it', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o.includes(SR));
+await as(A,'SR the app cannot set its own window', `update balance_shares set receipts_until=now()+interval '30 days' where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa' returning token`, false);
+await as(A,'SR the app cannot insert a long window', `insert into balance_shares(kind,subject_id,payload,receipts_until) values ('friend','${C}','{}',now()+interval '30 days') returning token`, false);
+await db.exec(`update balance_shares set receipts_until = now() - interval '1 minute' where token='bal_aaaaaaaaaaaaaaaaaaaaaaaa'`);
+await as(C,'SR after 2 hours an outsider no longer sees it', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o === '[]');
+await as(B,'SR after 2 hours group member B still sees it', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o.includes(SR));
+await as(A,'SR after 2 hours sharer A still sees it', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o.includes(SR));
+await as(B,'SR B cannot reopen A\'s window', `select open_balance_share_receipts('bal_aaaaaaaaaaaaaaaaaaaaaaaa')`, true);
+await as(C,'SR ...so it stays closed', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o === '[]');
+await as(A,'SR sharer A shares again: 2 more hours', `select open_balance_share_receipts('bal_aaaaaaaaaaaaaaaaaaaaaaaa')`, true);
+await as(C,'SR ...and anyone with the link sees it again', `select name from storage.objects where bucket_id='shared-receipts'`, (o) => o.includes(SR));
+await as(C,'SR the page learns when the window ends', `select get_balance_share('bal_aaaaaaaaaaaaaaaaaaaaaaaa') p`, (o) => o.includes('receipts_until'));
 await as(B,'BAL B cannot stop A\'s link', `delete from balance_shares where token='bal_ffffffffffffffffffffffff' returning token`, (o) => o === '[]');
 await as(A,'BAL A stops own link', `delete from balance_shares where token='bal_ffffffffffffffffffffffff' returning token`, (o) => o.includes('bal_f'));
 await as(C,'BAL a stopped link reads nothing', `select get_balance_share('bal_ffffffffffffffffffffffff') p`, (o) => o === '[{"p":null}]');
@@ -433,7 +443,7 @@ await as(C,'GP outsider C cannot change photo_path', `update groups set photo_pa
 await as(B,'GP member B removes the photo', `delete from storage.objects where bucket_id='group-photos' and name='${gp}' returning id`, (o) => o !== '[]');
 {
   const r = (await db.query(`select id, file_size_limit, allowed_mime_types from storage.buckets order by id`)).rows;
-  const ok = r.length === 4 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
+  const ok = r.length === 5 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
   if (!ok) bad++;
   console.log(ok ? 'PASS' : 'XXXX', 'QA buckets are images only, 5 MiB ->', JSON.stringify(r));
 }

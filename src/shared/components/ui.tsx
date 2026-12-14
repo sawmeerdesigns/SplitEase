@@ -140,7 +140,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, small, i
       hitSlop={4}
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy: !!pending }}
-      className={`flex-row items-center justify-center ${docked ? 'rounded-none' : 'rounded-lg'} ${small ? 'h-9 px-4' : 'h-11 px-6'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
+      className={`flex-row items-center justify-center ${docked ? 'rounded-full' : 'rounded-lg'} ${small ? 'h-9 px-4' : docked ? 'h-12 px-6' : 'h-11 px-6'} ${bg} ${disabled ? 'opacity-40' : pending ? 'opacity-70' : 'active:opacity-80'}`}
     >
       {/* An icon side reads heavier, so it sits a hair closer (the design system's optical padding) */}
       {icon && !pending && <View className="-ml-1 mr-1.5"><Icon name={icon} size={small ? 16 : 18} color={color} /></View>}
@@ -170,11 +170,13 @@ export function Pill({ label, active, onPress, icon }: { label: string; active?:
 }
 
 /** Validation banner: green when ok, coral with the message otherwise. */
-export function Banner({ ok, text }: { ok: boolean; text: string }) {
+/** A result line: green for done, red for a failure. `note` is neither: something to check, in the page's own grey. */
+export function Banner({ ok, text, note }: { ok: boolean; text: string; note?: boolean }) {
+  const c = useColors();
   return (
-    <View className={`my-2 flex-row items-center rounded-lg px-3 py-2.5 ${ok ? 'bg-owed/10' : 'bg-owe/10'}`}>
-      <Icon name={ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={ok ? '#68b889' : '#e47a73'} />
-      <Text className={`ml-2 flex-1 text-sm ${ok ? 'text-owed' : 'text-owe'}`}>{text}</Text>
+    <View className={`my-2 flex-row items-center rounded-lg px-3 py-2.5 ${note ? 'bg-surface' : ok ? 'bg-owed/10' : 'bg-owe/10'}`}>
+      <Icon name={note ? 'information-circle' : ok ? 'checkmark-circle' : 'alert-circle'} size={16} color={note ? c.muted : ok ? '#68b889' : '#e47a73'} />
+      <Text className={`ml-2 flex-1 text-sm ${note ? 'text-muted' : ok ? 'text-owed' : 'text-owe'}`}>{text}</Text>
     </View>
   );
 }
@@ -425,15 +427,15 @@ export const relDate = (iso: string) => {
 };
 
 /** The screen's main action, pinned to the bottom (outside the ScrollView) so it never needs scrolling to reach. */
-/** True inside a Footer that is riding the keyboard: its buttons drop their rounding and go edge to edge. */
+/** True inside a Footer that is riding the keyboard: its buttons become a floating pill just above the keys. */
 const Docked = createContext(false);
 /** The Footer's height, so the scroll area above it knows how far up to lift a focused field. */
 const BarHeight = createContext<{ h: number; set: (h: number) => void }>({ h: 0, set: () => {} });
 
 /**
  * The screen's main action, in a bar under the content. At rest it sits above the home indicator with
- * rounded, inset buttons. With the keyboard up it moves on the keyboard's own animation, touching its top
- * edge: no gap, no safe-area padding, flat full-width buttons.
+ * rounded, inset buttons. With the keyboard up it moves on the keyboard's own animation and floats a little
+ * above it: a full pill with side margins, no safe-area padding.
  */
 export function Footer({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -443,8 +445,8 @@ export function Footer({ children }: { children: ReactNode }) {
     <KeyboardStickyView>
       <View
         onLayout={(e) => bar.set(e.nativeEvent.layout.height)}
-        className={`bg-canvas ${open ? '' : 'px-4 pt-2'}`}
-        style={{ paddingBottom: open ? 0 : Math.max(insets.bottom - 4, 12) }}
+        className="bg-canvas px-4 pt-2"
+        style={{ paddingBottom: open ? 8 : Math.max(insets.bottom - 4, 12) }}
       >
         {/* At rest, content scrolls under a soft fade instead of being cut by a hard line */}
         {!open && (

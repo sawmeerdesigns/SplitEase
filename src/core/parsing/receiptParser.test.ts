@@ -115,7 +115,7 @@ test('column layout from OCR blocks is re-paired', () => {
   assert.equal(r.merchant, 'Himalayan Java');
   assert.deepEqual(r.items.map((i) => [i.name, i.price]), [['Americano', 25000], ['Croissant', 18000]]);
   assert.equal(r.total, 43000);
-  assert.ok(r.warnings.some((w) => /column/.test(w)));
+  assert.ok(r.warnings.some((w) => /printed apart/.test(w)));
 });
 
 test('Bikram Sambat date is not mistaken for AD', () => {

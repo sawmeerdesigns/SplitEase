@@ -408,7 +408,7 @@ export default function AddExpenseScreen() {
             <Dropzone label={receiptUri ? 'Receipt attached' : 'Attach a receipt photo'} image={receiptUri} onPick={setReceiptUri} onRemove={receiptUri ? () => setReceiptUri(null) : undefined} />
           ) : (
           <Pressable onPress={() => { haptics.tap(); void pickReceipt(); }} accessibilityRole="button" className="h-14 flex-row items-center rounded-xl bg-surface px-3 active:bg-surface-2">
-            {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
+            {receiptUri ? <Image source={{ uri: receiptUri }} className="h-10 w-10 rounded-md" accessibilityLabel="The attached receipt photo" /> : <View className="h-10 w-10 items-center justify-center"><Icon name="camera" size={20} /></View>}
             <Text className="ml-3 flex-1 text-sm text-ink">{receiptUri ? 'Receipt attached' : 'Attach a receipt photo'}</Text>
             {receiptUri && <Pressable onPress={() => { haptics.tap(); setReceiptUri(null); }} hitSlop={12} accessibilityRole="button" className="active:opacity-60"><Text className="text-sm font-medium text-owe">Remove</Text></Pressable>}
           </Pressable>

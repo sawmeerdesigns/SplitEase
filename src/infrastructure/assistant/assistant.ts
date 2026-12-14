@@ -1,9 +1,9 @@
-// eslint-disable-next-line import/no-restricted-paths -- follow-up: this file makes 3 Supabase calls (functions.invoke parse-expense, 2x ai_expense_sessions insert); move them into repositories/assistant.repo.ts
+// eslint-disable-next-line import/no-restricted-paths -- follow-up: this file makes 1 Supabase call (functions.invoke parse-expense); move it into repositories/assistant.repo.ts
 import { supabase } from '@/infrastructure/supabase/client';
 import { useStore } from '@/store';
 import { parseExpenseText, validateParsedExpense, type ParsedExpense } from '@/core/parsing/expenseParser';
 import type { Currency } from '@/core/types';
-import { AI_SESSION_LOG, LLM_ASSIST } from '@/config/env';
+import { LLM_ASSIST } from '@/config/env';
 
 /**
  * Default: the offline, deterministic parser (free, no key, no network).
@@ -27,13 +27,4 @@ export async function parseDescription(text: string, opts: { defaultCurrency: Cu
   } catch {
     return { parsed: local, source: 'local', note: 'The online helper couldn’t be reached, so the offline parser was used.' };
   }
-}
-
-/** Optional log of your own assistant sessions (EXPO_PUBLIC_AI_SESSION_LOG=1, cloud only). Best effort, never blocks. */
-export async function logAssistantSession(text: string, source: 'local' | 'llm', parsed: ParsedExpense, outcome: 'confirmed' | 'edited' | 'cancelled', expenseId?: string) {
-  if (!supabase || useStore.getState().session?.mode !== 'cloud' || AI_SESSION_LOG !== '1' || !text.trim()) return;
-  const row = { input_text: text.trim().slice(0, 1000), source, parsed, outcome };
-  // The expense may not have synced yet (its row is needed for the link): fall back to logging without it.
-  const first = await supabase.from('ai_expense_sessions').insert({ ...row, expense_id: expenseId ?? null });
-  if (first.error && expenseId) await supabase.from('ai_expense_sessions').insert({ ...row, expense_id: null });
 }

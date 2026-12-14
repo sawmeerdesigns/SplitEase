@@ -31,7 +31,6 @@ Quick reference (run from the project folder, `~/Desktop/splitwise/fracX`):
   | `EXPO_PUBLIC_SUPABASE_URL` | yes | `https://<project-ref>.supabase.co` |
   | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | `sb_publishable_…` (older projects: the "anon public" key) |
   | `EXPO_PUBLIC_LLM_ASSIST` | no | `1` = the assistant may also ask the `parse-expense` Edge Function |
-  | `EXPO_PUBLIC_AI_SESSION_LOG` | no | `1` = log your own assistant sessions to `ai_expense_sessions` |
 | `EXPO_PUBLIC_WEB_URL` | phones: yes, for share links | The Vercel address, e.g. `https://fracx.vercel.app`. The Share → **Link** button opens `<this>/s/<code>`; the web app uses its own address |
 
 - App identifiers: iOS bundle id **`com.sawmeeracharya.splitease`** (the old `com.splitease.app` belongs to another Apple team, so a free Personal Team can't sign it). Android package **`com.splitease.app`**. URL scheme **`fracx://`**.
@@ -157,7 +156,7 @@ How signing is wired: `plugins/withReleaseSigning.js` (registered in `app.json`)
 2. **Project → Settings → Environment Variables**, for the **Production** environment:
    - `EXPO_PUBLIC_SUPABASE_URL` = `https://<project-ref>.supabase.co`
    - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_…`
-   - optional: `EXPO_PUBLIC_LLM_ASSIST=1`, `EXPO_PUBLIC_AI_SESSION_LOG=1`
+   - optional: `EXPO_PUBLIC_LLM_ASSIST=1`
 
    Vercel has no `.env.production` (it's git-ignored), so `build:vercel` validates these with the same rules and fails the deploy if they're missing or local. With only one database, any **Preview** deployment you give these variables also writes to production data. Leave them unset for Preview unless you mean that.
 3. Deploy. Then add the Vercel domain to Supabase **Site URL** and **Redirect URLs** (`https://<domain>/reset-password`), as in section 3.4.

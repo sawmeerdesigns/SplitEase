@@ -8,6 +8,7 @@ import { useStore } from '@/store';
 import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
 import { ToastHost } from '@/shared/components/Toast';
+import { StorageNotice } from '@/shared/components/StorageNotice';
 import { KeyboardProvider } from '@/infrastructure/keyboard';
 import { useAppFonts } from '@/infrastructure/fonts';
 import { cssVars, PALETTE, themeStyle, useScheme } from '@/shared/theme';
@@ -82,6 +83,9 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           {/* Public: linked from Google's sign-in consent screen */}
           <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
+          <Stack.Screen name="terms" options={{ title: 'Terms' }} />
+          <Stack.Screen name="about" options={{ title: 'About' }} />
+          <Stack.Screen name="contact" options={{ title: 'Contact' }} />
           {/* Google sign-in returns here */}
           <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
           {/* A public share link (/s/<token>): readable without an account */}
@@ -92,6 +96,7 @@ export default function RootLayout() {
           <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
         </Stack>
         <ToastHost />
+        <StorageNotice />
       </DesktopShell>
     </ThemeProvider>
     </KeyboardProvider>

@@ -27,3 +27,5 @@ useStore.subscribe((s, prev) => {
   if (s.session?.mode === 'cloud' && s.dirty !== prev.dirty && s.dirty.length) scheduleSync();
 });
 AppState.addEventListener('change', (state) => state === 'active' && scheduleSync(0));
+// Photo links expire after an hour (storage.repo): pull, and so re-sign them, well before that while the app stays open
+setInterval(() => scheduleSync(0), 45 * 60 * 1000);

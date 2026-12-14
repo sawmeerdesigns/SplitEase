@@ -17,7 +17,7 @@ export async function uploadReceipt(me: string, e: Expense): Promise<string | nu
 export async function receiptUrl(uri: string): Promise<string> {
   if (/^https?:/i.test(uri)) return ''; // only our own storage or this device's files, never a URL someone typed in
   if (!uri.startsWith('storage:')) return uri;
-  const { data } = await db().storage.from('receipts').createSignedUrl(uri.slice(8), 3600);
+  const { data } = await db().storage.from('receipts').createSignedUrl(uri.slice(8), PHOTO_LINK_SECONDS);
   return data?.signedUrl ?? '';
 }
 
@@ -29,10 +29,13 @@ export async function qrImageUrl(qrUri: string): Promise<string> {
   return data.signedUrl;
 }
 
-/** Signed URLs for pictures in a private bucket (avatars, group-photos). One request; refreshed on every pull. */
+/** Every photo link the app makes (all buckets are private) stops working after an hour. */
+export const PHOTO_LINK_SECONDS = 3600;
+
+/** Signed URLs for pictures in a private bucket (avatars, group-photos). One request; re-signed on every pull (sync.ts pulls at least every 45 min). */
 export async function signUrls(bucket: 'avatars' | 'group-photos', paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
-  const { data } = await db().storage.from(bucket).createSignedUrls(paths, 7 * 86400);
+  const { data } = await db().storage.from(bucket).createSignedUrls(paths, PHOTO_LINK_SECONDS);
   return Object.fromEntries((data ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl]] : [])));
 }
 

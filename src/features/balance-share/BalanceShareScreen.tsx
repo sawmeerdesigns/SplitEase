@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { formatMoney } from '@/core/money/currency';
 import type { SharedPerson } from '@/core/sharing/balanceShare';
 import { fetchBalanceShare, sharedReceiptUrls, type PublicBalanceShare } from '@/infrastructure/supabase/repositories/balanceShare.repo';
@@ -28,7 +28,7 @@ export default function BalanceShareScreen() {
       setS(r);
       // photos after the numbers: the page is readable before they arrive
       const count = 1 + Math.max(-1, ...(r?.people ?? []).flatMap((p) => p.had.map((e) => e.receipt ?? -1)));
-      sharedReceiptUrls(token ?? '', count).then((u) => live && setReceipts(u), () => {});
+      sharedReceiptUrls(token ?? '', count, r?.receipts_until).then((u) => live && setReceipts(u), () => {});
     }, () => live && setS(null));
     return () => { live = false; };
   }, [token]);
@@ -123,7 +123,7 @@ export default function BalanceShareScreen() {
           <Input value={q} onChangeText={setQ} placeholder="Find your name" returnKeyType="search" autoCapitalize="words" accessibilityLabel="Find your name" className="ml-2 h-full flex-1 text-[16px] text-ink" />
         </View>
       )}
-      {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} receipts={receipts} open={s.people.length <= 2} />)}
+      {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} receipts={receipts} signIn={`/login?next=${encodeURIComponent(`/b/${token}`)}`} open={s.people.length <= 2} />)}
       {!people.length && <Empty inline icon="search" title={`We can’t find “${q.trim()}”`} body="Check the spelling, or try just your first name" action={{ label: 'Show everyone', onPress: () => setQ('') }} />}
 
       <Text className="mt-4 text-center text-xs text-muted">Shared from fracX</Text>
@@ -131,7 +131,7 @@ export default function BalanceShareScreen() {
   );
 }
 
-function PersonCard({ p, money, receipts, open: initiallyOpen }: { p: SharedPerson; money: (v: number) => string; receipts: string[]; open: boolean }) {
+function PersonCard({ p, money, receipts, signIn, open: initiallyOpen }: { p: SharedPerson; money: (v: number) => string; receipts: string[]; signIn: string; open: boolean }) {
   const [open, setOpen] = useState(initiallyOpen);
   const status = p.net > 0 ? { text: `Gets back ${money(p.net)}`, cls: 'text-owed' } : p.net < 0 ? { text: `Owes ${money(-p.net)}`, cls: 'text-owe' } : { text: 'Settled up', cls: 'text-muted' };
   const had = p.had.reduce((a, e) => a + e.amount, 0);
@@ -165,10 +165,17 @@ function PersonCard({ p, money, receipts, open: initiallyOpen }: { p: SharedPers
                   <Text className="text-[13px] tabular-nums text-muted">{money(it.amount)}</Text>
                 </View>
               ))}
+              {/* The link shows receipts for 2 hours after it was shared; after that, people in the group sign in to see them */}
+              {e.receipt !== undefined && !receipts[e.receipt] && receipts.length > 0 && (
+                <Pressable onPress={() => router.push(signIn as never)} accessibilityRole="link" className="mt-2 min-h-11 flex-row items-center gap-2 self-start active:opacity-70">
+                  <Icon name="lock-closed" size={16} />
+                  <Text className="text-[13px] font-medium text-ink">Sign in to see the receipt</Text>
+                </Pressable>
+              )}
               {e.receipt !== undefined && !!receipts[e.receipt] && (
                 <Pressable onPress={() => Linking.openURL(receipts[e.receipt!])} accessibilityRole="link" accessibilityLabel={`Receipt for ${e.title}`}
                   className="mt-2 min-h-11 flex-row items-center gap-3 self-start rounded-lg active:opacity-70">
-                  <Image source={{ uri: receipts[e.receipt] }} style={{ width: 44, height: 44, borderRadius: 8 }} resizeMode="cover" />
+                  <Image source={{ uri: receipts[e.receipt] }} style={{ width: 44, height: 44, borderRadius: 8 }} resizeMode="cover" accessibilityLabel={`Receipt photo for ${e.title}`} />
                   <Text className="text-[13px] font-medium text-ink">Receipt</Text>
                 </Pressable>
               )}

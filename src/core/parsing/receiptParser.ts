@@ -231,7 +231,7 @@ export function parseReceipt(input: string | string[], opts: { fallbackCurrency?
     if (amounts.length && source) {
       const used = source;
       lines = [...lines.slice(0, used[0]?.i ?? 0).filter((l) => !amountOnly(l)), ...used.map(({ l }, k) => `${l} ${amounts[k]}`), ...rest];
-      warnings.push('Prices were in a separate column; check that each item got the right price');
+      warnings.push('The prices were printed apart from the item names. Check each item got the right price');
     }
   }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/shared/components/Logo';
+import { OPERATOR } from '@/features/legal';
 import { Story } from './Story.web';
 import { cssVars, PALETTE } from '@/shared/theme';
 
@@ -169,10 +170,14 @@ export default function LandingScreen() {
 
       <footer>
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
-          <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX. All rights reserved.</span>
-          <span className="flex gap-5">
-            <a href="/login" onClick={go('/login')} className="hover:text-ink">Sign in</a>
-            <a href="/privacy" onClick={go('/privacy')} className="hover:text-ink">Privacy policy</a>
+          <span className="flex flex-col gap-1">
+            <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX, run by {OPERATOR.name}</span>
+            <span>{OPERATOR.address}</span>
+          </span>
+          <span className="flex flex-wrap gap-5">
+            {([['About', '/about'], ['Contact', '/contact'], ['Terms', '/terms'], ['Privacy policy', '/privacy'], ['Sign in', '/login']] as const).map(([label, href]) => (
+              <a key={href} href={href} onClick={go(href)} className="hover:text-ink">{label}</a>
+            ))}
           </span>
         </div>
       </footer>
@@ -220,7 +225,7 @@ const NARRATION = 'Four friends. One bill. Who pays what? Who had the lemon tea?
 const MORE: [string, string][] = [
   ['Guests', 'Add someone by name when they have no account. When they sign up, link the guest and their history moves with them.'],
   ['Describe an expense', 'Type or say “Momo 1200, I paid, split with Ram and Sita” and fracX drafts the expense for you to confirm.'],
-  ['Works offline', 'Add expenses with no signal on a trek. They sync when you’re back online, and nothing is lost.'],
+  ['Works offline', 'Add expenses with no signal on a trek. They’re kept on your phone and sync when you’re back online.'],
   ['Comments', 'Ask “was this the dinner or the lunch?” on the expense itself, where everyone in it can see.'],
   ['Export and import', 'Download every expense as CSV, or a full backup. Moving accounts? Import the backup into the new one.'],
   ['On your computer too', 'The same account on the web with a full desktop layout: tables, search with ⌘K and settings in one place.'],
@@ -230,9 +235,9 @@ const FAQ: [string, string][] = [
   ['Is fracX free?', 'Yes. There are no ads and no daily limits on expenses.'],
   ['Do my friends need an account?', 'No. Add them as guests, and send the group a balance link: anyone with the link can see who owes what and scan the right QR, without signing up.'],
   ['Does fracX handle the money?', 'No. fracX keeps the ledger; you pay each other with your own wallet or bank app by scanning the payment QR. The person paid confirms it in fracX.'],
-  ['Which currency does it use?', 'Nepali rupees, to the paisa.'],
+  ['Which currency does it use?', 'Nepali rupees by default, to the paisa. A group can use another currency too, such as Indian rupees, US dollars or euros.'],
   ['Is there a phone app?', 'The iPhone and Android apps are in testing. You can use fracX in your phone’s browser or on a computer today, with the same account.'],
-  ['Who can see my expenses?', 'Only the people in the group or the expense. A balance link shows only that group or friend, and stops working when you stop sharing it.'],
+  ['Who can see my expenses?', 'Only the people in the group or the expense. A balance link shows only that group or friend, and stops working when you stop sharing it. Receipt photos on a link can be opened by anyone with it for 2 hours after you share it; after that, only people in the group, signed in.'],
   ['Can I bring my data from another account?', 'Yes. Download the JSON backup in the old account’s settings, then import it in the new one. It comes in as a copy, with everyone else as guests.'],
 ];
 

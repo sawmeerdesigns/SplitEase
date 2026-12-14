@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
-import { logAssistantSession, parseDescription } from '@/infrastructure/assistant/assistant';
+import { parseDescription } from '@/infrastructure/assistant/assistant';
 import { putPrefill } from '@/features/expenses';
 import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '.';
 import type { ParsedExpense } from '@/core/parsing/expenseParser';
@@ -79,7 +79,6 @@ export default function AssistantScreen() {
     }
     setSaveError(null);
     leaving.current = true;
-    logAssistantSession(result.text, result.source, result.parsed, 'confirmed', e.id).catch(() => {});
     toast('Expense added');
     router.replace(`/expense/${e.id}`);
   };
@@ -90,12 +89,10 @@ export default function AssistantScreen() {
     if (!prefill || !result || leaving.current) return;
     leaving.current = true;
     const key = putPrefill(prefill);
-    logAssistantSession(result.text, result.source, result.parsed, 'edited').catch(() => {});
     router.replace({ pathname: '/expense/add', params: { prefill: key } });
   };
 
   const cancel = () => {
-    if (result) logAssistantSession(result.text, result.source, result.parsed, 'cancelled').catch(() => {});
     goBack();
   };
 

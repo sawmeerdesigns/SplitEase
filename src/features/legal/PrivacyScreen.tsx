@@ -1,27 +1,44 @@
-import { ScrollView, View } from 'react-native';
-import { Text } from '@/shared/components/Text';
+import { LegalPage, type Section } from './LegalPage';
+import { OPERATOR } from './operator';
 
-const SECTIONS: [string, string][] = [
-  ['What fracX stores', 'Your name, email address and, if you add them, a profile picture and payment QR codes. The groups, expenses, receipts, group photos, comments and payments you and the people you share with enter. If you sign in with Google, we receive only your name, email address and Google account ID.'],
-  ['Where it is kept', 'In our database and file storage hosted by Supabase. Receipts, profile pictures and group photos are private: only people in the same group or ledger can open them. Nothing is sold, and nothing is shared with advertisers.'],
-  ['What stays on your device', 'Voice input and receipt scanning run on your device. No audio is recorded or sent anywhere, and receipt images are only uploaded if you attach them to an expense.'],
-  ['Who can see what', 'People in a group see that group’s expenses and balances. A friend you split with sees what you share with them. If you create a share link, anyone with that link sees a summary of that one expense (names and amounts, no emails, notes or receipts) until you turn the link off.'],
-  ['Deleting your data', 'You can delete your own expenses, groups and comments in the app. To delete your account and everything only you can see, contact us through the support email shown on fracX’s Google sign-in screen, and we will remove it within 30 days. Shared expenses other members still need may keep your name.'],
-  ['Changes', 'If this policy changes, the new version is posted on this page with its date.'],
+// Every statement here has to stay true of the code: check it when storage, sharing or sign-in change.
+const SECTIONS: Section[] = [
+  ['Who is responsible for your data', `fracX is run by ${OPERATOR.name}, an individual, at ${OPERATOR.address}. They decide what fracX collects and why (the "data fiduciary" under India's DPDP Act, the "controller" under the GDPR). Questions, requests and complaints go to ${OPERATOR.email}.`],
+  ['What fracX collects', [
+    'Your account: your name and email address, and a password, which our sign-in provider stores only in scrambled (hashed) form. If you sign in with Google, Google sends your name, email address, account ID and the address of your Google profile picture; fracX doesn’t show or copy that picture.',
+    'What you add: groups, expenses, the items on a bill and who had them, payments between you, comments, and any receipt photos, group photos, profile picture and payment QR codes you upload. A payment QR comes with the provider and account name you type for it.',
+    'People you add: when you add a guest, fracX stores the name and optional note you give them. Only add people who are happy to be in your ledger.',
+    'Your agreement: the date you agreed to these terms and this policy, and which version.',
+    'Technical records: our hosting providers keep standard server logs, such as IP addresses and times of requests, to run and protect the service.',
+    'fracX does not collect your location, contacts, phone number, date of birth or any government ID, and does not ask for bank or card details. It never handles your money.',
+  ]],
+  ['Why', 'Only to run the ledger you asked for: show each person what they owe, sync it across your devices, let you share a link, and keep the service secure. fracX has no advertising, sells nothing about you, and does no profiling. We rely on your consent (given when you create an account) and on providing the service you signed up for.'],
+  ['Cookies and storage on your device', 'fracX uses no advertising or analytics cookies and no tracking of any kind. The app keeps your sign-in and a copy of your ledger in your browser’s or phone’s storage, so it opens quickly and works offline. That storage is needed for the service to work; clearing it signs you out.'],
+  ['Who else handles it', [
+    'Supabase runs our database, file storage and sign-in, on servers in Mumbai, India. Vercel serves the website. Google handles sign-in only if you choose Continue with Google.',
+    'Receipt scanning reads the photo on your own device. On the web, the reading engine is downloaded once from jsDelivr, a public content network, which sees your IP address like any website you visit; the photo itself is never sent.',
+    'Voice input uses only your device’s own speech recognition. If your device can’t do that offline, voice input stays off.',
+    'Your data may be stored and processed outside your country (in India). These providers act on our instructions and may not use it for anything else.',
+  ]],
+  ['Who can see what', [
+    'People in a group see that group’s expenses, balances, receipt photos and group photo. A friend you split with sees what you share with them. Your profile picture and payment QR are visible to people you share a group or an expense with.',
+    'A balance link you create can be opened by anyone who has it, without an account: it shows names, what each person had and owes, and the payment QR of whoever is owed. Receipt photos on the link can be opened by anyone with it for 2 hours after you share it; after that, only people in that group, signed in. Turning sharing off stops the link at once.',
+    'All photos are stored privately. They are shown through links that stop working after one hour at most.',
+  ]],
+  ['How long it is kept', [
+    'While your account is open. Deleting an expense hides it for everyone in the app; it stays in our database, marked deleted, so that group balances remain correct for the others in it.',
+    `To close your account, email ${OPERATOR.email} from the address you signed up with. We delete your account, profile, uploads and anything only you can see within 30 days. Shared expenses the other members still need keep your name on them.`,
+  ]],
+  ['Your rights', [
+    'Wherever you live, you can ask to see the data fracX holds about you, correct it, delete it, get a copy of it, or withdraw your consent (which closes your account). You can also complain about how it’s handled, and under India’s DPDP Act name someone to act for you if you die or can’t act yourself.',
+    `Write to ${OPERATOR.email}. We reply within 30 days. If you aren’t satisfied, you can complain to the data protection authority where you live: for example India’s Data Protection Board, or your national authority in the EU or UK.`,
+  ]],
+  ['Children', 'fracX is for people aged 18 and over. We don’t knowingly hold data about anyone younger; if you think we do, write to us and we’ll delete it.'],
+  ['Security', 'Data travels encrypted. Database rules on the server decide who may read each row and each photo, whatever the app shows. No system is perfectly secure: if a breach affects you, we’ll tell you and the authorities as the law requires.'],
+  ['Changes', 'If this policy changes, the new version is posted here with its date. Before a change that affects how your data is used takes effect, we email the address on your account.'],
 ];
 
-/** Public privacy policy (/privacy): linked from Google's sign-in consent screen. */
+/** Public privacy policy (/privacy): linked from sign-up, Google's consent screen and the site footer. */
 export default function PrivacyScreen() {
-  return (
-    <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-2xl px-5 py-6">
-      <Text className="text-[28px] font-semibold tracking-tight text-ink">Privacy policy</Text>
-      <Text className="mt-1 text-sm text-muted">fracX, updated 12 December 2026</Text>
-      {SECTIONS.map(([title, body]) => (
-        <View key={title} className="mt-6">
-          <Text className="text-[17px] font-semibold text-ink">{title}</Text>
-          <Text className="mt-2 text-[15px] leading-6 text-muted">{body}</Text>
-        </View>
-      ))}
-    </ScrollView>
-  );
+  return <LegalPage title="Privacy policy" intro="What fracX keeps about you, why, who can see it, and how to have it changed or removed." sections={SECTIONS} />;
 }

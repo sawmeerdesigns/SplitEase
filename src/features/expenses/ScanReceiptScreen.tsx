@@ -144,7 +144,8 @@ export default function ScanReceiptScreen() {
 
         {stage === 'review' && (
           <View>
-            {notes.map((n) => <Banner key={n} ok={false} text={n} />)}
+            {/* What the reader wasn't sure of: things to check against the photo, not errors */}
+            {notes.map((n) => <Banner key={n} ok={false} note text={n} />)}
             <SectionTitle>Merchant and date</SectionTitle>
             <Field value={items.merchant} onChangeText={(merchant) => setItems({ ...items, merchant })} placeholder="Merchant" maxLength={120} accessibilityLabel="Merchant" />
             <Field value={day} onChangeText={setDay} placeholder="Date YYYY-MM-DD (optional)" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Receipt date" />

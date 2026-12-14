@@ -701,19 +701,6 @@ create table public.receipt_item_assignments (
 );
 create index on public.receipt_item_assignments (guest_id);
 
--- Optional assistant log: what was typed, what was understood, what the user did. Own rows only.
-create table public.ai_expense_sessions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  input_text text not null check (length(input_text) between 1 and 1000),
-  source text not null check (source in ('local','llm')),
-  parsed jsonb not null default '{}',
-  outcome text not null check (outcome in ('confirmed','edited','cancelled')),
-  expense_id uuid references public.expenses (id) on delete set null,
-  created_at timestamptz not null default now()
-);
-create index on public.ai_expense_sessions (user_id, created_at);
-
 -- Replace an item-split expense's receipt atomically. Checks access, that the expense is split by item,
 -- that the totals match the expense, and that every assignee is part of the expense.
 create or replace function public.save_expense_receipt(p_expense uuid, r jsonb) returns void
@@ -796,7 +783,6 @@ create trigger receipt_assignments_follow_link after update of linked_profile_id
 alter table public.expense_receipts enable row level security;
 alter table public.receipt_items enable row level security;
 alter table public.receipt_item_assignments enable row level security;
-alter table public.ai_expense_sessions enable row level security;
 
 -- Receipts: readable by whoever can see the expense; written only by save_expense_receipt().
 create policy expense_receipts_select on public.expense_receipts for select to authenticated using (can_access_expense(expense_id));
@@ -804,16 +790,9 @@ create policy receipt_items_select on public.receipt_items for select to authent
 create policy receipt_item_assignments_select on public.receipt_item_assignments for select to authenticated using (
   exists (select 1 from receipt_items i where i.id = item_id and can_access_expense(i.receipt_id))
 );
--- Assistant log: only your own rows, ever.
-create policy ai_sessions_select on public.ai_expense_sessions for select to authenticated using (user_id = auth.uid());
-create policy ai_sessions_insert on public.ai_expense_sessions for insert to authenticated with check (
-  user_id = auth.uid() and (expense_id is null or can_access_expense(expense_id))
-);
-create policy ai_sessions_delete on public.ai_expense_sessions for delete to authenticated using (user_id = auth.uid());
 
-revoke all on public.expense_receipts, public.receipt_items, public.receipt_item_assignments, public.ai_expense_sessions from authenticated;
+revoke all on public.expense_receipts, public.receipt_items, public.receipt_item_assignments from authenticated;
 grant select on public.expense_receipts, public.receipt_items, public.receipt_item_assignments to authenticated;
-grant select, insert, delete on public.ai_expense_sessions to authenticated;
 revoke execute on function public.save_expense_receipt(uuid, jsonb), public.receipt_assignments_follow_link() from public;
 grant execute on function public.save_expense_receipt(uuid, jsonb) to authenticated;
 
@@ -1006,6 +985,8 @@ create table public.balance_shares (
   qr jsonb check (qr is null or (jsonb_typeof(qr) = 'object' and octet_length(qr::text) <= 1500000)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  -- anyone with the link sees its receipt photos until then; open_balance_share_receipts() reopens 2 hours
+  receipts_until timestamptz not null default now() + interval '2 hours',
   unique (created_by, kind, subject_id)
 );
 alter table public.balance_shares enable row level security;
@@ -1018,13 +999,14 @@ create policy balance_shares_select_own on public.balance_shares for select to a
 create policy balance_shares_update_own on public.balance_shares for update to authenticated
   using (created_by = auth.uid()) with check (created_by = auth.uid() and (kind = 'friend' or is_group_member(subject_id)));
 create policy balance_shares_delete_own on public.balance_shares for delete to authenticated using (created_by = auth.uid());
-grant select, insert, delete on public.balance_shares to authenticated;
+grant select, delete on public.balance_shares to authenticated;
+grant insert (token, created_by, kind, subject_id, payload, qr) on public.balance_shares to authenticated;
 grant update (payload, qr, updated_at) on public.balance_shares to authenticated;
 
 -- The only public read: one link, by exact token. A group link stops working once its sharer leaves the group.
 create or replace function public.get_balance_share(p_token text) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select s.payload || jsonb_build_object('qr', s.qr, 'updated_at', s.updated_at)
+  select s.payload || jsonb_build_object('qr', s.qr, 'updated_at', s.updated_at, 'receipts_until', s.receipts_until)
   from balance_shares s
   where s.token = p_token
     and (s.kind = 'friend' or exists (select 1 from group_members m where m.group_id = s.subject_id and m.user_id = s.created_by));
@@ -1034,3 +1016,65 @@ grant execute on function public.get_balance_share(text) to authenticated;
 do $$ begin
   if exists (select from pg_roles where rolname = 'anon') then grant execute on function public.get_balance_share(text) to anon; end if;
 end $$;
+
+-- ---------- Receipt photos on public balance links ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('shared-receipts', 'shared-receipts', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict do nothing;
+
+-- A live link: the row exists, and a group link's sharer is still in the group (as get_balance_share()).
+create or replace function public.balance_share_live(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from balance_shares s
+    where s.token = p_token
+      and (s.kind = 'friend' or exists (select 1 from group_members m where m.group_id = s.subject_id and m.user_id = s.created_by)));
+$$;
+-- Only the link's own sharer writes its folder.
+create or replace function public.owns_balance_share(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from balance_shares s where s.token = p_token and s.created_by = auth.uid());
+$$;
+revoke all on function public.balance_share_live(text), public.owns_balance_share(text) from public;
+grant execute on function public.balance_share_live(text), public.owns_balance_share(text) to authenticated;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'anon') then grant execute on function public.balance_share_live(text) to anon; end if;
+end $$;
+
+create policy shared_receipts_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'shared-receipts' and public.owns_balance_share((storage.foldername(name))[1]));
+create policy shared_receipts_update on storage.objects for update to authenticated
+  using (bucket_id = 'shared-receipts' and public.owns_balance_share((storage.foldername(name))[1]));
+create policy shared_receipts_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'shared-receipts' and public.owns_balance_share((storage.foldername(name))[1]));
+
+-- Receipts on a link: anyone for 2 hours after the sharer shares it, then the link's own people, signed in.
+-- The sharer reopens the 2 hours by sharing again. Fixed length: the app can't choose the time.
+create or replace function public.open_balance_share_receipts(p_token text) returns void
+language sql volatile security definer set search_path = public as $$
+  update balance_shares set receipts_until = now() + interval '2 hours' where token = p_token and created_by = auth.uid();
+$$;
+revoke all on function public.open_balance_share_receipts(text) from public;
+grant execute on function public.open_balance_share_receipts(text) to authenticated;
+
+-- Who may open a link's receipt copies: anyone while the window is open, then only its own people, signed in.
+create or replace function public.balance_share_receipts_visible(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from balance_shares s
+    where s.token = p_token
+      and (s.kind = 'friend' or exists (select 1 from group_members m where m.group_id = s.subject_id and m.user_id = s.created_by))
+      and (s.receipts_until > now()
+        or (auth.uid() is not null and (
+          s.created_by = auth.uid()
+          or (s.kind = 'group' and exists (select 1 from group_members m where m.group_id = s.subject_id and m.user_id = auth.uid()))
+          or (s.kind = 'friend' and s.subject_id = auth.uid())))));
+$$;
+revoke all on function public.balance_share_receipts_visible(text) from public;
+grant execute on function public.balance_share_receipts_visible(text) to authenticated;
+do $$ begin
+  if exists (select from pg_roles where rolname = 'anon') then grant execute on function public.balance_share_receipts_visible(text) to anon; end if;
+end $$;
+
+create policy shared_receipts_read on storage.objects for select to anon, authenticated
+  using (bucket_id = 'shared-receipts' and public.balance_share_receipts_visible((storage.foldername(name))[1]));

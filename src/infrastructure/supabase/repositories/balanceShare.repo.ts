@@ -1,14 +1,15 @@
 import { useStore } from '@/store';
 import { friendShare, groupShare, sharePayees, type BalanceShare } from '@/core/sharing/balanceShare';
 import { db, check } from './db';
-import { qrImageUrl } from './storage.repo';
+import { PHOTO_LINK_SECONDS, qrImageUrl } from './storage.repo';
 
 export type ShareKind = 'group' | 'friend';
 /** A payee's payment QR as the public page shows it. */
 export interface SharedQr { provider: string; name: string; image: string }
 /** Payment QRs on a link, by the payee's display name (the people who paid, whom the others pay). */
 export type SharedQrs = Record<string, SharedQr>;
-export type PublicBalanceShare = BalanceShare & { qr: SharedQrs | null; updated_at: string };
+/** receipts_until: anyone with the link sees its receipts until then; after it, only its own people, signed in. */
+export type PublicBalanceShare = BalanceShare & { qr: SharedQrs | null; updated_at: string; receipts_until?: string };
 
 const MAX_QR = 500_000; // one QR as a data: URI; the column holds 1.5 MB in all
 const MAX_ALL = 1_450_000;
@@ -96,6 +97,8 @@ export async function shareBalance(kind: ShareKind, subjectId: string, upload?: 
     pushed.set(existing.token, JSON.stringify(payload));
     tokens.set(`${kind}:${subjectId}`, existing.token);
     await copyReceipts(existing.token, receipts);
+    // Sharing again opens the receipts to the link for another 2 hours (the server fixes the length)
+    check(await db().rpc('open_balance_share_receipts', { p_token: existing.token }));
     return existing.token;
   }
   const created = check(await db().from('balance_shares').insert({ kind, subject_id: subjectId, payload, qr }).select('token').single()) as { token: string };
@@ -159,10 +162,15 @@ async function copyReceipts(token: string, receipts: string[]): Promise<void> {
   copied.set(token, now);
 }
 
-/** The page's receipt photos (index → short-lived URL, '' when missing). Anyone with the link. */
-export async function sharedReceiptUrls(token: string, count: number): Promise<string[]> {
+/**
+ * The page's receipt photos (index → short-lived URL, '' when this visitor may not see it). While the link's
+ * 2 hours are open, a URL never outlives them; after that, signed-in group members get the usual hour.
+ */
+export async function sharedReceiptUrls(token: string, count: number, until?: string): Promise<string[]> {
   if (!count || token.startsWith(DEMO_PREFIX)) return [];
-  const { data } = await db().storage.from(SHARED).createSignedUrls(Array.from({ length: count }, (_, k) => `${token}/${k}.jpg`), 3600);
+  const left = until ? Math.floor((Date.parse(until) - Date.now()) / 1000) : 0;
+  const seconds = left > 0 ? Math.max(60, Math.min(PHOTO_LINK_SECONDS, left)) : PHOTO_LINK_SECONDS;
+  const { data } = await db().storage.from(SHARED).createSignedUrls(Array.from({ length: count }, (_, k) => `${token}/${k}.jpg`), seconds);
   return (data ?? []).map((x) => (x.error ? '' : x.signedUrl ?? ''));
 }
 
@@ -184,5 +192,5 @@ function demoBalanceShare(token: string): PublicBalanceShare | null {
     const p = useStore.getState().paymentProfiles.find((x) => x.userId === payee.id);
     if (p?.qrUri?.startsWith('data:')) qr[payee.name] = { provider: p.providerName, name: p.accountDisplayName, image: p.qrUri };
   }
-  return { ...payload, qr, updated_at: new Date().toISOString() };
+  return { ...payload, qr, updated_at: new Date().toISOString(), receipts_until: new Date(Date.now() + 7200_000).toISOString() };
 }

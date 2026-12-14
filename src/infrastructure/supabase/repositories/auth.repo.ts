@@ -12,10 +12,20 @@ import { scheduleSync } from '@/infrastructure/sync/sync';
 
 // ---------- Auth ----------
 
+/** Which terms and privacy policy a new account agreed to (bump when either changes in substance). */
+export const CONSENT_VERSION = '2026-12-14';
+const consent = () => ({ consent: { version: CONSENT_VERSION, at: new Date().toISOString() } });
+
+/** Keeps the record of consent on the account (Supabase user metadata): who agreed, to which version, when. */
+export async function recordConsent() {
+  const { error } = await db().auth.updateUser({ data: consent() });
+  if (error) console.warn('consent not recorded', error.message);
+}
+
 export async function signIn(email: string, password: string, isSignUp: boolean, name?: string) {
   const auth = db().auth;
   const { data, error } = isSignUp
-    ? await auth.signUp({ email, password, options: { data: { name } } })
+    ? await auth.signUp({ email, password, options: { data: { name, ...consent() } } })
     : await auth.signInWithPassword({ email, password });
   if (error) throw error;
   if (!data.session) throw new Error('Check your inbox to confirm your email, then sign in.');
