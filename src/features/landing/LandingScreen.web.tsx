@@ -1,35 +1,48 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/shared/components/Logo';
-import { Bento, Story, useVariant, VariantSwitcher } from './Prototype.web';
+import { Story } from './Story.web';
 import { cssVars, PALETTE } from '@/shared/theme';
 
 /**
- * fracx.vercel.app for signed-out visitors on the web: the demo film first, then the manual (each feature
- * with the real screen it lives on). Always dark, like the app's own screens in the pictures.
+ * fracx.vercel.app for signed-out visitors on the web: one dinner bill told on scroll (the phone's screen follows
+ * the story), then the demo film with its narration. Always dark, like the app's own screens in the pictures.
  * Screens show the demo workspace's sample data (public/site/*.webp); the film is public/site/fracx-demo.mp4.
  */
 const SIGN_UP = '/login?mode=up';
 
 export default function LandingScreen() {
   const film = useRef<HTMLVideoElement>(null);
-  const [variant, setVariant] = useVariant();
   const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); router.push(path as never); };
   const watch = (e: React.MouseEvent) => {
     e.preventDefault();
     document.getElementById('demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     playWithSound();
   };
-  // The film autoplays muted (browsers block sound until a tap); this restarts it with the narration and controls
+  // Browsers only allow sound after the visitor has tapped the page. Once they have, the film starts with its
+  // narration when it scrolls into view; before that it plays muted under a "Play with sound" button.
   const [sound, setSound] = useState(false);
   const playWithSound = () => {
     const v = film.current;
-    if (v) { v.muted = false; v.currentTime = 0; v.controls = true; v.play().catch(() => {}); setSound(true); }
+    if (!v) return;
+    v.muted = false; v.currentTime = 0; v.controls = true;
+    v.play().then(() => setSound(true), () => { v.muted = true; v.controls = false; v.play().catch(() => {}); });
   };
+  useEffect(() => {
+    const v = film.current;
+    if (!v || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) { if (!v.muted) v.pause(); return; } // narration doesn't follow you down the page
+      if (v.muted && navigator.userActivation?.hasBeenActive) playWithSound();
+      else v.play().catch(() => {});
+    }, { threshold: 0.6 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
 
   const FILM = (
-        <section id="demo" className={`mx-auto max-w-[1120px] px-5 ${variant === 'a' ? '' : 'mt-24 sm:mt-32'}`} aria-label="Demo video">
+        <section id="demo" className="mx-auto mt-24 max-w-[1120px] scroll-mt-24 px-5 sm:mt-32" aria-label="Demo video">
           <div className="fx-film relative overflow-hidden rounded-xl bg-surface">
             <video
               ref={film}
@@ -37,7 +50,6 @@ export default function LandingScreen() {
               src="/site/fracx-demo.mp4"
               poster="/site/fracx-demo-poster.webp"
               muted
-              autoPlay
               loop
               playsInline
               preload="metadata"
@@ -48,8 +60,8 @@ export default function LandingScreen() {
               Your browser can’t play this video. The narration is below.
             </video>
             {!sound && (
-              <button type="button" onClick={playWithSound} className="fx-secondary fx-btn absolute bottom-3 right-3 h-10 gap-2 px-4 text-[14px] font-semibold sm:bottom-5 sm:right-5">
-                <Ionicons name="volume-high" size={17} color={INK} /> Play with sound
+              <button type="button" onClick={playWithSound} aria-label="Play the demo with sound" className="absolute inset-0 flex items-center justify-center bg-canvas/25">
+                <span className="fx-primary fx-btn h-12 gap-2 px-6 text-[16px] font-semibold"><Ionicons name="volume-high" size={19} color={PALETTE.dark.canvas} /> Play with sound</span>
               </button>
             )}
           </div>
@@ -80,14 +92,14 @@ export default function LandingScreen() {
 
       <main>
         {/* The thesis: what it is, the two ways in, then the film itself */}
-        <section className={`mx-auto max-w-[1120px] px-5 pb-10 pt-16 sm:pt-24 ${variant === 'b' ? 'flex flex-col items-center text-center' : ''}`}>
+        <section className="mx-auto max-w-[1120px] px-5 pb-10 pt-16 sm:pt-24">
           <h1 className="fx-balance max-w-[16ch] text-[44px] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-[72px]">
             Shared costs, <span className="text-brand">settled fairly</span>
           </h1>
           <p className="mt-6 max-w-[56ch] text-[17px] leading-[1.6] text-muted sm:text-[19px]">
             Split a bill by who had what, send one link to the group chat, and settle up by scanning a QR.
           </p>
-          <div className={`mt-9 flex flex-wrap items-center gap-3 ${variant === 'b' ? 'justify-center' : ''}`}>
+          <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href={SIGN_UP} onClick={go(SIGN_UP)} className="fx-primary fx-btn h-11 px-6 text-[15px] font-semibold">Sign up free</a>
             <a href="#demo" onClick={watch} className="fx-secondary fx-btn h-11 gap-2 pl-5 pr-6 text-[15px] font-semibold">
               <PlayIcon /> Watch the demo
@@ -95,7 +107,8 @@ export default function LandingScreen() {
           </div>
         </section>
 
-        {variant === 'a' ? FILM : variant === 'b' ? <><Bento />{FILM}</> : <><Story />{FILM}</>}
+        <Story />
+        {FILM}
 
         <section className="mx-auto mt-20 max-w-[1120px] px-5 sm:mt-24" aria-labelledby="promise">
           <h2 id="promise" className="sr-only">What fracX promises</h2>
@@ -108,73 +121,6 @@ export default function LandingScreen() {
             ))}
           </ul>
         </section>
-
-        {variant === 'a' && (
-          <>
-        {/* The manual: one feature per row, its real screen beside it */}
-        <div id="features" className="mx-auto mt-24 max-w-[1120px] px-5 sm:mt-32">
-          <h2 className="fx-balance max-w-[20ch] text-[32px] font-semibold leading-tight tracking-[-0.025em] sm:text-[44px]">How fracX works, screen by screen</h2>
-          <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-muted">Everything below is in the app today, on the web and on the phone.</p>
-        </div>
-
-        <Feature
-          id="by-item"
-          title="Split a bill by who had what"
-          shots={[{ src: '/site/item-editor.webp', alt: 'Editing a bill item by item: Thakali Set, Buff Momo, Lemon Tea, each with the people who had it' }, { src: '/site/portions.webp', alt: 'Lemon Tea split by portions: You 1, Priya 1, Sita 2, four of four portions' }]}
-        >
-          <p>Add each line from the bill with its quantity and price, then tap who had it. Shared a plate? Switch to portions: Sita had two of the four lemon teas, so she pays for two.</p>
-          <List items={['VAT, service charge and discount are shared in proportion to what each person had', 'Equal, exact amounts, percentages, shares and adjustments when a bill doesn’t need items', 'More than one payer on the same bill']} />
-        </Feature>
-
-        <Feature
-          id="scan"
-          flip
-          title="Scan the receipt instead of typing it"
-          shots={[{ src: '/site/item-bill.webp', alt: 'A Thakali dinner of Rs 3,567.41 split by item: what each of four people owes, and the items they had' }]}
-        >
-          <p>Take a photo of the bill, or pick one from your gallery, including iPhone HEIC photos. fracX reads the items, prices, VAT and service charge on your device and fills in the bill for you to check.</p>
-          <List items={['Text is recognised on the phone itself; the photo isn’t sent anywhere to be read', 'If the printed total doesn’t add up, it tells you which numbers to check', 'Each person sees their own items and their share of the extras']} />
-        </Feature>
-
-        <Feature
-          id="balances"
-          title="Who pays whom, in as few payments as possible"
-          shots={[{ src: '/site/group.webp', alt: 'Pokhara Trip group: you are owed Rs 540.11, balances per person, Simplify debts on' }]}
-        >
-          <p>Every group keeps a running balance for each person. Turn on Simplify debts and fracX works out the fewest payments that clear everything, with the same totals.</p>
-          <List items={['Groups for a flat, a trip or a lunch crew, plus one-on-one expenses with a friend', 'Friends without an account join as guests and can link their account later', 'Recurring bills such as rent and wifi add themselves each month']} />
-        </Feature>
-
-        <Feature
-          id="pay"
-          flip
-          title="Settle up by scanning their QR"
-          shots={[{ src: '/site/pay-qr.webp', alt: 'Pay Priya Gurung: her eSewa payment QR with Save and Share buttons' }]}
-        >
-          <p>Add the payment QR from your wallet or bank app to your profile once. When someone owes you, they open it in fracX and scan it with eSewa, Khalti or their bank app.</p>
-          <List items={['fracX never takes or holds payments; the money goes straight to the person', 'The person who got paid confirms it, so balances only move when money actually arrived', 'Cash and bank transfers can be recorded too']} />
-        </Feature>
-
-        <Feature
-          id="share"
-          title="Send one link to the group chat"
-          shots={[{ src: '/site/share-link.webp', alt: 'A shared balance link: who pays whom, and the QR of each person who paid' }]}
-        >
-          <p>Share balances turns a group into a link anyone can open, no account and no app needed. It shows who pays whom, what each person had item by item, and the QR of whoever paid.</p>
-          <List items={['The link updates itself as expenses change', 'Stop sharing whenever you like and the link stops working', 'Paste it in Messenger, WhatsApp or Viber and it shows a proper preview']} />
-        </Feature>
-
-        <Feature
-          id="insights"
-          flip
-          title="See where the money went"
-          shots={[{ src: '/site/insights.webp', alt: 'Insights: your share Rs 57,389.46, owed to you and you owe, monthly spending and categories' }]}
-        >
-          <p>Insights adds up your share across every group: month by month, by category, and what is still outstanding either way.</p>
-          <List items={['Activity keeps a record of every change: who added, edited or deleted what', 'Notifications for new expenses, payments to confirm, and groups you’re added to']} />
-        </Feature>
-          </>
-        )}
 
         <MoneyFlow />
 
@@ -221,8 +167,6 @@ export default function LandingScreen() {
         </section>
       </main>
 
-      <VariantSwitcher value={variant} onChange={setVariant} />
-
       <footer>
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
           <span className="flex items-center gap-2"><span aria-hidden><Logo size={20} /></span> © {new Date().getFullYear()} fracX. All rights reserved.</span>
@@ -233,30 +177,6 @@ export default function LandingScreen() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function Feature({ id, title, shots, flip, children }: { id: string; title: string; shots: { src: string; alt: string }[]; flip?: boolean; children: ReactNode }) {
-  return (
-    <section id={id} className="mx-auto mt-24 grid max-w-[1120px] items-center gap-10 px-5 sm:mt-32 md:grid-cols-[1fr_1.05fr] md:gap-16">
-      <div className={flip ? 'md:order-2' : ''}>
-        <h3 className="fx-balance text-[26px] font-semibold leading-tight tracking-[-0.02em] sm:text-[32px]">{title}</h3>
-        <div className="mt-4 space-y-5 text-[16px] leading-[1.65] text-muted">{children}</div>
-      </div>
-      <div className={`flex justify-center gap-4 ${flip ? 'md:order-1' : ''}`}>
-        {shots.map((s, i) => (
-          <img
-            key={s.src}
-            src={s.src}
-            alt={s.alt}
-            loading="lazy"
-            width={382}
-            height={784}
-            className={`fx-phone w-[min(46%,260px)] rounded-[28px] bg-surface ${shots.length === 1 ? 'w-[min(78%,300px)]' : ''} ${i === 1 ? 'mt-16' : ''}`}
-          />
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -283,24 +203,10 @@ function MoneyFlow() {
   );
 }
 
-function List({ items }: { items: string[] }) {
-  return (
-    <ul className="space-y-2.5">
-      {items.map((t) => (
-        <li key={t} className="flex gap-3">
-          <span aria-hidden className="mt-[3px] shrink-0"><Ionicons name="checkmark" size={18} color={OWED} /></span>
-          <span>{t}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 // Nudged right a pixel: a triangle's visual centre sits left of its box
 const PlayIcon = () => <span aria-hidden style={{ marginLeft: 1, display: 'inline-flex' }}><Ionicons name="play" size={15} color={INK} /></span>;
 // The site is always dark, whatever the app theme: icon colours are the dark palette's, given directly
 const INK = PALETTE.dark.ink;
-const OWED = PALETTE.dark.owed;
 
 const PROMISES: [string, string][] = [
   ['No ads', 'Nothing between you and your balances.'],
