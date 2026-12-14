@@ -23,12 +23,12 @@ import { toast } from '@/shared/components/Toast';
 import { haptics } from '@/infrastructure/haptics';
 
 const MODES: { value: SplitMode; label: string; hint: string }[] = [
+  { value: 'items', label: 'By item', hint: 'Assign each item on the bill; tax, service and discount follow' },
   { value: 'equal', label: 'Equally', hint: 'Everyone ticked pays the same' },
   { value: 'exact', label: 'Exact amounts', hint: 'Type what each person owes' },
   { value: 'percent', label: 'Percentages', hint: 'Percentages add up to 100%' },
   { value: 'shares', label: 'Shares', hint: 'For example 2 shares against 1 share' },
   { value: 'adjust', label: 'Adjustments', hint: 'An equal split, plus or minus per person' },
-  { value: 'items', label: 'By item', hint: 'Assign each item on the bill; tax, service and discount follow' },
 ];
 /** Local calendar day as YYYY-MM-DD. */
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -74,7 +74,10 @@ export default function AddExpenseScreen() {
   );
 
   // ----- split -----
-  const [mode, setMode] = useState<SplitMode>(editing?.splitMode ?? pf?.mode ?? 'equal');
+  // A group bill usually has items and portions, so a new group expense starts on By item; with friends, equally
+  const [mode, setModeState] = useState<SplitMode>(editing?.splitMode ?? pf?.mode ?? (groupId ? 'items' : 'equal'));
+  const [modeChosen, setModeChosen] = useState(!!editing || !!pf?.mode);
+  const setMode = (m: SplitMode) => { setModeChosen(true); setModeState(m); };
   const [included, setIncluded] = useState<Record<string, boolean>>(() =>
     editing ? Object.fromEntries(editing.splitInputs.map((s) => [s.userId, s.included])) : pf?.included ?? {},
   );
@@ -133,6 +136,7 @@ export default function AddExpenseScreen() {
   const onScope = (id: string | null) => {
     if (editing) return; // moving an expense between groups would orphan its balances
     setGroupId(id);
+    if (!modeChosen) setModeState(id ? 'items' : 'equal');
     const next = currencyOnScope(pf?.currency, currency, groups.find((g) => g.id === id)?.currency ?? defaultCurrency);
     setCurrency(next.currency);
     setRateText(next.rate);
@@ -237,14 +241,52 @@ export default function AddExpenseScreen() {
     <KeyboardScreen>
       <Stack.Screen options={{ title: editing ? 'Edit expense' : 'Add expense' }} />
       <KeyboardScroll contentContainerClassName="px-4 pb-16 pt-2">
+        {/* 1. What and how much, first and largest: the one thing every expense needs */}
+        <View className="mt-2 rounded-xl bg-surface p-4">
+        <View className="flex-row items-center">
+          <CategoryTile category={category} size={48} />
+          <View className="ml-3 flex-1">
+            <Input
+              value={description}
+              onChangeText={onDescription}
+              placeholder="Description"
+              autoFocus={!editing}
+              maxLength={200}
+              accessibilityLabel="Description"
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => amountRef.current?.focus()}
+              className="h-12 rounded-lg border bg-canvas px-3.5 text-[16px] text-ink"
+            />
+          </View>
+        </View>
+        <View className="mt-3 h-20 flex-row items-center rounded-lg bg-canvas px-4">
+          <Text className="mr-2 text-[26px] text-muted">{symbolOf(currency)}</Text>
+          <Input
+            ref={amountRef}
+            value={amountText}
+            onChangeText={setAmountText}
+            returnKeyType="done"
+            keyboardType="decimal-pad"
+            placeholder={itemSplit && itemsTotal > 0 ? minorToInput(itemsTotal) : '0.00'}
+            accessibilityLabel={`Amount in ${currency}`}
+            className="h-full flex-1 text-[40px] font-semibold text-ink"
+          />
+        </View>
+        <Text className="mt-2 text-[14px] text-muted">
+          Filed under {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', guessed from the description' : ''}
+          {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
+        </Text>
+        </View>
+
         {!editing && !pf && (
-          <View className="mt-2 flex-row gap-2">
+          <View className="mt-3 flex-row gap-2">
             <View className="flex-1"><Button variant="secondary" icon="scan" title="Scan a receipt" onPress={() => router.replace({ pathname: '/expense/scan', params: scopeParams })} /></View>
             <View className="flex-1"><Button variant="secondary" icon="chatbubble-ellipses" title="Describe it" onPress={() => router.replace({ pathname: '/expense/assistant', params: scopeParams })} /></View>
           </View>
         )}
 
-        {/* 1. Who it's with */}
+        {/* 2. Who it's with */}
         <SectionTitle>Who it’s with</SectionTitle>
         {/* A group, or friends without a group: picking one clears the other. Nothing is preselected. */}
         {(!editing || groupId) && (
@@ -261,43 +303,6 @@ export default function AddExpenseScreen() {
             }} />
           </>
         ) : null}
-
-        {/* 2. What and how much: description and amount sit together as one group */}
-        <SectionTitle>Expense</SectionTitle>
-        <View className="flex-row items-center">
-          <CategoryTile category={category} size={48} />
-          <View className="ml-3 flex-1">
-            <Input
-              value={description}
-              onChangeText={onDescription}
-              placeholder="Description"
-              autoFocus={!editing}
-              maxLength={200}
-              accessibilityLabel="Description"
-              returnKeyType="next"
-              submitBehavior="submit"
-              onSubmitEditing={() => amountRef.current?.focus()}
-              className="h-12 rounded-lg border bg-surface px-3.5 text-[16px] text-ink"
-            />
-          </View>
-        </View>
-        <View className="mt-2 h-16 flex-row items-center rounded-xl bg-surface px-4">
-          <Text className="mr-2 text-[22px] text-muted">{symbolOf(currency)}</Text>
-          <Input
-            ref={amountRef}
-            value={amountText}
-            onChangeText={setAmountText}
-            returnKeyType="done"
-            keyboardType="decimal-pad"
-            placeholder={itemSplit && itemsTotal > 0 ? minorToInput(itemsTotal) : '0.00'}
-            accessibilityLabel={`Amount in ${currency}`}
-            className="h-full flex-1 text-[28px] font-semibold text-ink"
-          />
-        </View>
-        <Text className="mt-1.5 text-[14px] text-muted">
-          Filed under {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', guessed from the description' : ''}
-          {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
-        </Text>
 
         {/* 3. Who paid */}
         <SectionTitle>Paid by</SectionTitle>
