@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://localhost:8081/**", "http://127.0.0.1:8081/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -379,6 +379,19 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Google sign-in on the local stack. The client id and secret come from supabase/.env (git-ignored):
+      //   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...  SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
+      // Make a Web OAuth client in Google Cloud with this redirect URI: http://127.0.0.1:54421/auth/v1/callback
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "redirect_uri": "",
+        "url": "",
+        // Required for local sign in with Google auth
+        "skip_nonce_check": true,
+        "email_optional": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

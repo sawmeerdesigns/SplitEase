@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/shared/components/Logo';
@@ -19,13 +19,18 @@ export default function LandingScreen() {
   const watch = (e: React.MouseEvent) => {
     e.preventDefault();
     document.getElementById('demo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    playWithSound();
+  };
+  // The film autoplays muted (browsers block sound until a tap); this restarts it with the narration and controls
+  const [sound, setSound] = useState(false);
+  const playWithSound = () => {
     const v = film.current;
-    if (v) { v.muted = false; v.currentTime = 0; v.controls = true; v.play().catch(() => {}); }
+    if (v) { v.muted = false; v.currentTime = 0; v.controls = true; v.play().catch(() => {}); setSound(true); }
   };
 
   const FILM = (
         <section id="demo" className={`mx-auto max-w-[1120px] px-5 ${variant === 'a' ? '' : 'mt-24 sm:mt-32'}`} aria-label="Demo video">
-          <div className="fx-film overflow-hidden rounded-xl bg-surface">
+          <div className="fx-film relative overflow-hidden rounded-xl bg-surface">
             <video
               ref={film}
               className="block aspect-video w-full bg-canvas object-cover"
@@ -42,6 +47,11 @@ export default function LandingScreen() {
             >
               Your browser can’t play this video. The narration is below.
             </video>
+            {!sound && (
+              <button type="button" onClick={playWithSound} className="fx-secondary fx-btn absolute bottom-3 right-3 h-10 gap-2 px-4 text-[14px] font-semibold sm:bottom-5 sm:right-5">
+                <Ionicons name="volume-high" size={17} color={INK} /> Play with sound
+              </button>
+            )}
           </div>
           <p className="mt-3 text-center text-[13px] text-muted">Screens show the demo workspace’s sample people and amounts.</p>
           <p id="demo-transcript" className="sr-only">Narration: {NARRATION}</p>
@@ -299,7 +309,7 @@ const PROMISES: [string, string][] = [
 ];
 
 // The film's voiceover, word for word: the video's text alternative
-const NARRATION = 'Four friends. One dinner bill. Who pays what? Add each item from the bill, then tap who had it. Sita had two lemon teas, so she pays for two. Everyone pays for what they had, with VAT and service shared fairly. fracX works out who pays whom, in the fewest payments. Send one link to the group chat. No account needed. Scan their QR, and you’re settled. fracX. Shared costs, settled fairly.';
+const NARRATION = 'Four friends. One bill. Who pays what? Who had the lemon tea? Add each line of the bill, then tap who had it. Sita had two. Shared a plate? Count portions, eighty rupees a cup. Everyone pays for what they had. VAT and service charge, shared in proportion. Fewest payments, same totals. fracX works out who pays whom. One link for the group chat. Anyone can open it. No account needed. Scan their QR. Settled. Pay with eSewa, Khalti or your bank app. fracX. Shared costs, settled fairly. Sign up free.';
 
 const MORE: [string, string][] = [
   ['Guests', 'Add someone by name when they have no account. When they sign up, link the guest and their history moves with them.'],

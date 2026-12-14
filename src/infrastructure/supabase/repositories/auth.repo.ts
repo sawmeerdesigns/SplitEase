@@ -1,4 +1,5 @@
 import { supabase } from '../client';
+import { SUPABASE_KEY, SUPABASE_URL } from '@/config/env';
 import { useStore } from '@/store';
 import * as Linking from 'expo-linking';
 import type { User as AuthUser } from '@supabase/supabase-js';
@@ -25,7 +26,25 @@ export async function signIn(email: string, password: string, isSignUp: boolean,
  * Google, through Supabase. Native: an in-app browser sheet hands the return link straight back.
  * Web: the page goes to Google and comes back to /auth-callback, which calls finishGoogleSignIn.
  */
+/**
+ * Whether this Supabase project has Google turned on. Without the check, a project where it's off sends the browser
+ * to a bare JSON error page ("provider is not enabled") instead of an error the app can show.
+ */
+async function googleEnabled(): Promise<boolean> {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY ?? '' } });
+    return !!(await r.json())?.external?.google;
+  } catch {
+    return true; // can't tell (offline?): let the real request report what's wrong
+  }
+}
+
 export async function signInWithGoogle(): Promise<boolean> {
+  if (!(await googleEnabled())) {
+    throw new Error(__DEV__
+      ? 'Google sign-in is off on the local server. Add the Google client id and secret to supabase/.env, then restart Supabase (see supabase/config.jsonc)'
+      : 'Google sign-in isn’t available right now. Use your email instead');
+  }
   const redirectTo = Linking.createURL('/auth-callback');
   const { data, error } = await db().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw error;
