@@ -7,8 +7,9 @@ import { setNewPassword } from '@/infrastructure/supabase/repositories/auth.repo
 import { Text } from '@/shared/components/Text';
 import { Avatar, Banner, Button, Card, Field, confirm, relDate } from '@/shared/components/ui';
 import { haptics } from '@/infrastructure/haptics';
+import { toast } from '@/shared/components/Toast';
 
-/** Your picture, name, email and sync status. Cloud changes go to the server first, then to this device. */
+/** Your picture, name, email and sync status. Changes show at once; in the cloud they upload behind, and roll back if that fails. */
 export function ProfileCard() {
   const me = useMe();
   const user = useUser(me);
@@ -16,10 +17,10 @@ export function ProfileCard() {
   const cloud = session?.mode === 'cloud';
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState<'' | 'photo' | 'name'>('');
+  const [busy, setBusy] = useState<'' | 'photo'>('');
   const [error, setError] = useState('');
 
-  const run = async (what: 'photo' | 'name', fn: () => Promise<void>) => {
+  const run = async (what: 'photo', fn: () => Promise<void>) => {
     setError('');
     setBusy(what);
     try {
@@ -32,29 +33,36 @@ export function ProfileCard() {
     }
   };
 
+  // Optimistic: apply now, upload behind; a failed upload puts the old value back and says why
+  const apply = (patch: Parameters<typeof updateProfile>[0], remote: () => Promise<unknown>, failed: string) => {
+    const before = { name: user?.name, avatar: user?.avatar };
+    updateProfile(patch);
+    if (cloud) remote().catch((e: any) => {
+      updateProfile(before);
+      toast(failed, 'error', e?.message ?? 'Check your connection and try again.');
+    });
+  };
   const pick = () => run('photo', async () => {
     const web = Platform.OS === 'web';
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: web });
     if (r.canceled || !r.assets[0]) return;
     const a = r.assets[0];
     const uri = web && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
-    updateProfile({ avatar: cloud ? await setAvatarRemote(uri) : uri });
+    // The local picture shows straight away; the signed server URL replaces it once uploaded
+    apply({ avatar: uri }, () => setAvatarRemote(uri).then((url) => updateProfile({ avatar: url })), 'Your photo wasn’t saved');
   });
   const removePhoto = async () => {
     if (!(await confirm('Remove your photo?', 'Your initials show instead.'))) return;
-    run('photo', async () => {
-      if (cloud) await setAvatarRemote(null);
-      updateProfile({ avatar: undefined });
-    });
+    apply({ avatar: undefined }, () => setAvatarRemote(null), 'Your photo wasn’t removed');
   };
-  const saveName = () => run('name', async () => {
+  const saveName = () => {
     const n = name.trim();
-    if (!n || n.length > 80) throw new Error('Use 1 to 80 characters');
-    if (cloud) await updateProfileRemote({ name: n });
-    updateProfile({ name: n });
+    if (!n || n.length > 80) return setError('Use 1 to 80 characters');
+    setError('');
+    apply({ name: n }, () => updateProfileRemote({ name: n }), 'Your name wasn’t saved');
     haptics.success();
     setEditing(false);
-  });
+  };
 
   return (
     <Card>
@@ -78,13 +86,13 @@ export function ProfileCard() {
           <Field label="Your name" value={name} onChangeText={setName} maxLength={80} autoFocus onSubmitEditing={saveName} />
           <View className="flex-row gap-2">
             <View className="flex-1"><Button small variant="secondary" title="Cancel" onPress={() => setEditing(false)} /></View>
-            <View className="flex-1"><Button small title="Save name" pending={busy === 'name' && 'Saving…'} onPress={saveName} /></View>
+            <View className="flex-1"><Button small title="Save name" onPress={saveName} /></View>
           </View>
         </View>
       ) : (
         <View className="mt-4 flex-row flex-wrap gap-2">
           <Button small variant="secondary" icon="create" title="Edit name" onPress={() => { setName(user?.name ?? ''); setEditing(true); }} />
-          <Button small variant="secondary" icon="image" title={user?.avatar ? 'Change photo' : 'Add photo'} pending={busy === 'photo' && 'Uploading…'} onPress={pick} />
+          <Button small variant="secondary" icon="image" title={user?.avatar ? 'Change photo' : 'Add photo'} disabled={!!busy} onPress={pick} />
           {!!user?.avatar && <Button small variant="ghost" title="Remove photo" onPress={removePhoto} />}
         </View>
       )}

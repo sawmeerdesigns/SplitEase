@@ -60,6 +60,8 @@ interface State extends Data {
   addMembers(groupId: string, ids: string[]): void;
   /** Local half of removing a member (cloud: removeMemberRemote() deletes on the server first). */
   removeMember(groupId: string, id: string): void;
+  /** Undoes removeMember() when the server refuses it: membership comes back and the unsent activity entry is dropped. */
+  restoreMember(groupId: string, id: string, prev: Pick<Group, 'memberIds' | 'pendingMemberIds'>): void;
   removeFriend(id: string): void;
   saveExpense(e: Expense, opts?: { fromReceipt?: boolean }): void;
   deleteExpense(id: string): void;
@@ -190,6 +192,16 @@ export const useStore = create<State>()(
           // Not marked dirty: the group push only adds members; the server row is deleted by removeMemberRemote().
           set((s) => ({ groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: x.memberIds.filter((m) => m !== id), pendingMemberIds: x.pendingMemberIds?.filter((m) => m !== id) } : x)) }));
           log('member_removed', `${ME()} removed @{${id}} from "${g.name}"`, { groupId });
+        },
+        restoreMember(groupId, id, prev) {
+          set((s) => {
+            const a = s.activity.find((x) => x.type === 'member_removed' && x.groupId === groupId && x.text.includes(`@{${id}}`) && s.dirty.includes(x.id));
+            return {
+              groups: s.groups.map((x) => (x.id === groupId ? { ...x, memberIds: prev.memberIds, pendingMemberIds: prev.pendingMemberIds } : x)),
+              activity: a ? s.activity.filter((x) => x !== a) : s.activity,
+              dirty: a ? s.dirty.filter((d) => d !== a.id) : s.dirty,
+            };
+          });
         },
         removeFriend(id) {
           set((s) => ({ hiddenFriendIds: [...new Set([...s.hiddenFriendIds, id])] }));

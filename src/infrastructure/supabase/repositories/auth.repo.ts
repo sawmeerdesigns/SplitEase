@@ -62,7 +62,11 @@ async function startCloudSession(user: AuthUser, name?: string) {
 }
 
 export async function signOut() {
-  await supabase?.auth.signOut();
+  // The app leaves at once; the server revokes the session behind. If that request fails, the saved session is still
+  // cleared on this device so it can't come back on the next launch.
+  // ponytail: a sign-in finished before the revoke settles could race it; typing credentials takes longer than the request
+  const local = () => supabase?.auth.signOut({ scope: 'local' });
+  supabase?.auth.signOut().then(({ error }) => error && local(), local);
   useStore.getState().logout();
 }
 

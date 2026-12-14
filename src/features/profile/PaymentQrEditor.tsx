@@ -10,6 +10,7 @@ import { Banner, Button, Card, Field, Pill, confirm, notify } from '@/shared/com
 import { useDesktop } from '@/shared/hooks/useDesktop';
 import { Dropzone } from '@/shared/components/DesktopViews';
 import { haptics } from '@/infrastructure/haptics';
+import { toast } from '@/shared/components/Toast';
 
 const PROVIDERS = ['eSewa', 'Khalti', 'Fonepay', 'Bank'];
 
@@ -26,7 +27,6 @@ export function PaymentQrEditor() {
   const [removed, setRemoved] = useState(false);
   const [resolved, setResolved] = useState<{ from: string; url: string } | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   // Saved details show as friends will see them; the form opens only to edit.
   const [editing, setEditing] = useState(!current);
 
@@ -61,37 +61,35 @@ export function PaymentQrEditor() {
     const p = provider.trim(), d = display.trim();
     if (!p) return setError('Choose or type a provider, e.g. eSewa');
     if (p.length > 40 || d.length > 80) return setError('Provider up to 40 characters, name up to 80');
-    setBusy(true);
-    try {
-      if (cloud) await savePaymentProfileRemote(me, p, d, picked ?? (removed ? 'remove' : 'keep'));
-      else setPaymentProfile(me, { userId: me, providerName: p, accountDisplayName: d, qrUri: shown, demo: true });
-      setPicked(null);
-      setRemoved(false);
-      setEditing(false);
-      haptics.success();
-      notify('Saved', shown ? 'People who owe you can now open your payment QR.' : 'Your payment details are saved.');
-    } catch (e: any) {
-      setError(e?.message ?? 'Saving failed. Check your connection and try again.');
-    } finally {
-      setBusy(false);
-    }
+    // Optimistic: the saved card shows now. The repo reads the stored profile before its first await, so start it first.
+    const before = current ?? null;
+    const upload = cloud ? savePaymentProfileRemote(me, p, d, picked ?? (removed ? 'remove' : 'keep')) : null;
+    setPaymentProfile(me, { userId: me, providerName: p, accountDisplayName: d, qrUri: shown, ...(cloud ? null : { demo: true }) });
+    upload?.catch((e: any) => {
+      setPaymentProfile(me, before);
+      setEditing(true);
+      toast('Payment details weren’t saved', 'error', e?.message ?? 'Check your connection and try again.');
+    });
+    setPicked(null);
+    setRemoved(false);
+    setEditing(false);
+    haptics.success();
+    notify('Saved', shown ? 'People who owe you can now open your payment QR.' : 'Your payment details are saved.');
   };
 
   const deleteAll = async () => {
     if (!(await confirm('Delete payment details?', 'Your QR and provider details will be removed.'))) return;
-    setBusy(true);
-    try {
-      if (cloud) await deletePaymentProfileRemote(me);
-      else setPaymentProfile(me, null);
-      setProvider('');
-      setDisplay('');
-      setPicked(null);
-      setRemoved(false);
-    } catch (e: any) {
-      setError(e?.message ?? 'Deleting failed');
-    } finally {
-      setBusy(false);
-    }
+    const before = current ?? null;
+    const remote = cloud ? deletePaymentProfileRemote(me) : null; // reads the stored profile before its first await
+    setPaymentProfile(me, null);
+    remote?.catch((e: any) => {
+      setPaymentProfile(me, before);
+      toast('Payment details weren’t deleted', 'error', e?.message ?? 'Check your connection and try again.');
+    });
+    setProvider('');
+    setDisplay('');
+    setPicked(null);
+    setRemoved(false);
   };
 
   if (current && !editing) {
@@ -151,7 +149,7 @@ export function PaymentQrEditor() {
       </View>
       )}
       {!!error && <Banner ok={false} text={error} />}
-      <View className="mt-3"><Button title="Save payment details" pending={busy && 'Saving…'} onPress={save} /></View>
+      <View className="mt-3"><Button title="Save payment details" onPress={save} /></View>
       {current && <View className="mt-2"><Button small variant="ghost" title="Cancel" onPress={() => { setPicked(null); setRemoved(false); setProvider(current.providerName); setDisplay(current.accountDisplayName ?? ''); setEditing(false); }} /></View>}
       {current && <View className="mt-1"><Button small variant="ghost" title="Delete payment details" onPress={deleteAll} /></View>}
     </Card>

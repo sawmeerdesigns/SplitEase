@@ -223,7 +223,6 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
   const me = useMe();
   const { users, expenses, session, hiddenFriendIds, addMembers, removeMember } = useStore();
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
   const canRemove = (g.createdBy ?? me) === me; // older local groups have no creator recorded: the server still checks
   const user = (id: string) => users.find((u) => u.id === id);
   const others = users.filter((u) => u.id !== me && !g.memberIds.includes(u.id) && !hiddenFriendIds.includes(u.id));
@@ -235,15 +234,15 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
     const recurring = expenses.find((e) => e.groupId === g.id && !e.deletedAt && e.recurring !== 'none' && [...e.payers, ...e.splits].some((p) => p.userId === id));
     if (recurring) return setError(`${u?.name ?? 'They'} ${u ? 'is' : 'are'} on the recurring expense "${recurring.description}". Delete it or take them out of it first.`);
     if (!(await confirm(`Remove ${u?.name ?? 'this member'}?`, `They leave "${g.name}". Their past expenses stay and can still be edited or deleted, and they are told they were removed.`))) return;
-    setBusy(id);
-    try {
-      if (session?.mode === 'cloud') await removeMemberRemote(g.id, id, !!u?.guest);
-      removeMember(g.id, id);
-      toast(`${u?.name ?? 'Member'} removed`);
-    } catch (e: any) {
-      setError(e?.message ?? 'Could not remove them');
-    } finally {
-      setBusy('');
+    // Optimistic: they leave the list now; if the server refuses, they come back with the reason
+    const prev = { memberIds: g.memberIds, pendingMemberIds: g.pendingMemberIds };
+    removeMember(g.id, id);
+    toast(`${u?.name ?? 'Member'} removed`);
+    if (session?.mode === 'cloud') {
+      removeMemberRemote(g.id, id, !!u?.guest).catch((e: any) => {
+        useStore.getState().restoreMember(g.id, id, prev);
+        toast(`${u?.name ?? 'They'} couldn’t be removed`, 'error', e?.message ?? 'Check your connection and try again.');
+      });
     }
   };
 
@@ -265,7 +264,7 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
               </View>
               {canRemove && id !== me && (
                 v === 0
-                  ? <Button small variant="danger" title="Remove" pending={busy === id && 'Removing…'} onPress={() => remove(id)} />
+                  ? <Button small variant="danger" title="Remove" onPress={() => remove(id)} />
                   : <Text className="max-w-24 text-right text-[11px] text-muted">Settle up before removing</Text>
               )}
             </View>

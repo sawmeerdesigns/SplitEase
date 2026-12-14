@@ -5,7 +5,7 @@ import { useStore } from '@/store';
 import { WEB_URL } from '@/config/env';
 import { formatMoney } from '@/core/money/currency';
 import { balanceShareText, friendShare, groupShare } from '@/core/sharing/balanceShare';
-import { linkPayees, linkQrNames, shareBalance, stopBalanceShare, type ShareKind } from '@/infrastructure/supabase/repositories/balanceShare.repo';
+import { knownShareToken, linkPayees, linkQrNames, shareBalance, stopBalanceShare, type ShareKind } from '@/infrastructure/supabase/repositories/balanceShare.repo';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { Banner, Button, confirm } from '@/shared/components/ui';
@@ -35,8 +35,10 @@ type Step = { at: 'loading' } | { at: 'qr'; payee: string; left: string[] } | { 
  */
 function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subjectId: string; onClose: () => void }) {
   const cloud = useStore((s) => s.session?.mode === 'cloud');
+  const [cached] = useState(() => (cloud && base ? knownShareToken(kind, subjectId) : undefined));
   const [step, setStep] = useState<Step>(() => !cloud ? { at: 'local' }
-    : !base ? { at: 'error', text: 'Links need the web app’s address (EXPO_PUBLIC_WEB_URL) in this build' } : { at: 'loading' });
+    : !base ? { at: 'error', text: 'Links need the web app’s address (EXPO_PUBLIC_WEB_URL) in this build' }
+    : cached ? { at: 'ready', url: `${base}/b/${cached}` } : { at: 'loading' });
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -45,7 +47,9 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
       const token = await shareBalance(kind, subjectId, upload);
       return `${base}/b/${token}`;
     } catch (e: any) {
-      setStep({ at: 'error', text: e?.message ?? 'Couldn’t create the link. Check you’re online and try again' });
+      // A link already showing keeps working with its last numbers; say the refresh failed instead of taking it away
+      if (cached) setMsg({ ok: false, text: e?.message ?? 'Couldn’t update the link. It still shows the last numbers' });
+      else setStep({ at: 'error', text: e?.message ?? 'Couldn’t create the link. Check you’re online and try again' });
       return null;
     }
   };
@@ -56,7 +60,7 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
   };
 
   useEffect(() => {
-    if (step.at !== 'loading') return;
+    if (step.at !== 'loading' && !cached) return;
     (async () => {
       const have = await linkQrNames(kind, subjectId).catch(() => [] as string[]);
       await next(linkPayees(kind, subjectId).filter((p) => !p.hasProfileQr && !have.includes(p.name)).map((p) => p.name));

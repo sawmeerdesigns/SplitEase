@@ -101,8 +101,9 @@ export default function AccountScreen() {
 
   const logout = async () => {
     if (s.session?.mode === 'cloud') {
-      // Push pending changes first; only warn about data loss if that actually fails.
-      const pending = await syncNow().then(() => useStore.getState().dirty.length, () => useStore.getState().dirty.length);
+      // Push pending changes first (only when there are any, so a synced account logs out without waiting); warn only if that fails.
+      const dirty = () => useStore.getState().dirty.length;
+      const pending = dirty() ? await syncNow().then(dirty, dirty) : 0;
       if (pending && !(await confirm('Unsynced changes', `${pending} change(s) could not be synced and will be lost if you log out now. Log out anyway?`))) return;
       if (!pending && !(await confirm('Log out?', 'Your data is synced to the cloud.'))) return;
     } else if (!(await confirm('Log out?', 'The demo workspace will be cleared.'))) return;

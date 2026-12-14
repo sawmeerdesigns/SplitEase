@@ -93,17 +93,25 @@ export async function shareBalance(kind: ShareKind, subjectId: string, upload?: 
   if (existing) {
     check(await db().from('balance_shares').update({ payload, qr, updated_at: new Date().toISOString() }).eq('token', existing.token));
     pushed.set(existing.token, JSON.stringify(payload));
+    tokens.set(`${kind}:${subjectId}`, existing.token);
     return existing.token;
   }
   const created = check(await db().from('balance_shares').insert({ kind, subject_id: subjectId, payload, qr }).select('token').single()) as { token: string };
   pushed.set(created.token, JSON.stringify(payload));
+  tokens.set(`${kind}:${subjectId}`, created.token);
   return created.token;
 }
 
 /** Stop sharing: the link shows "turned off" from now on. */
 export async function stopBalanceShare(kind: ShareKind, subjectId: string): Promise<void> {
   check(await db().from('balance_shares').delete().eq('kind', kind).eq('subject_id', subjectId));
+  tokens.delete(`${kind}:${subjectId}`);
 }
+
+// A link's address never changes once made, so the sheet can show it at once and refresh what it says behind.
+// ponytail: kept for this session only; persist it in the store if reopening after a restart must be instant too
+const tokens = new Map<string, string>();
+export const knownShareToken = (kind: ShareKind, subjectId: string) => tokens.get(`${kind}:${subjectId}`);
 
 // What each link last published from this device, so an unchanged summary isn't written again.
 const pushed = new Map<string, string>();

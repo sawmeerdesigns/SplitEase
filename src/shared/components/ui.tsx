@@ -7,7 +7,7 @@ import type { Currency, User } from '@/core/types';
 import { formatMoney } from '@/core/money/currency';
 import { Text } from './Text';
 import { Icon } from './icons';
-import { FACE } from '@/infrastructure/fonts';
+import { FACE, TNUM_FACE } from '@/infrastructure/fonts';
 import { haptics } from '@/infrastructure/haptics';
 import { KeyboardAwareScrollView, KeyboardStickyView, useKeyboardOpen } from '@/infrastructure/keyboard';
 import { cssInterop } from 'nativewind';
@@ -185,6 +185,11 @@ export function Banner({ ok, text }: { ok: boolean; text: string }) {
  * Focus is tracked in state: NativeWind's focus: variant re-renders the input mid-edit.
  */
 const WEIGHT: Record<string, string> = { normal: '400', medium: '500', semibold: '600', bold: '700', extrabold: '800' };
+// Number keyboards get the tabular-digit faces, so amounts keep their width as they're typed
+const face = (className: string, keyboard?: string) => {
+  const w = WEIGHT[/\bfont-(medium|semibold|bold|extrabold)\b/.exec(className)?.[1] ?? 'normal'];
+  return (/pad|numeric|number/.test(keyboard ?? '') && TNUM_FACE[w]) || FACE[w];
+};
 
 export function Input({ className = '', onFocus, onBlur, ...props }: TextInputProps & { className?: string; ref?: React.Ref<TextInputInstance> }) {
   const [focused, setFocused] = useState(false);
@@ -197,7 +202,7 @@ export function Input({ className = '', onFocus, onBlur, ...props }: TextInputPr
       // Bordered fields (the class has `border`) get a soft brand ring on focus; inline inputs inside a search pill don't.
       // Multi-line text starts on the same inset as single-line fields, not flush with the top edge
       // The face follows a weight class on the field (font-semibold → Manrope_600SemiBold), like Text does
-      style={{ fontFamily: FACE[WEIGHT[/\bfont-(medium|semibold|bold|extrabold)\b/.exec(className)?.[1] ?? 'normal']], fontWeight: 'normal', paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
+      style={{ fontFamily: face(className, props.keyboardType), fontWeight: 'normal', paddingVertical: props.multiline ? 12 : 0, textAlignVertical: props.multiline ? 'top' : 'center', ...(focused && /(^|\s)border(\s|$)/.test(className) ? { boxShadow: '0 0 0 3px rgba(68, 122, 203, 0.25)' } : null) }}
       // Return key: Done by default; search fields say Search, chained form fields say Next
       returnKeyType={props.multiline ? 'default' : 'done'}
       {...props}
