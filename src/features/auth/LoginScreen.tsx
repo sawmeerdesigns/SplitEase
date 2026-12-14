@@ -20,7 +20,8 @@ export default function LoginScreen() {
   const params = useLocalSearchParams<{ mode?: string; next?: string }>();
   const next = safeNext(params.next) ?? '/';
   const [agreed, setAgreed] = useState(false);
-  const [nudge, setNudge] = useState(false); // tried to continue without ticking the box
+  // Tried to continue without ticking the box: from Google (hint under its button too) or the email form
+  const [nudge, setNudge] = useState<false | 'google' | 'email'>(false);
   const [mode, setMode] = useState<'in' | 'up'>(params.mode === 'up' ? 'up' : 'in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -39,7 +40,7 @@ export default function LoginScreen() {
     const mail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter a valid email address');
     if (password.length < 6) return setError('Use at least 6 characters for the password');
-    if (mode === 'up' && !agreed) { haptics.warn(); return setNudge(true); }
+    if (mode === 'up' && !agreed) { haptics.warn(); return setNudge('email'); }
     if (!supabase) return setError('Cloud sign-in needs Supabase keys in .env, see the README. The demo workspace works meanwhile');
     setBusy(true);
     try {
@@ -72,7 +73,7 @@ export default function LoginScreen() {
   const google = async () => {
     setError('');
     // Google makes an account on first use, so it needs the same agreement as Create account
-    if (!agreed) { haptics.warn(); return setNudge(true); }
+    if (!agreed) { haptics.warn(); return setNudge('google'); }
     if (!supabase) return setError('Google sign-in needs Supabase keys in .env, see the README');
     setBusy(true);
     rememberNext(next);
@@ -111,12 +112,14 @@ export default function LoginScreen() {
 
           <View className="rounded-xl bg-surface p-5">
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
-            <Agree value={agreed} nudge={nudge && !agreed} onChange={(v) => { setAgreed(v); setNudge(false); }} />
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
+            {nudge === 'google' && !agreed && <Text className="mt-2 text-center text-sm text-owe">Tick the agreement below the password to continue with Google</Text>}
             <Text className="my-4 text-center text-xs text-muted">or with email</Text>
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />}
             <Field ref={emailRef} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} />
             <Field ref={passwordRef} label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" returnKeyType="go" onSubmitEditing={submit} />
+            {/* Below the fields, before either way in: Create account and Continue with Google both need it */}
+            <Agree value={agreed} nudge={!!nudge && !agreed} onChange={(v) => { setAgreed(v); setNudge(false); }} />
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}
             {!!info && <Text className="mb-3 text-sm text-owed">{info}</Text>}
             <View className="mt-1"><Button title={mode === 'in' ? 'Sign in' : 'Create account'} pending={busy && (mode === 'in' ? 'Signing in…' : 'Creating account…')} onPress={submit} /></View>
@@ -143,7 +146,7 @@ function Agree({ value, nudge, onChange }: { value: boolean; nudge: boolean; onC
   const c = useColors();
   return (
     <Pressable onPress={() => { haptics.select(); onChange(!value); }} accessibilityRole="checkbox" accessibilityState={{ checked: value }}
-      className="mb-4 min-h-11 flex-row items-start gap-3 active:opacity-80">
+      className="mb-3 mt-1 min-h-11 flex-row items-start gap-3 active:opacity-80">
       <View className="pt-0.5"><Icon name={value ? 'checkbox' : 'square'} filled={value} size={22} color={value ? c.brand : nudge ? '#e47a73' : c.muted} /></View>
       <Text className="flex-1 text-sm leading-5 text-muted">
         I’m 18 or older and agree to the{' '}
