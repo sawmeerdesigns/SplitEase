@@ -5,9 +5,8 @@ import { useStore } from '@/store';
 // eslint-disable-next-line import/no-restricted-paths -- follow-up: only checks whether Supabase is configured (supabase !== null); needs an isConfigured() in a repository, a logic change
 import { supabase } from '@/infrastructure/supabase/client';
 import { recordConsent, requestPasswordReset, signIn, signInWithGoogle } from '@/infrastructure/supabase/repositories/auth.repo';
-import { Icon } from '@/shared/components/icons';
-import { useColors } from '@/shared/theme';
 import { rememberConsent, rememberNext, safeNext } from './returnTo';
+import { Agree } from './Agree';
 import { Text } from '@/shared/components/Text';
 import { Logo } from '@/shared/components/Logo';
 import { Button, Field } from '@/shared/components/ui';
@@ -141,19 +140,3 @@ export default function LoginScreen() {
   );
 }
 
-/** The one agreement new accounts give (stored with its version on the account: auth.repo recordConsent). */
-function Agree({ value, nudge, onChange }: { value: boolean; nudge: boolean; onChange: (v: boolean) => void }) {
-  const c = useColors();
-  return (
-    <Pressable onPress={() => { haptics.select(); onChange(!value); }} accessibilityRole="checkbox" accessibilityState={{ checked: value }}
-      className="mb-3 mt-1 min-h-11 flex-row items-start gap-3 active:opacity-80">
-      <View className="pt-0.5"><Icon name={value ? 'checkbox' : 'square'} filled={value} size={22} color={value ? c.brand : nudge ? '#e47a73' : c.muted} /></View>
-      <Text className="flex-1 text-sm leading-5 text-muted">
-        I’m 18 or older and agree to the{' '}
-        <Text className="text-sm text-brand" accessibilityRole="link" onPress={() => router.push('/terms')}>Terms</Text> and the{' '}
-        <Text className="text-sm text-brand" accessibilityRole="link" onPress={() => router.push('/privacy')}>Privacy policy</Text>
-        {nudge && <Text className="text-sm text-owe">{'\n'}Tick the box to continue</Text>}
-      </Text>
-    </Pressable>
-  );
-}

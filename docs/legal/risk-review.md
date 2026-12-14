@@ -17,7 +17,7 @@ Users are mostly in Nepal and India, but the website is open to anyone.
 
 | Law | Position | Gaps |
 | --- | --- | --- |
-| India, DPDP Act 2023 (and 2025 Rules) | Consent checkbox on sign-up, recorded with version and time in the user's metadata; notice in plain language; rights and grievance contact listed | Consent is not recorded for accounts made before 14 Dec 2026. Grievance reply time: Rules expect a published period (30 days stated). Children: the Act requires verifiable parental consent under 18, so fracX is 18+ (self-declared only) |
+| India, DPDP Act 2023 (and 2025 Rules) | Consent checkbox on sign-up, recorded with version and time in the user's metadata; accounts without it are asked once when the app opens (ConsentPrompt); notice in plain language; rights and grievance contact listed | Grievance reply time: Rules expect a published period (30 days stated). Children: the Act requires verifiable parental consent under 18, so fracX is 18+ (self-declared only) |
 | Nepal, Individual Privacy Act 2075 (2018) | Consent, purpose, access and correction covered | Storing Nepali users' data in India is a cross-border transfer; the policy discloses it, but the Act's rules on transfer are thin, so get local advice |
 | EU / UK GDPR | Lawful basis (consent and contract), rights, processors and transfers disclosed | No EU/UK representative (Art. 27) if EU users are targeted; prices are in NPR and the site isn't marketed in the EU, which lowers the risk. No formal Data Processing Agreement signed with Supabase/Vercel: accept their standard DPAs in their dashboards |
 | California CCPA/CPRA | Applies only above revenue/volume thresholds fracX doesn't meet | None now; the policy already says no data is sold or shared for ads |
@@ -25,7 +25,7 @@ Users are mostly in Nepal and India, but the website is open to anyone.
 ## Third parties and embeds (checked in code)
 
 - No analytics, no ad SDKs, no tracking pixels, no third-party cookies. Fonts are bundled (Manrope), not loaded from Google Fonts.
-- tesseract.js (web receipt scanning) downloads its worker and language data from `cdn.jsdelivr.net`: the user's IP reaches jsDelivr. Disclosed. Self-hosting those files in `public/` would remove it.
+- tesseract.js (web receipt scanning) loads its worker, engine and English data from fracX itself (`public/ocr`, copied on install by `scripts/copy-ocr.mjs`): no CDN request.
 - Google sign-in: only when chosen. Google's profile picture URL lands in Supabase auth metadata; fracX doesn't use it.
 - The `parse-expense` LLM assistant is off in production (no `LLM_BASE_URL` secret, no `EXPO_PUBLIC_LLM_ASSIST`). If it's ever turned on, typed sentences go to that LLM provider: update the privacy policy first.
 - The assistant's session log (`ai_expense_sessions`) was removed (migration `20261220000000`): it stored typed sentences that nothing read.

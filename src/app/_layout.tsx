@@ -9,6 +9,7 @@ import { appHeader } from '@/shared/components/AppBar';
 import { DesktopShell } from '@/shared/components/DesktopShell';
 import { ToastHost } from '@/shared/components/Toast';
 import { StorageNotice } from '@/shared/components/StorageNotice';
+import { ConsentPrompt } from '@/features/auth';
 import { KeyboardProvider } from '@/infrastructure/keyboard';
 import { useAppFonts } from '@/infrastructure/fonts';
 import { cssVars, PALETTE, themeStyle, useScheme } from '@/shared/theme';
@@ -98,6 +99,7 @@ export default function RootLayout() {
         </Stack>
         <ToastHost />
         <StorageNotice />
+        <ConsentPrompt />
       </DesktopShell>
     </ThemeProvider>
     </KeyboardProvider>

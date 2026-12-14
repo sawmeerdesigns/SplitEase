@@ -16,7 +16,7 @@ const SECTIONS: Section[] = [
   ['Cookies and storage on your device', 'fracX uses no advertising or analytics cookies and no tracking of any kind. The app keeps your sign-in and a copy of your ledger in your browser’s or phone’s storage, so it opens quickly and works offline. That storage is needed for the service to work; clearing it signs you out.'],
   ['Who else handles it', [
     'Supabase runs our database, file storage and sign-in, on servers in Mumbai, India. Vercel serves the website. Google handles sign-in only if you choose Continue with Google.',
-    'Receipt scanning reads the photo on your own device. On the web, the reading engine is downloaded once from jsDelivr, a public content network, which sees your IP address like any website you visit; the photo itself is never sent.',
+    'Receipt scanning reads the photo on your own device; the photo is never sent anywhere to be read. On the web, the reading engine comes from fracX’s own website.',
     'Voice input uses only your device’s own speech recognition. If your device can’t do that offline, voice input stays off.',
     'Your data may be stored and processed outside your country (in India). These providers act on our instructions and may not use it for anything else.',
   ]],

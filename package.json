@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/node": "^24.19.4",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
@@ -70,7 +71,8 @@
     "build:production": "bash scripts/build-production.sh",
     "build:vercel": "node scripts/production-env.mjs --from-env expo export -p web",
     "android:install": "bash scripts/android-install.sh",
-    "ios:install": "bash scripts/ios-install.sh"
+    "ios:install": "bash scripts/ios-install.sh",
+    "postinstall": "node scripts/copy-ocr.mjs"
   },
   "private": true,
   "reanimated": {

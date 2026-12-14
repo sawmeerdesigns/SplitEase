@@ -23,6 +23,13 @@ export async function recordConsent() {
   if (error) console.warn('consent not recorded', error.message);
 }
 
+/** Whether the signed-in account still has to agree to the current terms (made before consent was asked, or older version). */
+export async function consentNeeded(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getUser(); // from the server: offline, nothing is asked until next time
+  return !!data.user && data.user.user_metadata?.consent?.version !== CONSENT_VERSION;
+}
+
 export async function signIn(email: string, password: string, isSignUp: boolean, name?: string) {
   const auth = db().auth;
   const { data, error } = isSignUp

@@ -52,3 +52,5 @@ yarn-error.*
 coverage/
 .vercel
 .env*
+# web receipt scanner files, copied from node_modules on install (scripts/copy-ocr.mjs)
+public/ocr/
