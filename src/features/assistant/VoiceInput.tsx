@@ -109,10 +109,10 @@ export function VoiceInput({ onText, onDone, hints = [] }: { onText: (t: string)
       >
         <Icon name={listening ? 'stop' : 'mic'} filled size={28} color={listening ? '#faf9f7' : '#121110'} />
       </Pressable>
-      <Text accessibilityLiveRegion="polite" className={`mt-3 text-center text-[13px] ${error ? 'text-owe' : 'text-muted'}`}>
+      <Text accessibilityLiveRegion="polite" className={`mt-3 text-center text-[14px] ${error ? 'text-owe' : 'text-muted'}`}>
         {state === 'error' ? error : HINT[state]}
       </Text>
-      <Text className="mt-1 text-center text-[13px] text-muted">Speech is recognised on this device. No audio leaves it.</Text>
+      <Text className="mt-1 text-center text-[14px] text-muted">Speech is recognised on this device. No audio leaves it.</Text>
     </View>
   );
 }

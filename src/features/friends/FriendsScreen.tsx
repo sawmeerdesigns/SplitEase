@@ -66,7 +66,7 @@ export default function FriendsScreen() {
       ListHeaderComponent={
         friends.length ? (
           <>
-            <Text className="text-[13px] text-muted">{overall === 0 ? 'Overall' : overall > 0 ? 'Overall, you are owed' : 'Overall, you owe'}</Text>
+            <Text className="text-[14px] text-muted">{overall === 0 ? 'Overall' : overall > 0 ? 'Overall, you are owed' : 'Overall, you owe'}</Text>
             <Text className={`mb-4 mt-1 text-[28px] font-semibold tracking-tight ${overall > 0 ? 'text-owed' : overall < 0 ? 'text-owe' : 'text-ink'}`}>
               {overall === 0 ? 'All settled up' : formatMoney(Math.abs(overall), defaultCurrency)}
             </Text>
@@ -92,18 +92,18 @@ export default function FriendsScreen() {
             <Avatar user={f.user} size={44} tag={`friend-${f.user.id}`} />
             {/* The balance is the headline; name and Remind stay quiet */}
             <View className="ml-3 flex-1">
-              <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-xs text-muted">, guest</Text> : null}</Text>
+              <Text className="text-[15px] text-ink" numberOfLines={1}>{f.user.name}{f.user.guest ? <Text className="text-[13px] text-muted">, guest</Text> : null}</Text>
               {f.total > 0 && (
                 <Pressable onPress={() => { haptics.tap(); sendReminder(f.user, f.total, defaultCurrency, logReminder); }} accessibilityRole="button" accessibilityLabel={`Remind ${f.user.name}`} className="h-11 flex-row items-center self-start active:opacity-80">
                   <Icon name="notifications" size={16} />
-                  <Text className="ml-1 text-[13px] text-muted">Remind</Text>
+                  <Text className="ml-1 text-[14px] text-muted">Remind</Text>
                 </Pressable>
               )}
             </View>
             <View className="ml-2 items-end">
               {f.total === 0 ? <Text className="text-sm text-muted">Settled up</Text> : (
                 <>
-                  <Text className={`text-[13px] font-medium ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{f.total > 0 ? 'owes you' : 'you owe'}</Text>
+                  <Text className={`text-[14px] font-medium ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{f.total > 0 ? 'owes you' : 'you owe'}</Text>
                   <Text className={`text-[20px] font-semibold tracking-tight ${f.total > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(f.total), defaultCurrency)}</Text>
                 </>
               )}
@@ -114,7 +114,7 @@ export default function FriendsScreen() {
             <View className="ml-14 mt-3 gap-1">
               {f.lines.map((l, i) => (
                 <View key={i}>
-                  <Text className="text-[13px] text-muted">
+                  <Text className="text-[14px] text-muted">
                     {l.groupId ? groups.find((g) => g.id === l.groupId)?.name : 'Non-group'},{' '}
                     <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>
                       {l.amount > 0 ? 'owes you' : 'you owe'} {formatMoney(Math.abs(l.amount), l.currency)}

@@ -58,7 +58,7 @@ export default function ExpenseDetailScreen() {
           {e.originalCurrency !== e.currency && (
             <Text className="mt-2 text-sm text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} @ {e.exchangeRate} {e.currency}/{e.originalCurrency}</Text>
           )}
-          <Text className="mt-2 text-[13px] text-muted">
+          <Text className="mt-2 text-[14px] text-muted">
             {cat.label}, {group ? group.name : 'Non-group'}, {new Date(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, added by {nm(e.createdBy)}
             {e.recurring !== 'none' ? `, repeats ${e.recurring}` : ''}
           </Text>
@@ -86,7 +86,7 @@ export default function ExpenseDetailScreen() {
                 <View className="ml-3 flex-1">
                   <Text className="text-[15px] text-ink">{nm(s.userId)} {s.userId === me ? 'owe' : 'owes'}</Text>
                   {paid - s.amount !== 0 && (
-                    <Text className={`text-[13px] ${paid - s.amount > 0 ? 'text-owed' : 'text-owe'}`}>
+                    <Text className={`text-[14px] ${paid - s.amount > 0 ? 'text-owed' : 'text-owe'}`}>
                       {paid - s.amount > 0 ? 'gets back' : 'net owes'} {money(Math.abs(paid - s.amount))}
                     </Text>
                   )}
@@ -105,7 +105,7 @@ export default function ExpenseDetailScreen() {
                 <View key={it.id} className="min-h-10 flex-row items-center py-1.5">
                   <View className="flex-1">
                     <Text className="text-[15px] text-ink">{it.quantity !== 1 ? `${it.quantity} × ` : ''}{it.name}</Text>
-                    <Text className="mt-0.5 text-[13px] text-muted">{it.assignees.map((a) => `${nm(a.userId)}${a.weight > 1 ? ` ×${a.weight}` : ''}`).join(', ')}</Text>
+                    <Text className="mt-0.5 text-[14px] text-muted">{it.assignees.map((a) => `${nm(a.userId)}${a.weight > 1 ? ` ×${a.weight}` : ''}`).join(', ')}</Text>
                   </View>
                   <Text className="text-[15px] text-ink">{formatMoney(it.price, e.originalCurrency)}</Text>
                 </View>
@@ -113,7 +113,7 @@ export default function ExpenseDetailScreen() {
               {([['Tax', e.itemSplit.tax], ['Service charge', e.itemSplit.serviceCharge], ['Discount', -e.itemSplit.discount]] as const).filter(([, v]) => v).map(([l, v]) => (
                 <View key={l} className="flex-row justify-between py-1"><Text className="text-sm text-muted">{l}</Text><Text className="text-sm text-muted">{formatMoney(v, e.originalCurrency)}</Text></View>
               ))}
-              <Text className="mt-2 text-[13px] text-muted">Extras split {e.itemSplit.allocation === 'manual' ? 'by hand' : 'in proportion to what each person had'}</Text>
+              <Text className="mt-2 text-[14px] text-muted">Extras split {e.itemSplit.allocation === 'manual' ? 'by hand' : 'in proportion to what each person had'}</Text>
             </Card>
           </>
         )}
@@ -131,7 +131,7 @@ export default function ExpenseDetailScreen() {
             <Avatar user={user(c.userId)} size={28} />
             <View className={`mx-2 max-w-[75%] rounded-xl px-3 py-2 ${c.userId === me ? 'bg-ink' : 'bg-surface'}`}>
               <Text className={c.userId === me ? 'text-canvas' : 'text-ink'}>{c.text}</Text>
-              <Text className={`mt-0.5 text-[11px] ${c.userId === me ? 'text-canvas/60' : 'text-muted'}`}>{nm(c.userId)}, {relDate(c.at)}</Text>
+              <Text className={`mt-0.5 text-[12px] ${c.userId === me ? 'text-canvas/60' : 'text-muted'}`}>{nm(c.userId)}, {relDate(c.at)}</Text>
             </View>
           </View>
         ))}

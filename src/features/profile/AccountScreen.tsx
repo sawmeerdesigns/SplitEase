@@ -145,13 +145,13 @@ export default function AccountScreen() {
           <View key={key} className="min-h-14 flex-row items-center py-2">
             <View className="flex-1 pr-3">
               <Text className="text-[15px] text-ink">{label}</Text>
-              <Text className="mt-0.5 text-xs text-muted">{sub}</Text>
+              <Text className="mt-0.5 text-[13px] text-muted">{sub}</Text>
             </View>
             <Toggle value={s.notificationPrefs[key]} onValueChange={(v) => saveSetting({ notificationPrefs: { ...s.notificationPrefs, [key]: v } })} accessibilityLabel={label} />
           </View>
         ))}
       </View>
-      {s.session?.mode === 'demo' && <Text className="mt-2 text-xs text-muted">Demo: preferences filter the sample notifications on this device.</Text>}
+      {s.session?.mode === 'demo' && <Text className="mt-2 text-[13px] text-muted">Demo: preferences filter the sample notifications on this device.</Text>}
       </Disclosure>
 
       {/* Occasional tasks stay folded until asked for */}
@@ -167,7 +167,7 @@ export default function AccountScreen() {
           <View className="flex-1"><Button variant="secondary" icon="download" title="JSON backup" onPress={exportJson} /></View>
         </View>
         <View className="mt-6"><Button variant="secondary" icon="cloud-upload" title="Import a JSON backup" onPress={importJson} /></View>
-        <Text className="mt-2 text-xs text-muted">Moving from another account? Download its JSON backup there, then import it here. It’s added as a copy.</Text>
+        <Text className="mt-2 text-[13px] text-muted">Moving from another account? Download its JSON backup there, then import it here. It’s added as a copy.</Text>
       </Disclosure>
 
       {s.session?.mode === 'cloud' && (

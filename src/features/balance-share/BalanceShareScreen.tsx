@@ -73,7 +73,7 @@ export default function BalanceShareScreen() {
 
       {/* Who pays whom: the answer most people open the link for */}
       <View className="rounded-xl bg-surface p-4">
-        <Text className="mb-2 text-[13px] text-muted">Who pays whom</Text>
+        <Text className="mb-2 text-[14px] text-muted">Who pays whom</Text>
         {s.transfers.length ? s.transfers.map((t, i) => (
           <View key={i} className="min-h-11 flex-row items-center gap-2 py-1">
             <Text className="flex-1 text-[15px] text-ink" numberOfLines={2}>
@@ -83,7 +83,7 @@ export default function BalanceShareScreen() {
           </View>
         )) : <Text className="text-[15px] text-owed">Everyone is settled up</Text>}
         {s.kind === 'friend' && s.groups.length > 0 && (
-          <Text className="mt-2 text-[13px] text-muted">
+          <Text className="mt-2 text-[14px] text-muted">
             Includes {s.groups.map((g) => `${g.name} (${formatMoney(Math.abs(g.amount), g.currency)})`).join(', ')}
           </Text>
         )}
@@ -103,7 +103,7 @@ export default function BalanceShareScreen() {
                 </View>
                 {!!qr.provider && <Text className="mt-3 text-[15px] font-medium text-ink">{qr.provider}</Text>}
                 {!!qr.name && qr.name !== name && <Text className="mt-0.5 text-sm text-muted">{qr.name}</Text>}
-                <Text className="mt-3 text-center text-[13px] text-muted">Scan it with your payment app, then let {name} know</Text>
+                <Text className="mt-3 text-center text-[14px] text-muted">Scan it with your payment app, then let {name} know</Text>
               </>
             ) : (
               <Text className="mt-2 text-center text-sm text-muted">No payment QR yet. Ask {name} how they’d like to be paid</Text>
@@ -115,7 +115,7 @@ export default function BalanceShareScreen() {
 
       <View className="mt-3 flex-row items-end justify-between px-1">
         <Text className="text-[17px] font-semibold text-ink">{s.kind === 'group' ? 'Everyone' : 'Each of you'}</Text>
-        <Text className="text-[13px] text-muted">{s.people.length} people</Text>
+        <Text className="text-[14px] text-muted">{s.people.length} people</Text>
       </View>
       {s.people.length > 6 && (
         <View className="h-12 flex-row items-center rounded-lg bg-surface pl-3.5">
@@ -126,7 +126,7 @@ export default function BalanceShareScreen() {
       {people.map((p, i) => <PersonCard key={`${p.name}-${i}`} p={p} money={money} receipts={receipts} signIn={`/login?next=${encodeURIComponent(`/b/${token}`)}`} open={s.people.length <= 2} />)}
       {!people.length && <Empty inline icon="search" title={`We can’t find “${q.trim()}”`} body="Check the spelling, or try just your first name" action={{ label: 'Show everyone', onPress: () => setQ('') }} />}
 
-      <Text className="mt-4 text-center text-xs text-muted">Shared from fracX</Text>
+      <Text className="mt-4 text-center text-[13px] text-muted">Shared from fracX</Text>
     </ScrollView>
   );
 }
@@ -145,7 +145,7 @@ function PersonCard({ p, money, receipts, signIn, open: initiallyOpen }: { p: Sh
         </View>
         {p.had.length > 0 && (
           <View className="flex-row items-center gap-1">
-            <Text className="text-[13px] text-muted">Had {money(had)}</Text>
+            <Text className="text-[14px] text-muted">Had {money(had)}</Text>
             <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" size={18} /></View>
           </View>
         )}
@@ -158,25 +158,25 @@ function PersonCard({ p, money, receipts, signIn, open: initiallyOpen }: { p: Sh
                 <Text className="flex-1 text-sm font-medium text-ink" numberOfLines={1}>{e.title}</Text>
                 <Text className="text-sm font-medium tabular-nums text-ink">{money(e.amount)}</Text>
               </View>
-              <Text className="text-[13px] text-muted">{e.date}</Text>
+              <Text className="text-[14px] text-muted">{e.date}</Text>
               {e.items.map((it, j) => (
                 <View key={j} className="mt-1 flex-row items-baseline justify-between gap-3 pl-3">
-                  <Text className="flex-1 text-[13px] text-muted" numberOfLines={1}>{it.name}{it.portions ? `, ${it.portions}` : ''}</Text>
-                  <Text className="text-[13px] tabular-nums text-muted">{money(it.amount)}</Text>
+                  <Text className="flex-1 text-[14px] text-muted" numberOfLines={1}>{it.name}{it.portions ? `, ${it.portions}` : ''}</Text>
+                  <Text className="text-[14px] tabular-nums text-muted">{money(it.amount)}</Text>
                 </View>
               ))}
               {/* The link shows receipts for 2 hours after it was shared; after that, people in the group sign in to see them */}
               {e.receipt !== undefined && !receipts[e.receipt] && receipts.length > 0 && (
                 <Pressable onPress={() => router.push(signIn as never)} accessibilityRole="link" className="mt-2 min-h-11 flex-row items-center gap-2 self-start active:opacity-70">
                   <Icon name="lock-closed" size={16} />
-                  <Text className="text-[13px] font-medium text-ink">Sign in to see the receipt</Text>
+                  <Text className="text-[14px] font-medium text-ink">Sign in to see the receipt</Text>
                 </Pressable>
               )}
               {e.receipt !== undefined && !!receipts[e.receipt] && (
                 <Pressable onPress={() => Linking.openURL(receipts[e.receipt!])} accessibilityRole="link" accessibilityLabel={`Receipt for ${e.title}`}
                   className="mt-2 min-h-11 flex-row items-center gap-3 self-start rounded-lg active:opacity-70">
                   <Image source={{ uri: receipts[e.receipt] }} style={{ width: 44, height: 44, borderRadius: 8 }} resizeMode="cover" accessibilityLabel={`Receipt photo for ${e.title}`} />
-                  <Text className="text-[13px] font-medium text-ink">Receipt</Text>
+                  <Text className="text-[14px] font-medium text-ink">Receipt</Text>
                 </Pressable>
               )}
             </View>

@@ -51,7 +51,7 @@ export function TabBar({ state, emitter, navigateToTab }: BarProps) {
               className={`h-[52px] flex-1 items-center justify-center rounded-full ${focused ? 'bg-line' : 'active:bg-surface'}`}
             >
               <Icon name={tab.icon} filled={focused} size={22} color={focused ? '#faf9f7' : '#aaa195'} />
-              <Text numberOfLines={1} className={`mt-0.5 text-[11px] font-semibold ${focused ? 'text-ink' : 'text-muted'}`}>{tab.label}</Text>
+              <Text numberOfLines={1} className={`mt-0.5 text-[12px] font-semibold ${focused ? 'text-ink' : 'text-muted'}`}>{tab.label}</Text>
             </Pressable>
           );
         })}

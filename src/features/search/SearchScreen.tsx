@@ -61,7 +61,7 @@ export default function SearchScreen() {
             <Card key={g.id} className="flex-row items-center p-3" onPress={() => router.push(`/group/${g.id}`)}>
               <GroupTile group={g} size={40} />
               <Text className="ml-3 flex-1 text-[15px] font-medium text-ink" numberOfLines={1}>{g.name}</Text>
-              <Text className="text-xs text-muted">{g.memberIds.length} members</Text>
+              <Text className="text-[13px] text-muted">{g.memberIds.length} members</Text>
             </Card>
           ))}
         </View>
@@ -73,7 +73,7 @@ export default function SearchScreen() {
               <Avatar user={u} size={40} />
               <View className="ml-3 flex-1">
                 <Text className="text-[15px] font-medium text-ink" numberOfLines={1}>{u.name}</Text>
-                <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{u.email}</Text>
+                <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={1}>{u.email}</Text>
               </View>
             </Card>
           ))}
@@ -87,7 +87,7 @@ export default function SearchScreen() {
               <CategoryTile category={e.category} />
               <View className="ml-3 flex-1">
                 <Text className="text-[15px] font-medium text-ink" numberOfLines={1}>{e.description}</Text>
-                <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{groupName(e.groupId)}</Text>
+                <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={1}>{groupName(e.groupId)}</Text>
               </View>
               <Text className="ml-2 text-sm font-medium text-ink">{formatMoney(e.amount, e.currency)}</Text>
             </Card>

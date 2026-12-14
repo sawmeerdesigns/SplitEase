@@ -56,7 +56,7 @@ export function Avatar({ user, size = 36, tag }: { user?: User; size?: number; t
       accessibilityLabel={user?.name}
     >
       {/* includeFontPadding off + explicit line height keeps initials optically centred on Android */}
-      <Text style={{ fontSize: size * 0.36, lineHeight: size * 0.44, includeFontPadding: false }} className="font-semibold text-white">
+      <Text style={{ fontSize: Math.max(12, size * 0.36), lineHeight: Math.max(15, size * 0.44), includeFontPadding: false }} className="font-semibold text-white">
         {initials(user?.name ?? '?')}
       </Text>
     </Animated.View>
@@ -69,7 +69,7 @@ export function AvatarStack({ users, size = 26, max = 4 }: { users: (User | unde
       {users.slice(0, max).map((u, i) => (
         <View key={u?.id ?? i} style={{ marginLeft: i ? -size / 3 : 0 }}><Avatar user={u} size={size} /></View>
       ))}
-      {users.length > max && <Text className="ml-1 text-xs text-muted">+{users.length - max}</Text>}
+      {users.length > max && <Text className="ml-1 text-[13px] text-muted">+{users.length - max}</Text>}
     </View>
   );
 }
@@ -216,7 +216,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string; re
   // The visible label is a sibling Text, so hand it to screen readers explicitly.
   return (
     <View className="mb-3">
-      {label && <Text className="mb-1.5 text-[13px] text-muted">{label}</Text>}
+      {label && <Text className="mb-1.5 text-[14px] text-muted">{label}</Text>}
       <Input
         accessibilityLabel={props.accessibilityLabel ?? label}
         className={`${props.multiline ? 'min-h-24' : 'h-12'} rounded-lg border bg-surface px-3.5 text-[16px] text-ink`}
@@ -239,7 +239,7 @@ export function IconButton({ icon, label, onPress, color = '#faf9f7', filled }: 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <View className="mb-2 mt-6 min-h-6 flex-row items-center justify-between">
-      <Text className="text-[13px] font-medium text-muted">{children}</Text>
+      <Text className="text-[14px] font-medium text-muted">{children}</Text>
       {right}
     </View>
   );
@@ -282,7 +282,7 @@ export function Disclosure({ title, summary, initiallyOpen = false, children }: 
       <Pressable onPress={() => { haptics.select(); setOpen(!open); }} accessibilityRole="button" accessibilityState={{ expanded: open }} className="min-h-14 flex-row items-center px-4 py-3 active:bg-surface-2">
         <View className="flex-1">
           <Text className="text-[15px] font-medium text-ink">{title}</Text>
-          {!open && summary && <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={1}>{summary}</Text>}
+          {!open && summary && <Text className="mt-0.5 text-[14px] text-muted" numberOfLines={1}>{summary}</Text>}
         </View>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" /></View>
       </Pressable>
@@ -386,7 +386,7 @@ export function useSuccess() {
 export function DateStamp({ d }: { d: Date }) {
   return (
     <View className="mr-3 w-8 items-center">
-      <Text className="text-[11px] text-muted">{d.toLocaleDateString('en-GB', { month: 'short' })}</Text>
+      <Text className="text-[12px] text-muted">{d.toLocaleDateString('en-GB', { month: 'short' })}</Text>
       <Text className="text-[17px] font-semibold leading-5 text-ink">{d.getDate()}</Text>
     </View>
   );

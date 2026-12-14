@@ -60,7 +60,7 @@ export default function NewGroupScreen() {
           <Button small variant="secondary" icon="image" title={photo ? 'Change photo' : 'Add photo'} onPress={choosePhoto} />
           {!!photo && <Button small variant="ghost" title="Remove" onPress={() => setPhoto(undefined)} />}
         </View>
-        <Text className="mb-2 mt-4 text-[13px] text-muted">Icon</Text>
+        <Text className="mb-2 mt-4 text-[14px] text-muted">Icon</Text>
         <View className="flex-row flex-wrap gap-2">
           {GROUP_ICONS.map((i) => (
             <Pressable
@@ -78,7 +78,7 @@ export default function NewGroupScreen() {
       </Disclosure>
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-6"><Button title="Create group" onPress={create} /></View>
-      <Text className="mt-3 text-center text-xs text-muted">Simplify debts is on by default, and you can change it any time</Text>
+      <Text className="mt-3 text-center text-[13px] text-muted">Simplify debts is on by default, and you can change it any time</Text>
     </ScrollView>
   );
 }

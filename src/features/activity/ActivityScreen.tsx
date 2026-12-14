@@ -125,7 +125,7 @@ export function ActivityRow({ a }: { a: Activity }) {
             {net > 0 ? `You get back ${formatMoney(net, e.currency)}` : net < 0 ? `You owe ${formatMoney(-net, e.currency)}` : 'You don’t owe anything'}
           </Text>
         )}
-        <Text className="mt-1 text-xs text-muted">{relDate(a.at)}, {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+        <Text className="mt-1 text-[13px] text-muted">{relDate(a.at)}, {new Date(a.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
       </View>
       {href && <View className="ml-2 self-center"><Icon name="chevron-forward" size={16} /></View>}
     </Card>
@@ -142,7 +142,7 @@ function Inbox() {
       <View className="h-10 w-10 items-center justify-center rounded-xl bg-surface-2"><Icon name={icon} color="#faf9f7" /></View>
       <View className="ml-3 flex-1">
         <Text className="text-[15px] font-medium text-ink">{title}</Text>
-        <Text className={`mt-0.5 text-xs ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</Text>
+        <Text className={`mt-0.5 text-[13px] ${hot ? 'text-brand' : 'text-muted'}`}>{sub}</Text>
       </View>
       <Icon name="chevron-forward" size={16} />
     </Card>

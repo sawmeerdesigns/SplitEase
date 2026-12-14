@@ -55,11 +55,11 @@ export default function FriendDetailScreen() {
           <Avatar user={friend} size={64} tag={`friend-${friend.id}`} />
           <View className="ml-4 flex-1">
             <Text className="text-[22px] font-semibold tracking-tight text-ink">{friend.name}</Text>
-            <Text className="mt-0.5 text-[13px] text-muted">{distinguishing(friend, me)}</Text>
+            <Text className="mt-0.5 text-[14px] text-muted">{distinguishing(friend, me)}</Text>
           </View>
         </View>
         <View className="mt-5 rounded-xl bg-surface p-5">
-          <Text className="text-[13px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
+          <Text className="text-[14px] text-muted">{bal.total === 0 ? 'Overall' : bal.total > 0 ? `${first} owes you` : `You owe ${first}`}</Text>
           <View className="mt-1">
             <RollingNumber size={34} value={bal.total === 0 ? 'Settled up' : formatMoney(Math.abs(bal.total), defaultCurrency)}
               className={`text-[28px] font-semibold tracking-tight ${bal.total > 0 ? 'text-owed' : bal.total < 0 ? 'text-owe' : 'text-ink'}`} />
@@ -68,7 +68,7 @@ export default function FriendDetailScreen() {
             <View className="mt-3 gap-1">
               {bal.lines.map((l, i) => (
                 <View key={i}>
-                  <Text className="text-[13px] text-muted">
+                  <Text className="text-[14px] text-muted">
                     <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>{formatMoney(Math.abs(l.amount), l.currency)}</Text>
                     {l.groupId ? ` in ${groupName(l.groupId)}` : ' in non-group expenses'}
                   </Text>
@@ -101,7 +101,7 @@ export default function FriendDetailScreen() {
               router.replace('/(tabs)/friends');
             }} />
           ) : (
-            <Text className="text-center text-xs text-muted">Settle up with {first} to be able to remove them from your friends</Text>
+            <Text className="text-center text-[13px] text-muted">Settle up with {first} to be able to remove them from your friends</Text>
           )}
         </View>
       )}
@@ -119,7 +119,7 @@ export default function FriendDetailScreen() {
       )}
 
       {!desktop && <View className="px-4 pt-2">
-        {items.length > 0 && <Text className="mt-3 text-xs text-muted">{items.length} {items.length === 1 ? 'entry' : 'entries'}</Text>}
+        {items.length > 0 && <Text className="mt-3 text-[13px] text-muted">{items.length} {items.length === 1 ? 'entry' : 'entries'}</Text>}
         {items.length === 0 && (
           <Empty inline icon="receipt" title="Nothing shared yet" body={`Expenses with ${first}, in any group, will appear here`} action={{ label: 'Add an expense', onPress: () => router.push({ pathname: '/expense/add', params: { friendId: friend.id } }) }} />
         )}
@@ -137,14 +137,14 @@ export default function FriendDetailScreen() {
                     <Text className={`text-[15px] font-medium text-ink ${it.e.deletedAt ? 'line-through' : ''}`} numberOfLines={2}>{it.e.description}</Text>
                     {/* Only the names truncate; the amount always shows in full */}
                     <View className="mt-0.5 flex-row">
-                      <Text className="shrink text-xs text-muted" numberOfLines={1}>
+                      <Text className="shrink text-[13px] text-muted" numberOfLines={1}>
                         {groupName(it.e.groupId)}, {it.e.payers.length > 1 ? `${it.e.payers.length} paid` : `${it.e.payers[0]?.userId === me ? 'You' : users.find((u) => u.id === it.e.payers[0]?.userId)?.name.split(' ')[0]} paid`}
                       </Text>
-                      <Text className="ml-1 shrink-0 text-xs text-muted">{formatMoney(it.e.amount, it.e.currency)}</Text>
+                      <Text className="ml-1 shrink-0 text-[13px] text-muted">{formatMoney(it.e.amount, it.e.currency)}</Text>
                     </View>
                   </View>
                   <View className="ml-2 min-w-20 items-end">
-                    <Text className={`text-[11px] ${it.e.deletedAt ? 'text-muted' : it.net > 0 ? 'text-owed' : it.net < 0 ? 'text-owe' : 'text-muted'}`}>
+                    <Text className={`text-[12px] ${it.e.deletedAt ? 'text-muted' : it.net > 0 ? 'text-owed' : it.net < 0 ? 'text-owe' : 'text-muted'}`}>
                       {it.e.deletedAt ? 'deleted' : it.net > 0 ? 'you lent' : it.net < 0 ? 'you borrowed' : 'no balance'}
                     </Text>
                     {it.net !== 0 && <Text className={`text-sm font-semibold ${it.e.deletedAt ? 'text-muted' : it.net > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(it.net), it.e.currency)}</Text>}

@@ -53,7 +53,7 @@ export default function InsightsScreen() {
         <Card className="mt-3 flex-row items-center p-3">
           <View className="flex-1 pr-3">
             <Text className="text-sm font-medium text-ink">Combine into {defaultCurrency}</Text>
-            <Text className="mt-0.5 text-xs text-muted">Converts other currencies at reference rates, not live rates</Text>
+            <Text className="mt-0.5 text-[13px] text-muted">Converts other currencies at reference rates, not live rates</Text>
           </View>
           <Toggle value={convert} onValueChange={setConvert} accessibilityLabel={`Combine all currencies into ${defaultCurrency}`} />
         </Card>
@@ -61,19 +61,19 @@ export default function InsightsScreen() {
 
       <SectionTitle>Total spending</SectionTitle>
       <Card>
-        <Text className="text-[13px] text-muted">Your share</Text>
+        <Text className="text-[14px] text-muted">Your share</Text>
         <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{money(r.yourShare)}</Text>
-        <Text className="mt-0.5 text-[13px] text-muted">You paid {money(r.youPaid)}, {note}</Text>
+        <Text className="mt-0.5 text-[14px] text-muted">You paid {money(r.youPaid)}, {note}</Text>
       </Card>
 
       <SectionTitle>Outstanding</SectionTitle>
       <View className="flex-row gap-3">
         <Card className="flex-1">
-          <Text className="text-[13px] text-muted">Owed to you</Text>
+          <Text className="text-[14px] text-muted">Owed to you</Text>
           <Text className="mt-1 text-[17px] font-semibold text-owed">{money(r.owedToYou)}</Text>
         </Card>
         <Card className="flex-1">
-          <Text className="text-[13px] text-muted">You owe</Text>
+          <Text className="text-[14px] text-muted">You owe</Text>
           <Text className="mt-1 text-[17px] font-semibold text-owe">{money(r.youOwe)}</Text>
         </Card>
       </View>

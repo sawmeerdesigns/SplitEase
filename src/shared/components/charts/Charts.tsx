@@ -22,7 +22,7 @@ export function BarChart({ data }: { data: { label: string; value: number }[] })
           const current = i === data.length - 1;
           return (
             <View key={d.label} className="flex-1 items-center">
-              <Text className={`mb-1.5 text-[11px] ${current ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{d.value ? compact(d.value) : ''}</Text>
+              <Text className={`mb-1.5 text-[12px] ${current ? 'text-ink' : 'text-muted'}`} numberOfLines={1}>{d.value ? compact(d.value) : ''}</Text>
               <View style={{ height: Math.max(4, (d.value / max) * 132), backgroundColor: current ? c.brand : d.value ? c.line : c['surface-2'] }} className="w-8 rounded-md" />
             </View>
           );
@@ -30,7 +30,7 @@ export function BarChart({ data }: { data: { label: string; value: number }[] })
       </View>
       <View className="mt-2 flex-row border-t border-line pt-2">
         {data.map((d, i) => (
-          <Text key={d.label} className={`flex-1 text-center text-xs ${i === data.length - 1 ? 'font-medium text-ink' : 'text-muted'}`}>{d.label}</Text>
+          <Text key={d.label} className={`flex-1 text-center text-[13px] ${i === data.length - 1 ? 'font-medium text-ink' : 'text-muted'}`}>{d.label}</Text>
         ))}
       </View>
     </View>
@@ -65,7 +65,7 @@ export function RankList({ data, currency, empty }: { data: RankItem[]; currency
             {d.icon && <View className="mr-2 w-5 items-center"><Icon name={d.icon} size={16} /></View>}
             {d.color && <View style={{ backgroundColor: d.color }} className="mr-2 h-2 w-2 rounded-full" />}
             <Text className="flex-1 text-sm text-ink" numberOfLines={1}>{d.label}</Text>
-            <Text className="w-12 text-right text-xs text-muted">{pct(d.value, total)}</Text>
+            <Text className="w-12 text-right text-[13px] text-muted">{pct(d.value, total)}</Text>
             <Text className="w-28 text-right text-sm font-medium text-ink">{formatMoney(d.value, currency)}</Text>
           </View>
           <View className="mt-1.5 h-1 rounded-full bg-surface-2">

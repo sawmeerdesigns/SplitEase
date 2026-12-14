@@ -74,16 +74,16 @@ export default function GroupDetailScreen() {
             </Pressable>
             <View className="ml-3 flex-1">
               <Text className="text-[17px] font-semibold text-ink" numberOfLines={1}>{g.name}</Text>
-              <Text className="mt-0.5 text-[13px] text-muted">{g.memberIds.length} members, {g.currency}</Text>
+              <Text className="mt-0.5 text-[14px] text-muted">{g.memberIds.length} members, {g.currency}</Text>
             </View>
             <AvatarStack users={g.memberIds.map(user)} size={24} max={4} />
           </View>
-          <Text className="mt-5 text-[13px] text-muted">{mine === 0 ? 'Your balance' : mine > 0 ? 'You are owed' : 'You owe'}</Text>
+          <Text className="mt-5 text-[14px] text-muted">{mine === 0 ? 'Your balance' : mine > 0 ? 'You are owed' : 'You owe'}</Text>
           <View className="mt-1">
             <RollingNumber size={34} value={mine === 0 ? 'Settled up' : money(Math.abs(mine))}
               className={`text-[28px] font-semibold tracking-tight ${mine > 0 ? 'text-owed' : mine < 0 ? 'text-owe' : 'text-ink'}`} />
           </View>
-          <Text className="mt-0.5 text-xs text-muted">Group spend {money(total)}</Text>
+          <Text className="mt-0.5 text-[13px] text-muted">Group spend {money(total)}</Text>
           <View className="mt-5 flex-row gap-2">
             <View className="flex-1">
               {transfers.length ? (
@@ -107,8 +107,8 @@ export default function GroupDetailScreen() {
               <View key={m} className="w-36 items-center rounded-xl bg-surface px-3 py-4">
                 <Avatar user={user(m)} size={40} />
                 <Text className="mt-2 text-sm font-medium text-ink" numberOfLines={1}>{first(m)}</Text>
-                <Text className="mt-1 text-xs text-muted">{v === 0 ? 'settled' : v > 0 ? 'gets back' : 'owes'}</Text>
-                {v !== 0 && <Text className={`text-[13px] font-semibold ${v > 0 ? 'text-owed' : 'text-owe'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{money(Math.abs(v))}</Text>}
+                <Text className="mt-1 text-[13px] text-muted">{v === 0 ? 'settled' : v > 0 ? 'gets back' : 'owes'}</Text>
+                {v !== 0 && <Text className={`text-[14px] font-semibold ${v > 0 ? 'text-owed' : 'text-owe'}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{money(Math.abs(v))}</Text>}
               </View>
             );
           })}
@@ -148,7 +148,7 @@ export default function GroupDetailScreen() {
               <Card className="mb-4 flex-row items-center">
                 <View className="flex-1 pr-3">
                   <Text className="text-[15px] font-medium text-ink">Simplify debts</Text>
-                  <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">Fewer payments, same totals</Text>
+                  <Text className="mt-0.5 text-[14px] leading-[18px] text-muted">Fewer payments, same totals</Text>
                 </View>
                 <Toggle value={g.simplifyDebts} onValueChange={(v) => updateGroup(g.id, { simplifyDebts: v })} accessibilityLabel="Simplify debts" />
               </Card>
@@ -165,7 +165,7 @@ export default function GroupDetailScreen() {
                   <View className="ml-2"><Icon name="chevron-forward" size={16} /></View>
                 </Card></Row>
               ))}
-              {transfers.length > 0 && <Text className="mt-2 text-xs text-muted">{transfers.length} payment{transfers.length === 1 ? ' settles' : 's settle'} the group. Tap one to record it.</Text>}
+              {transfers.length > 0 && <Text className="mt-2 text-[13px] text-muted">{transfers.length} payment{transfers.length === 1 ? ' settles' : 's settle'} the group. Tap one to record it.</Text>}
             </View>
           )}
 
@@ -203,15 +203,15 @@ function ExpenseRow({ e, me, first }: { e: Expense; me: string; first: (id: stri
         </View>
         {/* Only the name truncates; the amount always shows in full */}
         <View className="mt-0.5 flex-row">
-          <Text className="shrink text-xs text-muted" numberOfLines={1}>{e.payers.length > 1 ? `${e.payers.length} people paid` : `${first(e.payers[0]?.userId)} paid`}</Text>
-          <Text className="ml-1 shrink-0 text-xs text-muted">
+          <Text className="shrink text-[13px] text-muted" numberOfLines={1}>{e.payers.length > 1 ? `${e.payers.length} people paid` : `${first(e.payers[0]?.userId)} paid`}</Text>
+          <Text className="ml-1 shrink-0 text-[13px] text-muted">
             {formatMoney(e.amount, e.currency)}
             {e.originalCurrency !== e.currency ? ` (${formatMoney(e.originalAmount, e.originalCurrency)})` : ''}
           </Text>
         </View>
       </View>
       <View className="ml-2 min-w-20 items-end">
-        <Text className={`text-[11px] ${net > 0 ? 'text-owed' : net < 0 ? 'text-owe' : 'text-muted'}`}>{net > 0 ? 'you lent' : net < 0 ? 'you borrowed' : involved ? 'no balance' : 'not involved'}</Text>
+        <Text className={`text-[12px] ${net > 0 ? 'text-owed' : net < 0 ? 'text-owe' : 'text-muted'}`}>{net > 0 ? 'you lent' : net < 0 ? 'you borrowed' : involved ? 'no balance' : 'not involved'}</Text>
         {net !== 0 && <Text className={`text-sm font-semibold ${net > 0 ? 'text-owed' : 'text-owe'}`}>{formatMoney(Math.abs(net), e.currency)}</Text>}
       </View>
     </Card>
@@ -260,12 +260,12 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
               <Avatar user={user(id)} size={32} />
               <View className="ml-3 flex-1">
                 <Text className="text-[15px] text-ink" numberOfLines={1}>{id === me ? 'You' : user(id)?.name ?? 'Someone'}{id === g.createdBy ? ', creator' : ''}</Text>
-                <Text className={`text-xs ${v > 0 ? 'text-owed' : v < 0 ? 'text-owe' : 'text-muted'}`}>{v === 0 ? 'Settled up' : `${v > 0 ? 'gets back' : 'owes'} ${formatMoney(Math.abs(v), g.currency)}`}</Text>
+                <Text className={`text-[13px] ${v > 0 ? 'text-owed' : v < 0 ? 'text-owe' : 'text-muted'}`}>{v === 0 ? 'Settled up' : `${v > 0 ? 'gets back' : 'owes'} ${formatMoney(Math.abs(v), g.currency)}`}</Text>
               </View>
               {canRemove && id !== me && (
                 v === 0
                   ? <Button small variant="danger" title="Remove" onPress={() => remove(id)} />
-                  : <Text className="max-w-24 text-right text-[11px] text-muted">Settle up before removing</Text>
+                  : <Text className="max-w-24 text-right text-[12px] text-muted">Settle up before removing</Text>
               )}
             </View>
           );
@@ -289,7 +289,7 @@ function Members({ group: g, balances }: { group: Group; balances: Record<string
           {!!g.photo && <Button small variant="ghost" title="Remove" onPress={removePhoto} />}
         </View>
       </Card>
-      <Text className="mt-2 text-xs text-muted">
+      <Text className="mt-2 text-[13px] text-muted">
         {session?.mode === 'cloud' ? 'Everyone in the group sees it. A new photo uploads the next time you’re online.' : 'Demo: the photo stays on this device.'}
       </Text>
     </View>

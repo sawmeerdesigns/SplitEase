@@ -95,7 +95,7 @@ export function PaymentQrEditor() {
   if (current && !editing) {
     return (
       <Card>
-        <Text className="text-[13px] text-muted">How friends see it</Text>
+        <Text className="text-[14px] text-muted">How friends see it</Text>
         <View className="mt-3 items-center">
           <Text className="text-[17px] font-semibold text-ink">{current.providerName}</Text>
           {!!current.accountDisplayName && <Text className="mt-1 text-sm text-muted">{current.accountDisplayName}</Text>}
@@ -125,7 +125,7 @@ export function PaymentQrEditor() {
           <View className="rounded-xl bg-white p-2">
             {preview ? <Image source={{ uri: preview }} style={{ width: 180, height: 180 }} resizeMode="contain" accessibilityLabel="Your payment QR" /> : <View style={{ width: 180, height: 180 }} />}
           </View>
-          {picked && <Text className="mt-2 text-xs text-brand">New QR, not saved yet</Text>}
+          {picked && <Text className="mt-2 text-[13px] text-brand">New QR, not saved yet</Text>}
         </View>
       ) : (
         <Text className="mb-1 text-sm text-muted">Add your QR so friends can pay you in one scan</Text>

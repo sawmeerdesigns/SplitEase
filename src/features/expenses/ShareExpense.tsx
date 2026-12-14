@@ -93,12 +93,12 @@ export function ShareExpense({ e }: { e: Expense }) {
             <View className="flex-1 bg-ink" />
           </View>
           <Text className="ml-2 text-[15px] font-semibold text-ink">fracX</Text>
-          <Text className="ml-auto text-xs text-muted">{localDate(e.date)}</Text>
+          <Text className="ml-auto text-[13px] text-muted">{localDate(e.date)}</Text>
         </View>
-        <Text className="text-[13px] text-muted">{CATEGORIES[e.category].label}, {group?.name ?? 'Non-group expense'}</Text>
+        <Text className="text-[14px] text-muted">{CATEGORIES[e.category].label}, {group?.name ?? 'Non-group expense'}</Text>
         <Text className="mt-1 text-[17px] font-semibold text-ink">{e.description}</Text>
         <Text className="mt-1 text-[28px] font-semibold tracking-tight text-ink">{money(e.amount)} <Text className="text-sm font-normal text-muted">{e.currency}</Text></Text>
-        {e.originalCurrency !== e.currency && <Text className="text-xs text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} {e.originalCurrency}</Text>}
+        {e.originalCurrency !== e.currency && <Text className="text-[13px] text-muted">Entered as {formatMoney(e.originalAmount, e.originalCurrency)} {e.originalCurrency}</Text>}
         <Text className="mt-2 text-sm text-muted">Paid by <Text className="text-ink">{e.payers.filter((p) => p.amount).map((p) => nm(p.userId)).join(', ')}</Text></Text>
 
         <View className="mt-5">
@@ -111,9 +111,9 @@ export function ShareExpense({ e }: { e: Expense }) {
         </View>
         <View className="mt-4">
           {pairwiseDebts([e]).map((t) => (
-            <Text key={`${t.from}-${t.to}`} className="py-0.5 text-[13px] text-muted">{nm(t.from)} owes {nm(t.to)} <Text className="text-ink">{money(t.amount)}</Text></Text>
+            <Text key={`${t.from}-${t.to}`} className="py-0.5 text-[14px] text-muted">{nm(t.from)} owes {nm(t.to)} <Text className="text-ink">{money(t.amount)}</Text></Text>
           ))}
-          <Text className={`mt-2 text-[13px] font-medium ${settled ? 'text-owed' : 'text-brand'}`}>{settled ? 'Settled up' : 'Not settled yet'}</Text>
+          <Text className={`mt-2 text-[14px] font-medium ${settled ? 'text-owed' : 'text-brand'}`}>{settled ? 'Settled up' : 'Not settled yet'}</Text>
         </View>
       </View>
     </Disclosure>

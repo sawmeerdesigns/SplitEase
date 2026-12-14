@@ -113,7 +113,7 @@ export default function LoginScreen() {
             <Text className="mb-4 text-[17px] font-semibold text-ink">{mode === 'in' ? 'Sign in' : 'Create an account'}</Text>
             <Button variant="secondary" icon="logo-google" title="Continue with Google" disabled={busy} onPress={google} />
             {nudge === 'google' && !agreed && <Text className="mt-2 text-center text-sm text-owe">Tick the agreement below the password to continue with Google</Text>}
-            <Text className="my-4 text-center text-xs text-muted">or with email</Text>
+            <Text className="my-4 text-center text-[13px] text-muted">or with email</Text>
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />}
             <Field ref={emailRef} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} />
             <Field ref={passwordRef} label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" returnKeyType="go" onSubmitEditing={submit} />
@@ -133,7 +133,7 @@ export default function LoginScreen() {
           </View>
 
           <View className="mt-6"><Button variant="secondary" title="Explore the demo workspace" onPress={demo} /></View>
-          <Text className="mt-2 text-center text-xs text-muted">Sample groups and balances, stored only on this device</Text>
+          <Text className="mt-2 text-center text-[13px] text-muted">Sample groups and balances, stored only on this device</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

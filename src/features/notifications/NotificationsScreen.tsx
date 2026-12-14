@@ -35,7 +35,7 @@ export default function NotificationsScreen() {
       ListHeaderComponent={
         items.length ? (
           <View className="mb-3 min-h-9 flex-row items-center justify-between">
-            <Text className="text-[13px] text-muted">{unread.length ? `${unread.length} unread` : 'All caught up'}</Text>
+            <Text className="text-[14px] text-muted">{unread.length ? `${unread.length} unread` : 'All caught up'}</Text>
             {unread.length > 0 && <Button small variant="ghost" title="Mark all read" onPress={() => markNotificationsRead(unread.map((n) => n.id))} />}
           </View>
         ) : undefined
@@ -63,8 +63,8 @@ export default function NotificationsScreen() {
                 <Text className={`flex-1 text-sm text-ink ${n.readAt ? '' : 'font-semibold'}`}>{n.title}</Text>
                 {!n.readAt && <View className="ml-2 h-2 w-2 rounded-full bg-brand" accessibilityLabel="Unread" />}
               </View>
-              {!!n.message && <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">{n.message}</Text>}
-              <Text className="mt-1 text-xs text-muted">{relDate(n.at)}{n.demo ? ', demo' : ''}</Text>
+              {!!n.message && <Text className="mt-0.5 text-[14px] leading-[18px] text-muted">{n.message}</Text>}
+              <Text className="mt-1 text-[13px] text-muted">{relDate(n.at)}{n.demo ? ', demo' : ''}</Text>
             </View>
           </Card>
         );

@@ -254,7 +254,7 @@ export default function AddExpenseScreen() {
         )}
         {!editing || !groupId ? (
           <>
-            <Text className="mb-1.5 mt-4 text-[13px] text-muted">{groupId ? 'Or pick people instead' : 'Or pick people'}</Text>
+            <Text className="mb-1.5 mt-4 text-[14px] text-muted">{groupId ? 'Or pick people instead' : 'Or pick people'}</Text>
             <FriendPicker selected={groupId ? [] : friendIds} onToggle={(id) => {
               if (groupId) onScope(null);
               setFriendIds((f) => (groupId ? [id] : f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
@@ -294,7 +294,7 @@ export default function AddExpenseScreen() {
             className="h-full flex-1 text-[28px] font-semibold text-ink"
           />
         </View>
-        <Text className="mt-1.5 text-[13px] text-muted">
+        <Text className="mt-1.5 text-[14px] text-muted">
           Filed under {CATEGORIES[category].label}{!categoryLocked && description.length > 2 ? ', guessed from the description' : ''}
           {currency !== baseCurrency && baseTotal > 0 ? `, ${formatMoney(baseTotal, baseCurrency)} in ${baseCurrency}` : ''}
         </Text>
@@ -332,7 +332,7 @@ export default function AddExpenseScreen() {
             )}
             {!split.error && split.splits.length > 0 && (
               <View className="mt-3 gap-2">
-                <Text className="text-[13px] font-medium text-muted">Draft: what each person owes</Text>
+                <Text className="text-[14px] font-medium text-muted">Draft: what each person owes</Text>
                 {itemResult!.breakdown.map((b) => (
                   <PersonRow key={b.userId} id={b.userId} name={name(b.userId)}
                     sub={`items ${fmt(b.items)}${b.tax + b.service ? `, tax/service ${fmt(b.tax + b.service)}` : ''}${b.discount ? `, discount −${fmt(b.discount)}` : ''}${b.manual ? `, extras ${fmt(b.manual)}` : ''}`}>
@@ -384,12 +384,12 @@ export default function AddExpenseScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {MODES.map((m) => <Pill key={m.value} label={m.label} active={mode === m.value} onPress={() => setMode(m.value)} />)}
           </ScrollView>
-          <Text className="mt-1.5 text-[13px] text-muted">{modeLabel.hint}</Text>
+          <Text className="mt-1.5 text-[14px] text-muted">{modeLabel.hint}</Text>
 
           <View className="mt-6 flex-row items-center justify-between">
             <View>
               <Text className="text-[15px] text-ink">Multiple payers</Text>
-              <Text className="mt-0.5 text-[13px] text-muted">When more than one person paid</Text>
+              <Text className="mt-0.5 text-[14px] text-muted">When more than one person paid</Text>
             </View>
             <Toggle value={multiPayer} onValueChange={setMultiPayer} accessibilityLabel="Multiple payers" />
           </View>
@@ -417,7 +417,7 @@ export default function AddExpenseScreen() {
 
         <View className="mt-6">
           {!!error && <Banner ok={false} text={error} />}
-          {pf && <Text className="text-[13px] text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
+          {pf && <Text className="text-[14px] text-muted">{pf.source === 'receipt' ? 'Filled in from your receipt scan.' : 'Filled in by the assistant.'} Nothing is saved until you confirm.</Text>}
         </View>
       </KeyboardScroll>
       <Footer><Button title={editing ? 'Save changes' : pf ? 'Confirm & add expense' : 'Add expense'} onPress={save} done={done} /></Footer>
@@ -433,7 +433,7 @@ function PersonRow({ id, name, sub, children, onPress, dim }: { id: string; name
       <Avatar user={user} size={32} />
       <View className="ml-3 flex-1">
         <Text className="text-[15px] text-ink">{name}</Text>
-        {sub && <Text className="mt-0.5 text-[13px] text-muted">{sub}</Text>}
+        {sub && <Text className="mt-0.5 text-[14px] text-muted">{sub}</Text>}
       </View>
       {children}
     </>
@@ -454,7 +454,7 @@ function MoneyInput({ label, value, onChange, prefix, suffix, signed, numeric }:
         accessibilityLabel={label}
         className="h-11 w-24 rounded-lg border bg-surface-2 px-2 text-right text-[16px] text-ink"
       />
-      {suffix && <Text className="ml-1 w-5 text-[13px] text-muted">{suffix}</Text>}
+      {suffix && <Text className="ml-1 w-5 text-[14px] text-muted">{suffix}</Text>}
     </View>
   );
 }

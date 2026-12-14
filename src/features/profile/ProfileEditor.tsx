@@ -75,7 +75,7 @@ export function ProfileCard() {
           <Text className="mt-0.5 text-sm text-muted">{user?.email}</Text>
           <View className="mt-1.5 flex-row items-center">
             <View className={`mr-1.5 h-1.5 w-1.5 rounded-full ${!cloud ? 'bg-muted' : syncState === 'error' ? 'bg-owe' : 'bg-owed'}`} />
-            <Text className="text-xs text-muted">
+            <Text className="text-[13px] text-muted">
               {!cloud ? 'Demo workspace, stored on this device' : syncState === 'syncing' ? 'Syncing' : lastSyncedAt ? `Synced ${relDate(lastSyncedAt).toLowerCase()}` : 'Not synced yet'}
             </Text>
           </View>
@@ -97,7 +97,7 @@ export function ProfileCard() {
         </View>
       )}
       {!!error && <Banner ok={false} text={error} />}
-      {!cloud && <Text className="mt-3 text-xs text-muted">Demo: your name and photo stay on this device.</Text>}
+      {!cloud && <Text className="mt-3 text-[13px] text-muted">Demo: your name and photo stay on this device.</Text>}
     </Card>
   );
 }

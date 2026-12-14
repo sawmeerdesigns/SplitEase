@@ -52,7 +52,7 @@ export function ToastHost() {
           <Icon name={error ? 'alert-circle' : 'checkmark-circle'} filled size={22} color={error ? '#e47a73' : '#68b889'} />
           <View className="ml-2.5 flex-1">
             <Text className="text-[15px] font-medium text-ink">{t.title}</Text>
-            {!!t.message && <Text className="mt-0.5 text-[13px] text-muted">{t.message}</Text>}
+            {!!t.message && <Text className="mt-0.5 text-[14px] text-muted">{t.message}</Text>}
           </View>
         </Pressable>
       </Animated.View>

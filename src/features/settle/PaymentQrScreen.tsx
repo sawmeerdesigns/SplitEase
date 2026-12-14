@@ -78,7 +78,7 @@ export default function PaymentQrScreen() {
         <View className="flex-1"><Button variant="secondary" icon="download" title="Save" pending={busy === 'save' && 'Saving…'} disabled={!url} onPress={() => run('save')} /></View>
         <View className="flex-1"><Button variant="secondary" icon="share" title="Share" pending={busy === 'share' && 'Opening…'} disabled={!url} onPress={() => run('share')} /></View>
       </View>
-      <Text className="mt-4 max-w-sm text-center text-[13px] leading-5 text-muted">
+      <Text className="mt-4 max-w-sm text-center text-[14px] leading-5 text-muted">
         Scan it in your wallet or bank app. fracX never takes payments. After you pay, go back and tap “I’ve paid” so they can confirm it.
       </Text>
     </ScrollView>

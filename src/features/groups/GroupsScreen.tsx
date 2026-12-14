@@ -29,13 +29,13 @@ export default function GroupsScreen() {
     <View className="mt-3 gap-1">
       {ls.slice(0, 2).map((l, i) => (
         <View key={i}>
-          <Text className="text-[13px] text-muted" numberOfLines={1}>
+          <Text className="text-[14px] text-muted" numberOfLines={1}>
             {l.amount > 0 ? `${short(l.friend)} owes you ` : `You owe ${short(l.friend)} `}
             <Text className={l.amount > 0 ? 'text-owed' : 'text-owe'}>{formatMoney(Math.abs(l.amount), l.currency)}</Text>
           </Text>
         </View>
       ))}
-      {ls.length > 2 && <Text className="text-[13px] text-muted">Plus {ls.length - 2} more balance{ls.length > 3 ? 's' : ''}</Text>}
+      {ls.length > 2 && <Text className="text-[14px] text-muted">Plus {ls.length - 2} more balance{ls.length > 3 ? 's' : ''}</Text>}
     </View>
   );
   const list = useRef<FlatList<Group>>(null);
@@ -48,7 +48,7 @@ export default function GroupsScreen() {
                 <View className="h-12 w-12 items-center justify-center rounded-xl bg-surface-2"><Icon name="swap-horizontal" size={22} /></View>
                 <View className="ml-3 flex-1">
                   <Text className="text-[15px] font-semibold text-ink">Non-group expenses</Text>
-                  <Text className="mt-0.5 text-[13px] text-muted">One-on-one with friends</Text>
+                  <Text className="mt-0.5 text-[14px] text-muted">One-on-one with friends</Text>
                 </View>
                 <Icon name="chevron-forward" size={16} />
               </View>
@@ -68,7 +68,7 @@ export default function GroupsScreen() {
       keyExtractor={(g) => g.id}
       ListHeaderComponent={
         groups.length ? (
-          <Text className="mb-2 text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
+          <Text className="mb-2 text-[14px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
         ) : nonGroupCard ?? undefined
       }
       // With groups, the one-on-one card closes the list; with none, it leads and the empty state sits under it
@@ -101,9 +101,9 @@ export default function GroupsScreen() {
             </View>
             {mine.length > 0 && lines(mine)}
             <View className="mt-4 flex-row items-center justify-between">
-              <Text className="text-[13px] text-muted">{g.currency}, {g.memberIds.length} members</Text>
+              <Text className="text-[14px] text-muted">{g.currency}, {g.memberIds.length} members</Text>
               <View className="flex-row items-center">
-                <Text className="mr-2 text-[13px] text-muted">Simplify debts</Text>
+                <Text className="mr-2 text-[14px] text-muted">Simplify debts</Text>
                 {/* Own press target: on web the switch's click would otherwise also open the group */}
                 <Pressable onPress={() => {}} accessible={false}>
                   <Toggle

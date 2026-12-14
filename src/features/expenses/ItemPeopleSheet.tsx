@@ -49,9 +49,9 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
           }} options={[{ value: 'equal', label: 'Share equally' }, { value: 'custom', label: 'By portions' }]} />
 
           <View className="mb-1 mt-5 flex-row items-center justify-between">
-            <Text className="text-[13px] text-muted">{custom ? 'How many each person had' : 'Who had it'}</Text>
+            <Text className="text-[14px] text-muted">{custom ? 'How many each person had' : 'Who had it'}</Text>
             {custom && qty > 1 && (
-              <Text className={`text-[13px] font-medium tabular-nums ${assigned === qty ? 'text-owed' : 'text-muted'}`}>{assigned} of {qty} portions</Text>
+              <Text className={`text-[14px] font-medium tabular-nums ${assigned === qty ? 'text-owed' : 'text-muted'}`}>{assigned} of {qty} portions</Text>
             )}
           </View>
           {people.map((id, i) => {
@@ -63,7 +63,7 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
                 <Avatar user={user(id)} size={32} />
                 <View className="ml-3 flex-1">
                   <Text className="text-[15px] text-ink" numberOfLines={1}>{name(id)}</Text>
-                  {on && price > 0 && <Text className="text-[13px] tabular-nums text-muted">{formatMoney(shares[i], currency)}</Text>}
+                  {on && price > 0 && <Text className="text-[14px] tabular-nums text-muted">{formatMoney(shares[i], currency)}</Text>}
                 </View>
                 {custom ? (
                   <View className="flex-row items-center">
@@ -80,7 +80,7 @@ export function ItemPeopleSheet({ row, title, people, name, currency, onChange, 
 
           {onAddPerson && (
             <>
-              <Text className="mb-2 mt-6 text-[13px] text-muted">Add someone else to this item</Text>
+              <Text className="mb-2 mt-6 text-[14px] text-muted">Add someone else to this item</Text>
               <View className="mb-2 h-12 flex-row items-center rounded-lg bg-surface pl-3.5">
                 <Icon name="search" size={16} />
                 <Input value={q} onChangeText={setQ} placeholder="Search friends" returnKeyType="search" autoCapitalize="none" accessibilityLabel="Search friends" className="ml-2 h-full flex-1 text-[16px] text-ink" />

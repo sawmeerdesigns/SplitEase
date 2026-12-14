@@ -38,7 +38,7 @@ export default function SharedSummaryScreen() {
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4 pb-16">
       <Stack.Screen options={{ title: 'Shared expense' }} />
       <View className="rounded-xl bg-surface p-5">
-        <Text className="text-[13px] text-muted">{s.category}, {s.group ?? 'Non-group expense'}, {s.date}</Text>
+        <Text className="text-[14px] text-muted">{s.category}, {s.group ?? 'Non-group expense'}, {s.date}</Text>
         <Text className="mt-1 text-[20px] font-semibold text-ink">{s.title}</Text>
         <Text className="mt-1 text-[32px] font-semibold tracking-tight text-ink">{money(s.amount)}</Text>
         <Text className="mt-2 text-sm text-muted">Paid by <Text className="text-ink">{s.paidBy.map((p) => p.name).join(', ')}</Text></Text>
@@ -55,7 +55,7 @@ export default function SharedSummaryScreen() {
           <Text className={`mt-2 text-sm font-medium ${s.settled ? 'text-owed' : 'text-brand'}`}>{s.settled ? 'Settled up' : 'Not settled yet'}</Text>
         </View>
       </View>
-      <Text className="mt-4 text-center text-xs text-muted">Shared from fracX</Text>
+      <Text className="mt-4 text-center text-[13px] text-muted">Shared from fracX</Text>
     </ScrollView>
   );
 }

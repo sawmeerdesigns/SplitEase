@@ -20,7 +20,7 @@ export function StatusChip({ status }: { status: SettlementStatus }) {
   return (
     <View className="flex-row items-center self-start">
       <Icon name={c.icon} filled size={14} color={c.color} />
-      <Text className={`ml-1 text-xs font-medium ${c.fg}`}>{c.label}</Text>
+      <Text className={`ml-1 text-[13px] font-medium ${c.fg}`}>{c.label}</Text>
     </View>
   );
 }
@@ -64,17 +64,17 @@ export function SettlementCard({ s, showGroup = true }: { s: Settlement; showGro
           <Text className="text-[15px] font-medium text-ink" numberOfLines={2}>
             {nm(s.fromId, true)} {status === 'pending' ? (s.fromId === me ? 'say you paid' : 'says they paid') : 'paid'} {nm(s.toId, false)}
           </Text>
-          <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>{when}, {s.method}{showGroup ? `, ${where}` : ''}</Text>
+          <Text className="mt-0.5 text-[13px] text-muted" numberOfLines={1}>{when}, {s.method}{showGroup ? `, ${where}` : ''}</Text>
         </View>
         <View className="ml-2 items-end">
           <Text className="text-sm font-semibold text-ink">{formatMoney(s.amount, s.currency)}</Text>
-          <Text className="text-[11px] text-muted">{s.currency}</Text>
+          <Text className="text-[12px] text-muted">{s.currency}</Text>
         </View>
       </View>
       <View className="ml-[88px] mt-2">
         <StatusChip status={status} />
-        {!!s.note && <Text className="mt-1.5 text-[13px] text-muted">“{s.note}”</Text>}
-        {status === 'pending' && s.toId !== me && <Text className="mt-1.5 text-xs text-muted">Waiting for {nm(s.toId, true)} to confirm. It doesn’t change balances until then.</Text>}
+        {!!s.note && <Text className="mt-1.5 text-[14px] text-muted">“{s.note}”</Text>}
+        {status === 'pending' && s.toId !== me && <Text className="mt-1.5 text-[13px] text-muted">Waiting for {nm(s.toId, true)} to confirm. It doesn’t change balances until then.</Text>}
       </View>
       {canRespond(me, s) && (
         <View className="mt-3 flex-row gap-2">

@@ -67,7 +67,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
                 <View className={`${on.length ? '-ml-1.5' : ''} h-[30px] w-[30px] items-center justify-center rounded-full bg-brand-soft`}>
                   <Icon name="add" size={18} color="#447acb" />
                 </View>
-                <Text className={`ml-2 flex-1 text-[13px] ${on.length ? 'text-muted' : 'text-brand'}`} numberOfLines={1}>{summary}</Text>
+                <Text className={`ml-2 flex-1 text-[14px] ${on.length ? 'text-muted' : 'text-brand'}`} numberOfLines={1}>{summary}</Text>
               </Pressable>
             );
           })()}
@@ -89,7 +89,7 @@ export function ItemSplitEditor({ state, onChange, currency, people, name, onAdd
       </View>
       {people && name && (
         <>
-          <Text className="mt-2 text-[13px] text-muted">Tax, service and discount are shared</Text>
+          <Text className="mt-2 text-[14px] text-muted">Tax, service and discount are shared</Text>
           <Segmented value={state.allocation} onChange={(allocation) => onChange({ ...state, allocation })}
             options={[{ value: 'proportional', label: 'By what each had' }, { value: 'manual', label: 'By hand' }]} />
           {state.allocation === 'manual' && people.map((p) => (

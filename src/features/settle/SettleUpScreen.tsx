@@ -97,8 +97,8 @@ export default function SettleUpScreen() {
         <Avatar user={user(c.to)} size={32} />
         <View className="ml-3 flex-1">
           <Text className="text-sm text-ink"><Text className="font-medium">{nm(c.from)}</Text> {c.from === me ? 'pay' : 'pays'} <Text className="font-medium">{c.to === me ? 'you' : nm(c.to)}</Text></Text>
-          <Text className="mt-0.5 text-[13px] text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
-          {pendingFor(c) > 0 && <Text className="mt-0.5 text-[13px] text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
+          <Text className="mt-0.5 text-[14px] text-muted">{c.groupId ? groups.find((g) => g.id === c.groupId)?.name : 'Non-group'}</Text>
+          {pendingFor(c) > 0 && <Text className="mt-0.5 text-[14px] text-brand">{formatMoney(pendingFor(c), c.currency)} reported, waiting for confirmation</Text>}
         </View>
         <Text className="ml-2 text-right text-sm font-semibold text-ink">{formatMoney(c.amount, c.currency)}</Text>
       </Pressable>
@@ -111,7 +111,7 @@ export default function SettleUpScreen() {
         {/* The amount first: several payments are each settled in full; one payment can be partial */}
         {chosen.length > 1 && (
           <View className="mb-4 items-center rounded-xl bg-surface py-5">
-            <Text className="text-[13px] text-muted">{chosen.length} payments, each in full</Text>
+            <Text className="text-[14px] text-muted">{chosen.length} payments, each in full</Text>
             {/* never added across currencies: one total per currency */}
             <Text className="mt-1 text-center text-[28px] font-semibold tracking-tight text-ink">{manyTotals.map(([cur, v]) => formatMoney(v, cur)).join(' + ')}</Text>
           </View>
@@ -135,7 +135,7 @@ export default function SettleUpScreen() {
 
         <SectionTitle>{candidates.length > 1 ? 'Choose one or more payments' : 'Payment'}</SectionTitle>
         {candidates.map(listItem)}
-        <Text className="mt-2 text-[13px] text-muted">
+        <Text className="mt-2 text-[14px] text-muted">
           {sel ? (willBe === 'pending'
             ? `${nm(sel.to)} confirms this before it counts towards balances.`
             : sel.to === me ? 'You’re the recipient, so this counts straight away.' : `${nm(sel.to)} isn’t on fracX, so this counts straight away.`)

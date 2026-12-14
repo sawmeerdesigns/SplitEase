@@ -84,7 +84,7 @@ export default function AddFriendScreen() {
         <View className="mt-4">
           {session?.mode !== 'cloud' && <Field label="Name" value={name} onChangeText={setName} placeholder="Friend's name" autoFocus returnKeyType="next" />}
           <Field label="Email" value={email} onChangeText={setEmail} placeholder="friend@example.com" autoCapitalize="none" keyboardType="email-address" returnKeyType="done" onSubmitEditing={save} />
-          {session?.mode === 'cloud' && <Text className="mb-3 text-xs text-muted">They need a fracX account so expenses sync to them. No account? Add them as a guest.</Text>}
+          {session?.mode === 'cloud' && <Text className="mb-3 text-[13px] text-muted">They need a fracX account so expenses sync to them. No account? Add them as a guest.</Text>}
           {!!error && <Banner ok={false} text={error} />}
         </View>
       )}

@@ -80,8 +80,8 @@ function Bell() {
     <View>
       <IconButton icon="notifications" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} onPress={() => router.push('/notifications')} />
       {unread > 0 && (
-        <View pointerEvents="none" className="absolute right-1 top-1 h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1">
-          <Text className="text-[10px] font-semibold text-canvas">{unread > 9 ? '9+' : unread}</Text>
+        <View pointerEvents="none" className="absolute right-0.5 top-0.5 h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1">
+          <Text className="text-[12px] font-semibold text-canvas">{unread > 9 ? '9+' : unread}</Text>
         </View>
       )}
     </View>

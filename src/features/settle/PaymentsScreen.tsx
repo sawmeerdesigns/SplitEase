@@ -36,7 +36,7 @@ export default function PaymentsScreen() {
         <>
           <SectionTitle>Waiting for confirmation ({waiting.length})</SectionTitle>
           {waiting.map((s) => <SettlementCard key={s.id} s={s} />)}
-          {session?.mode === 'demo' && <Text className="mb-2 text-[13px] text-muted">Demo workspace: the other people aren’t real accounts, so these stay pending.</Text>}
+          {session?.mode === 'demo' && <Text className="mb-2 text-[14px] text-muted">Demo workspace: the other people aren’t real accounts, so these stay pending.</Text>}
         </>
       )}
       {settlements.length > pending.length && (
