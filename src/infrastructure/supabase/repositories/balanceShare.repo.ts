@@ -130,5 +130,21 @@ export async function refreshBalanceShares(): Promise<void> {
 
 /** Anyone, signed in or not: one link by its token, or null (wrong token, or sharing was stopped). */
 export async function fetchBalanceShare(token: string): Promise<PublicBalanceShare | null> {
+  if (token.startsWith(DEMO_PREFIX)) return demoBalanceShare(token);
   return check(await db().rpc('get_balance_share', { p_token: token })) as PublicBalanceShare | null;
+}
+
+// The demo workspace never reaches the server, so its "link" is built on this device: same page, demo numbers.
+const DEMO_PREFIX = 'demo~';
+export const demoShareToken = (kind: ShareKind, subjectId: string) => `${DEMO_PREFIX}${kind}~${subjectId}`;
+function demoBalanceShare(token: string): PublicBalanceShare | null {
+  const [, kind, subjectId] = token.split('~') as [string, ShareKind, string];
+  const payload = useStore.getState().session?.mode === 'demo' ? build(kind, subjectId) : null;
+  if (!payload) return null;
+  const qr: SharedQrs = {};
+  for (const payee of linkPayees(kind, subjectId)) {
+    const p = useStore.getState().paymentProfiles.find((x) => x.userId === payee.id);
+    if (p?.qrUri?.startsWith('data:')) qr[payee.name] = { provider: p.providerName, name: p.accountDisplayName, image: p.qrUri };
+  }
+  return { ...payload, qr, updated_at: new Date().toISOString() };
 }

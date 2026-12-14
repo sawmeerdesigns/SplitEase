@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useStore } from '@/store';
 import { WEB_URL } from '@/config/env';
 import { formatMoney } from '@/core/money/currency';
 import { balanceShareText, friendShare, groupShare } from '@/core/sharing/balanceShare';
-import { knownShareToken, linkPayees, linkQrNames, shareBalance, stopBalanceShare, type ShareKind } from '@/infrastructure/supabase/repositories/balanceShare.repo';
+import { demoShareToken, knownShareToken, linkPayees, linkQrNames, shareBalance, stopBalanceShare, type ShareKind } from '@/infrastructure/supabase/repositories/balanceShare.repo';
 import { Text } from '@/shared/components/Text';
 import { Icon } from '@/shared/components/icons';
 import { Banner, Button, confirm } from '@/shared/components/ui';
@@ -161,8 +162,9 @@ function ShareBalanceSheet({ kind, subjectId, onClose }: { kind: ShareKind; subj
 
         {step.at === 'local' && (
           <>
-            <Text className="text-sm text-muted">Links need a fracX account. You can still share who pays whom as text</Text>
-            <Button icon="share-social" title="Share as text" onPress={shareText} />
+            <Text className="text-sm text-muted">This is demo data, so there’s no public link. Open the page your friends would see, or share who pays whom as text</Text>
+            <Button icon="link" title="See the link page" onPress={() => { onClose(); router.push(`/b/${demoShareToken(kind, subjectId)}`); }} />
+            <Button variant="secondary" icon="share-social" title="Share as text" onPress={shareText} />
           </>
         )}
         {msg && <Banner ok={msg.ok} text={msg.text} />}
