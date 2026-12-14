@@ -156,3 +156,19 @@ export async function setNewPassword(password: string) {
   const { error } = await db().auth.updateUser({ password });
   if (error) throw error;
 }
+
+/** Whether this account signs in with an email and password (then changing it asks for the current one). Google-only: false. */
+export async function hasEmailPassword(): Promise<boolean> {
+  const { data } = await db().auth.getUser();
+  return !!data.user?.identities?.some((i) => i.provider === 'email');
+}
+
+/** Change my password; with `current`, it's checked first by signing in with it (same account, a fresh session). */
+export async function changePassword(current: string | null, next: string) {
+  if (current !== null) {
+    const { data } = await db().auth.getUser();
+    const { error } = await db().auth.signInWithPassword({ email: data.user?.email ?? '', password: current });
+    if (error) throw new Error('Your current password isn’t right');
+  }
+  await setNewPassword(next);
+}

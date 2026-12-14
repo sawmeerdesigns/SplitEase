@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useMe, useStore, useUser } from '@/store';
 import { setAvatarRemote, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
-import { setNewPassword } from '@/infrastructure/supabase/repositories/auth.repo';
+import { changePassword, hasEmailPassword } from '@/infrastructure/supabase/repositories/auth.repo';
 import { Text } from '@/shared/components/Text';
 import { Avatar, Banner, Button, Card, Field, confirm, relDate } from '@/shared/components/ui';
 import { haptics } from '@/infrastructure/haptics';
@@ -104,17 +104,23 @@ export function ProfileCard() {
 
 /** Signed in with a cloud account: set a new password (Supabase checks the session). `plain` drops the card, for use inside a Disclosure. */
 export function ChangePassword({ plain }: { plain?: boolean } = {}) {
+  // Email accounts confirm the current password first; Google-only accounts have none to give
+  const [needsCurrent, setNeedsCurrent] = useState<boolean | null>(null);
+  useEffect(() => { hasEmailPassword().then(setNeedsCurrent, () => setNeedsCurrent(false)); }, []);
+  const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const save = async () => {
     setMsg(null);
-    if (password.length < 6) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 6 characters' }); }
-    if (password !== again) { haptics.warn(); return setMsg({ ok: false, text: 'The two passwords don’t match' }); }
+    if (needsCurrent && !current) { haptics.warn(); return setMsg({ ok: false, text: 'Enter your current password' }); }
+    if (password.length < 6) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 6 characters for the new password' }); }
+    if (password !== again) { haptics.warn(); return setMsg({ ok: false, text: 'The new password and its confirmation don’t match' }); }
     setBusy(true);
     try {
-      await setNewPassword(password);
+      await changePassword(needsCurrent ? current : null, password);
+      setCurrent('');
       setPassword('');
       setAgain('');
       haptics.success();
@@ -129,10 +135,11 @@ export function ChangePassword({ plain }: { plain?: boolean } = {}) {
   const Wrap = plain ? View : Card;
   return (
     <Wrap>
+      {needsCurrent && <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />}
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
-      <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
+      <Field label="Confirm new password" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
       {msg && <Banner ok={msg.ok} text={msg.text} />}
-      <Button variant="secondary" title="Change password" pending={busy && 'Saving…'} onPress={save} />
+      <Button variant="secondary" title="Change password" disabled={needsCurrent === null} pending={busy && 'Saving…'} onPress={save} />
     </Wrap>
   );
 }

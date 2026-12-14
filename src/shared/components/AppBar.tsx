@@ -1,16 +1,18 @@
 import type { ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { Button, IconButton } from './ui';
 import { Logo } from './Logo';
+import { Icon } from './icons';
+import { haptics } from '@/infrastructure/haptics';
 import { useStore } from '@/store';
 import { visibleNotifications } from '@/core/notifications/notifications';
 import { useDesktop } from '../hooks/useDesktop';
 
 /**
- * The one top app bar for every screen: back (when there's somewhere to go), title, search.
+ * The one top app bar for every screen: back (when there's somewhere to go), title, search; the bell on Home only.
  * `children` replaces the title, e.g. the search field on the search screen.
  */
 export function AppBar({ title, onBack: onBackProp, search: searchProp = true, bell: bellProp = false, actions, children, sidebarPage }: { title?: string; onBack?: () => void; search?: boolean; bell?: boolean; actions?: ReactNode; children?: ReactNode; sidebarPage?: boolean }) {
@@ -25,10 +27,23 @@ export function AppBar({ title, onBack: onBackProp, search: searchProp = true, b
     <View style={{ paddingTop: insets.top }} className="bg-canvas">
       {/* Desktop: the title starts 16px in, on the search bar's left edge and the page content's */}
       <View className={`h-14 flex-row items-center ${desktop ? (onBack ? 'pl-1.5 pr-4' : 'px-4') : 'px-2'}`}>
-        {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : !desktop && <View className="w-2" />}
-        <View className={`flex-1 ${onBack ? 'ml-1' : desktop ? '' : 'ml-2'} ${search ? '' : 'mr-2'}`}>
-          {children ?? <Text numberOfLines={1} className="text-[20px] font-semibold tracking-tight text-ink">{title}</Text>}
-        </View>
+        {onBack && !children ? (
+          // Back and the title are one target: tapping "‹ Activity" anywhere goes back, not only the arrow
+          <View className={`flex-1 flex-row ${search ? '' : 'mr-2'}`}>
+            <Pressable onPress={() => { haptics.select(); onBack(); }} accessibilityRole="button" accessibilityLabel={title ? `Back, ${title}` : 'Back'}
+              hitSlop={4} className="h-12 max-w-full flex-row items-center rounded-full pr-3 active:bg-surface">
+              <View className="h-12 w-12 items-center justify-center"><Icon name="chevron-back" size={24} color="#faf9f7" /></View>
+              <Text numberOfLines={1} className="ml-1 flex-shrink text-[20px] font-semibold tracking-tight text-ink">{title}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : !desktop && <View className="w-2" />}
+            <View className={`flex-1 ${onBack ? 'ml-1' : desktop ? '' : 'ml-2'} ${search ? '' : 'mr-2'}`}>
+              {children ?? <Text numberOfLines={1} className="text-[20px] font-semibold tracking-tight text-ink">{title}</Text>}
+            </View>
+          </>
+        )}
         {actions}
         {bell && <Bell />}
         {search && <IconButton icon="search" label="Search" onPress={() => router.push('/search')} />}
@@ -97,5 +112,5 @@ export function appHeader({ navigation, route, options, back }: HeaderProps) {
     ) : undefined;
   // Public links: the brand instead of a page title (the page's own heading says what it is), and a way in
   if (PUBLIC_LINKS.has(route.name)) return <PublicBar />;
-  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name) && !PUBLIC_LINKS.has(route.name)} bell={TAB_ROOTS.has(route.name)} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
+  return <AppBar title={options.title ?? ''} onBack={onBack} search={!NO_SEARCH.has(route.name) && !PUBLIC_LINKS.has(route.name)} bell={route.name === 'index'} actions={actions} sidebarPage={SIDEBAR_PAGES.has(route.name)} />;
 }

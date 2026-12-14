@@ -42,24 +42,7 @@ export default function GroupsScreen() {
   useScrollToTop(list);
   const nonGroup = Object.entries(fb).flatMap(([friend, f]) => f.lines.filter((l) => !l.groupId).map((l) => ({ friend, amount: l.amount, currency: l.currency })));
 
-  if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your groups" />;
-
-  return (
-    <Animated.FlatList
-      itemLayoutAnimation={motion.layout}
-      ref={list}
-      className="flex-1 bg-canvas"
-      contentContainerClassName="p-4 pb-32"
-      data={groups}
-      keyExtractor={(g) => g.id}
-      ListHeaderComponent={
-        groups.length ? (
-          <Text className="mb-2 text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
-        ) : undefined
-      }
-      ListFooterComponent={
-        nonGroup.length ? (
-          <View className="mt-3">
+  const nonGroupCard = nonGroup.length ? (
             <Card onPress={() => router.push('/(tabs)/friends')}>
               <View className="flex-row items-center">
                 <View className="h-12 w-12 items-center justify-center rounded-xl bg-surface-2"><Icon name="swap-horizontal" size={22} /></View>
@@ -71,17 +54,33 @@ export default function GroupsScreen() {
               </View>
               {lines([...nonGroup].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)))}
             </Card>
-          </View>
-        ) : undefined
+  ) : null;
+
+  if (loading) return <FirstLoad state={loading} skeleton={<GroupsSkeleton />} what="Your groups" />;
+
+  return (
+    <Animated.FlatList
+      itemLayoutAnimation={motion.layout}
+      ref={list}
+      className="flex-1 bg-canvas"
+      contentContainerClassName={`p-4 pb-32 ${groups.length ? '' : 'flex-grow'}`}
+      data={groups}
+      keyExtractor={(g) => g.id}
+      ListHeaderComponent={
+        groups.length ? (
+          <Text className="mb-2 text-[13px] font-medium text-muted">{groups.length} {groups.length === 1 ? 'group' : 'groups'}</Text>
+        ) : nonGroupCard ?? undefined
       }
+      // With groups, the one-on-one card closes the list; with none, it leads and the empty state sits under it
+      ListFooterComponent={groups.length && nonGroupCard ? <View className="mt-3">{nonGroupCard}</View> : undefined}
       ListEmptyComponent={
         <Empty
           icon="people"
           title="No groups yet"
           body="Make one for a flat, a trip or a lunch crew and split costs in seconds"
           action={{ label: 'Start a group', onPress: () => router.push('/group/new') }}
-          // The non-group card follows: don't push it under the tab bar with a screen-height spacer
-          inline={nonGroup.length > 0}
+          // Centred in the space left under the non-group card (or the whole screen without one)
+          fill
         />
       }
       ItemSeparatorComponent={() => <View className="h-3" />}

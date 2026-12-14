@@ -7,7 +7,7 @@ import { localDate } from '@/core/sharing/expenseSummary';
 import { signOut } from '@/infrastructure/supabase/repositories/auth.repo';
 import { syncNow, updateProfileRemote } from '@/infrastructure/supabase/repositories/sync.repo';
 import { Text } from '@/shared/components/Text';
-import { Button, Card, Disclosure, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
+import { Button, Disclosure, SectionTitle, Segmented, Toggle, confirm, notify } from '@/shared/components/ui';
 import { PaymentQrEditor } from './PaymentQrEditor';
 import { ProfileQr } from './ProfileQr';
 import { ChangePassword, ProfileCard } from './ProfileEditor';
@@ -125,18 +125,22 @@ export default function AccountScreen() {
     <ScrollView ref={scroll} className="flex-1 bg-canvas" contentContainerClassName="p-4 pb-32">
       <ProfileCard />
 
-      <SectionTitle>Appearance</SectionTitle>
-      <Segmented value={s.theme} onChange={s.setTheme}
-        options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+      {/* Every section stays folded until tapped, so the page reads as a short list */}
+      <Disclosure title="Appearance" summary={{ system: 'Same as your phone', light: 'Light', dark: 'Dark' }[s.theme]}>
+        <Segmented value={s.theme} onChange={s.setTheme}
+          options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+      </Disclosure>
 
-      <SectionTitle>Your QR</SectionTitle>
-      <ProfileQr />
+      <Disclosure title="Your QR" summary="Friends scan it to add you">
+        <ProfileQr />
+      </Disclosure>
 
-      <SectionTitle>Your payment QR</SectionTitle>
-      <PaymentQrEditor />
+      <Disclosure title="Your payment QR" summary="Shown to people who owe you">
+        <PaymentQrEditor />
+      </Disclosure>
 
-      <SectionTitle>Notifications</SectionTitle>
-      <Card className="py-1">
+      <Disclosure title="Notifications" summary="What you’re told about">
+      <View>
         {PREFS.map(([key, label, sub], i) => (
           <View key={key} className="min-h-14 flex-row items-center py-2">
             <View className="flex-1 pr-3">
@@ -146,8 +150,9 @@ export default function AccountScreen() {
             <Toggle value={s.notificationPrefs[key]} onValueChange={(v) => saveSetting({ notificationPrefs: { ...s.notificationPrefs, [key]: v } })} accessibilityLabel={label} />
           </View>
         ))}
-      </Card>
+      </View>
       {s.session?.mode === 'demo' && <Text className="mt-2 text-xs text-muted">Demo: preferences filter the sample notifications on this device.</Text>}
+      </Disclosure>
 
       {/* Occasional tasks stay folded until asked for */}
       {s.session?.mode === 'cloud' && (
