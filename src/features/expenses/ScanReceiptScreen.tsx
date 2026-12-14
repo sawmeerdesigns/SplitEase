@@ -144,8 +144,16 @@ export default function ScanReceiptScreen() {
 
         {stage === 'review' && (
           <View>
-            {/* What the reader wasn't sure of: things to check against the photo, not errors */}
-            {notes.map((n) => <Banner key={n} ok={false} note text={n} />)}
+            {/* A total that doesn't add up comes first, in red, and only while it doesn't; it updates as prices are fixed */}
+            {total > 0 && computed !== total && (
+              <>
+                <Banner ok={false} text={`The items add up to ${fmt(computed)}, but the receipt total is ${fmt(total)}. Recheck the prices against the receipt, or use the items’ total.`} />
+                {computed > 0 && <Button small variant="secondary" title={`Use ${fmt(computed)}, the items’ total`} onPress={() => setTotalText(minorToInput(computed))} />}
+              </>
+            )}
+            {/* What the reader wasn't sure of: things to check against the photo, not errors. The scanner's own
+                total check is left out: the red line above says the same and stays current */}
+            {notes.filter((n) => !n.startsWith('The printed total')).map((n) => <Banner key={n} ok={false} note text={n} />)}
             <SectionTitle>Merchant and date</SectionTitle>
             <Field value={items.merchant} onChangeText={(merchant) => setItems({ ...items, merchant })} placeholder="Merchant" maxLength={120} accessibilityLabel="Merchant" />
             <Field value={day} onChangeText={setDay} placeholder="Date YYYY-MM-DD (optional)" maxLength={10} keyboardType="numbers-and-punctuation" accessibilityLabel="Receipt date" />
@@ -159,11 +167,7 @@ export default function ScanReceiptScreen() {
               <Input value={totalText} onChangeText={setTotalText} keyboardType="decimal-pad" placeholder="0.00"
                 accessibilityLabel="Receipt total" className="h-full flex-1 text-[20px] font-semibold text-ink" />
             </View>
-            {total > 0 && (computed === total
-              ? <Banner ok text="Items + tax + service − discount match the total" />
-              // After the items: a real mismatch to fix before going on, so red (the notes above the receipt stay grey)
-              : <Banner ok={false} text={`The items add up to ${fmt(computed)}, but the receipt total is ${fmt(total)}. Recheck the prices against the receipt, or use the items’ total.`} />)}
-            {computed > 0 && computed !== total && <Button small variant="secondary" title={`Use ${fmt(computed)}, the items’ total`} onPress={() => setTotalText(minorToInput(computed))} />}
+            {total > 0 && computed === total && <Banner ok text="Items + tax + service − discount match the total" />}
 
             <View className="mt-6 gap-3">
               {!!error && <Banner ok={false} text={error} />}
