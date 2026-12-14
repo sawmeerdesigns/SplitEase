@@ -1,6 +1,7 @@
 // Stand-ins for react-native, expo-linking, expo-web-browser, AsyncStorage, infrastructure/supabase/client and shared/components/ui under node:test.
 // The fake Supabase client sends every awaited call to globalThis.__handler(op) and logs it in globalThis.__log.
 export const AppState = { addEventListener() {} };
+export const Platform = { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default };
 export const createURL = () => 'fracx://';
 const mem = new Map();
 export default { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v), removeItem: async (k) => void mem.delete(k) };
@@ -13,7 +14,7 @@ const call = (op) => { globalThis.__log.push(op); return Promise.resolve(globalT
 function table(name) {
   const op = { table: name, kind: 'select', filters: [] };
   const b = {
-    select() { return b; },
+    select(columns) { op.columns = columns; return b; },
     upsert(row, opts) { Object.assign(op, { kind: 'upsert', row, opts }); return b; },
     update(row) { Object.assign(op, { kind: 'update', row }); return b; },
     insert(row) { Object.assign(op, { kind: 'insert', row }); return b; },

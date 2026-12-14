@@ -39,7 +39,7 @@ In Xcode, pick a simulator and press ▶. To run on a physical iPhone, go to Sig
 npm run build:web                # → dist/  (static SPA + PWA manifest; uses .env, for production use npm run build:production)
 npx serve dist -s                # or any static host: Netlify, Vercel, S3, Supabase Storage
 ```
-On an iPhone, open the URL in Safari, then Share → **Add to Home Screen**. It runs full-screen with its own icon. Any static host works if it rewrites unknown paths to `/index.html`; `vercel.json` does this for Vercel (guide, section 7).
+On an iPhone, open the URL in Safari, then Share → **Add to Home Screen**. It runs full-screen with its own icon. Each route is pre-rendered to its own HTML file. A static host needs clean URLs and the rewrites in `vercel.json`, which sets this up for Vercel (guide, section 7).
 
 ## Cloud sync (Supabase)
 

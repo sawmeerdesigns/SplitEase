@@ -1,6 +1,7 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import type { Activity, ActivityType, AppNotification, Currency, Expense, Group, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';
 import { buildDemoWorkspace } from '@/demo';
 import { uid } from '@/core/ids/id';
@@ -82,8 +83,19 @@ const empty: Data = { users: [], groups: [], expenses: [], settlements: [], acti
 export const COLORS = ['#DB2777', '#2563EB', '#9333EA', '#EA580C', '#0891B2', '#4F46E5'];
 const now = () => new Date().toISOString();
 
+/**
+ * React hydrates a pre-rendered web page against the store's starting state. The web has already read the saved
+ * data by then, so it hydrates against that instead: a signed-out visitor's page then matches the pre-render.
+ */
+const hydrateFromSaved = <T,>(creator: StateCreator<T, [], [['zustand/persist', unknown]]>): StateCreator<T, [], [['zustand/persist', unknown]]> =>
+  (set, get, api) => {
+    const state = creator(set, get, api);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') api.getInitialState = api.getState;
+    return state;
+  };
+
 export const useStore = create<State>()(
-  persist(
+  hydrateFromSaved(persist(
     (set, get) => {
       const me = () => get().session!.userId;
       const touch = (...ids: string[]) => set((s) => ({ dirty: [...new Set([...s.dirty, ...ids])] }));
@@ -107,7 +119,7 @@ export const useStore = create<State>()(
         theme: 'system',
         hiddenFriendIds: [],
         lastSyncedAt: null,
-        hydrated: false,
+        hydrated: Platform.OS === 'web' && typeof window === 'undefined', // the web build's pre-rendered pages: nothing to load, render signed out
         syncState: 'idle',
         dirty: [],
 
@@ -301,12 +313,16 @@ export const useStore = create<State>()(
     {
       // The app's name before it became fracX. Kept: a new key would sign everyone out and drop unsynced changes.
       name: 'splitease-v1',
-      storage: createJSONStorage(() => AsyncStorage),
+      // The web reads localStorage directly (the same keys AsyncStorage used there), so saved data is in place on the
+      // first render and it matches the pre-rendered page. No window: the web build's page pre-render, nothing stored.
+      storage: createJSONStorage(() => (Platform.OS === 'web' ? window.localStorage : AsyncStorage)),
       partialize: ({ hydrated, syncState, ...rest }) => rest,
       // NPR only for now: a display currency saved by an older build is reset.
-      onRehydrateStorage: () => () => useStore.setState({ hydrated: true, defaultCurrency: 'NPR' }),
+      merge: (saved, current) => ({ ...current, ...(saved as Partial<State>), hydrated: true, defaultCurrency: 'NPR' }),
+      // Storage that can't be read still opens the app (the web reads it during create, before useStore exists).
+      onRehydrateStorage: () => (_, error) => { if (error) setTimeout(() => useStore.setState({ hydrated: true })); },
     },
-  ),
+  )),
 );
 
 export const useMe = () => useStore((s) => s.session?.userId ?? '');

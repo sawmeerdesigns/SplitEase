@@ -14,6 +14,7 @@ import { cssInterop } from 'nativewind';
 import { SPRING, useMotion } from './motion';
 import { useColors } from '@/shared/theme';
 import { useDesktop } from '../hooks/useDesktop';
+import { useHydrated } from '../hooks/useHydrated';
 
 /** Press feedback: the whole control dips slightly while a finger is on it. */
 function usePressScale(to: number) {
@@ -257,12 +258,13 @@ export function Empty({ icon, title, body, action, fill, inline }: {
   inline?: boolean;
 }) {
   const { height } = useWindowDimensions();
+  const hydrated = useHydrated();
   const m = useMotion();
   const desktop = useDesktop();
   return (
     // By default most of the window minus the app bar and tab bar (desktop: top bar, title and page padding),
     // so the block sits in the visual centre
-    <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, height - (desktop ? 180 : 200)) }}>
+    <View className={`items-center justify-center px-8 ${fill ? 'flex-1 py-8' : inline ? 'py-12' : ''}`} style={fill || inline ? undefined : { minHeight: Math.max(320, (hydrated ? height : 0) - (desktop ? 180 : 200)) }}>
       {/* Classes on a plain View: NativeWind doesn't style reanimated's Animated.View */}
       <Animated.View entering={m.reduced ? m.fade : m.enter(0)}><View className="items-center">
         <View className="h-16 w-16 items-center justify-center rounded-full bg-surface-2"><Icon name={icon} size={28} color="#faf9f7" /></View>

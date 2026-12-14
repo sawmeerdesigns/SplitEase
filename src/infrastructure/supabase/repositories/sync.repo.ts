@@ -5,7 +5,7 @@ import { notify } from '@/shared/components/ui';
 import { COLORS, useStore, type Data } from '@/store';
 import { parsePrefs } from '@/core/notifications/notifications';
 import type { Activity, AppNotification, BillItem, Comment, Currency, Expense, Group, ItemSplit, NotificationPrefs, PaymentProfile, Settlement, User } from '@/core/types';
-import { db, check } from './db';
+import { db, check, notAPhoto, photoUpload } from './db';
 import { pushExpense } from './expenses.repo';
 import { pushGroupPhoto, signUrls } from './storage.repo';
 import { scheduleSync } from '@/infrastructure/sync/sync';
@@ -185,7 +185,9 @@ export async function setAvatarRemote(uri: string | null): Promise<string | unde
     return undefined;
   }
   const blob = await (await fetch(uri)).blob();
-  check(await db().storage.from('avatars').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
+  const opts = await photoUpload(blob);
+  if (!opts) throw notAPhoto();
+  check(await db().storage.from('avatars').upload(path, blob, opts));
   check(await db().from('profiles').update({ avatar_path: path }).eq('id', me));
   return (await signUrls('avatars', [path]))[path];
 }
@@ -195,10 +197,27 @@ const KEYS: Record<string, string[]> = {
   expense_receipts: ['expense_id'], receipt_item_assignments: ['item_id', 'user_id', 'guest_id'],
   group_members: ['group_id', 'user_id', 'guest_id'], expense_payers: ['expense_id', 'user_id', 'guest_id'], expense_splits: ['expense_id', 'user_id', 'guest_id'],
 };
+/** Only the columns the app reads (pull below), so columns it doesn't use never cost a download. */
+const COLS: Record<string, string> = {
+  groups: 'id,name,emoji,color,currency,simplify_debts,created_at,created_by,photo_path',
+  group_members: 'group_id,user_id,guest_id',
+  expenses: 'id,group_id,description,category,amount,currency,original_amount,original_currency,exchange_rate,split_mode,split_inputs,payer_inputs,date,notes,receipt_url,recurring,last_recurred_at,created_by,deleted_at',
+  expense_payers: 'expense_id,user_id,guest_id,amount',
+  expense_splits: 'expense_id,user_id,guest_id,amount',
+  expense_comments: 'id,expense_id,user_id,text,created_at',
+  settlements: 'id,group_id,from_id,from_guest_id,to_id,to_guest_id,amount,currency,method,date,status,note,created_by,confirmed_at,rejected_at',
+  activity: 'id,type,text,at,user_id,group_id,expense_id,category',
+  guest_profiles: 'id,display_name,created_by,note,linked_profile_id',
+  notifications: 'id,type,title,message,created_at,read_at,settlement_id,group_id,expense_id',
+  payment_profiles: 'user_id,provider_name,account_display_name,qr_path',
+  expense_receipts: 'expense_id,merchant,tax,service_charge,discount,allocation,manual_extras',
+  receipt_items: 'id,receipt_id,name,quantity,total_price,position',
+  receipt_item_assignments: 'item_id,user_id,guest_id,portion',
+};
 async function fetchAll(table: string): Promise<any[]> {
   const out: any[] = [];
   for (let from = 0; ; from += 1000) {
-    let q = db().from(table).select('*');
+    let q = db().from(table).select(COLS[table]);
     for (const k of KEYS[table] ?? ['id']) q = q.order(k); // primary-key order keeps page boundaries stable
     const rows = check(await q.range(from, from + 999)) as any[];
     out.push(...rows);

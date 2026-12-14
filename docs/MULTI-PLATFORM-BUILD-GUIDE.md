@@ -144,10 +144,11 @@ How signing is wired: `plugins/withReleaseSigning.js` (registered in `app.json`)
 
 ## 7. Web on Vercel
 
-`app.json` has `web.output: "single"`, so `expo export -p web` builds a **single-page app** (one `index.html`, client-side routing). `vercel.json` therefore sends every path that isn't a real file to `/`, as in [Expo's publishing guide](https://docs.expo.dev/guides/publishing-websites/):
+`app.json` has `web.output: "static"`, so `expo export -p web` pre-renders every route to its own HTML file (`welcome.html`, `group/[id].html` and so on), signed out. The landing page's text and images show before any JavaScript runs; the app then takes over in the browser. `src/app/+html.tsx` is the page around every route (title, link-preview tags). `vercel.json` serves them with clean URLs, sends the dynamic routes to their pre-rendered pages, and everything else to `/`:
 ```json
-{ "buildCommand": "npm run build:vercel", "outputDirectory": "dist", "rewrites": [{ "source": "/:path*", "destination": "/" }] }
+{ "cleanUrls": true, "rewrites": [{ "source": "/group/:id", "destination": "/group/[id].html" }, …, { "source": "/:path*", "destination": "/" }] }
 ```
+Code that runs while a page renders must not touch `window`, `localStorage` or the window size directly, because the pre-render has none of them. Read them in an effect, or behind `useHydrated()` (`src/shared/hooks/useHydrated.ts`), so the browser's first render matches the pre-rendered page. The theme pre-renders dark. Signed-in visitors see one logged "hydration" error per load (React redraws from the signed-out page); that is expected.
 
 **Set up (once):**
 1. Push the branch you deploy (normally `main`, per the branch workflow) to GitHub. At https://vercel.com, click **Add New → Project** and import the repository. The root directory is the repository root, the one with `package.json`. Framework preset: **Other**. Build command and output directory come from `vercel.json`. Node.js version: the newest LTS Vercel offers.
@@ -158,7 +159,9 @@ How signing is wired: `plugins/withReleaseSigning.js` (registered in `app.json`)
    Vercel has no `.env.production` (it's git-ignored), so `build:vercel` validates these with the same rules and fails the deploy if they're missing or local. With only one database, any **Preview** deployment you give these variables also writes to production data. Leave them unset for Preview unless you mean that.
 3. Deploy. Then add the Vercel domain to Supabase **Site URL** and **Redirect URLs** (`https://<domain>/reset-password`), as in section 3.4.
 
-To test the production web build locally: `npm run build:production`, then `npx serve dist -s`.
+To test the production web build locally: `npm run build:production`, then `npx serve dist` (it serves clean URLs like Vercel).
+
+**Slow-phone check.** Lighthouse's mobile run simulates a mid-range phone on slow 4G (4× slower CPU). With the local build served, run `npx lighthouse http://localhost:3000/welcome --only-categories=performance,accessibility` and again for `/login`. Last run, 15 Dec 2026, on a gzip-serving local copy: landing 91 performance (first paint 0.9 s, largest paint 3.4 s), sign-in 90. The single-page build that was live before scored 66 and 69 (first paint 2.6 s, largest paint 7.3 s). Run it after changes to the landing page, fonts or the start-up path.
 
 On an iPhone, the web app can also be added from Safari via **Share → Add to Home Screen**. That copy has no 7-day limit, but no receipt OCR (native only).
 

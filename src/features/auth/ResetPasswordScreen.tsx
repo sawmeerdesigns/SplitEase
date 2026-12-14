@@ -9,6 +9,7 @@ import { setNewPassword, startRecovery } from '@/infrastructure/supabase/reposit
 import { parseRecoveryUrl } from '@/core/auth/recovery';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Empty, Field, notify } from '@/shared/components/ui';
+import { useHydrated } from '@/shared/hooks/useHydrated';
 import { haptics } from '@/infrastructure/haptics';
 
 /** Opened by the emailed reset link (fracx://reset-password#…): checks the link, then sets a new password. */
@@ -21,6 +22,7 @@ export default function ResetPasswordScreen() {
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const started = useRef<string | null>(null);
+  const hydrated = useHydrated(); // the web pre-render can't see the link, so it shows the checking state
   const r = supabase ? parseRecoveryUrl(url) : null;
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function ResetPasswordScreen() {
   };
 
   const toLogin = { label: hasSession ? 'Back to the app' : 'Back to sign in', onPress: () => router.replace(hasSession ? '/' : '/login') };
+  if (!hydrated) return <View className="flex-1 bg-canvas"><Empty icon="hourglass" title="Checking your reset link" /></View>;
   if (!supabase) return <View className="flex-1 bg-canvas"><Empty icon="key" title="Password reset needs a cloud account" body="This build has no Supabase keys, so there are no passwords. The demo workspace needs none" action={toLogin} /></View>;
   if (state === 'checking') return <View className="flex-1 bg-canvas"><Empty icon="hourglass" title="Checking your reset link" /></View>;
   if (state === 'none') return <View className="flex-1 bg-canvas"><Empty icon="mail" title="Open the link from your email" body="Ask for a reset link on the sign-in screen, then open it on this device" action={toLogin} /></View>;

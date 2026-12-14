@@ -23,7 +23,7 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "output": "single",
+      "output": "static",
       "name": "fracX",
       "shortName": "fracX",
       "themeColor": "#121110",

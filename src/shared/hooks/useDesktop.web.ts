@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
+import { useHydrated } from './useHydrated';
 
 /** Wide web windows get the desktop shell (sidebar, dialogs, ⌘K). Below this the mobile tree renders untouched. */
 export const DESKTOP_MIN_WIDTH = 1024;
@@ -21,5 +22,6 @@ const failed = () => shellFailed;
 export const useDesktop = () => {
   const wide = useWindowDimensions().width >= DESKTOP_MIN_WIDTH;
   const shellBroken = useSyncExternalStore(subscribe, failed, failed);
-  return wide && !shellBroken;
+  const hydrated = useHydrated(); // pre-rendered pages are the phone layout
+  return wide && !shellBroken && hydrated;
 };

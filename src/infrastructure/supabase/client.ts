@@ -17,7 +17,7 @@ const timedFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer));
 };
 
-/** null when no keys are configured — the app then runs demo/offline only. */
-export const supabase = url && key
+/** null when no keys are configured (the app then runs demo/offline only), and in the web build's page pre-render. */
+export const supabase = url && key && typeof window !== 'undefined'
   ? createClient(url, key, { global: { fetch: timedFetch }, auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } })
   : null;

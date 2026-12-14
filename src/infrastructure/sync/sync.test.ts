@@ -163,3 +163,18 @@ test('an unchanged server fingerprint skips the full download; a changed one or 
   assert.ok(selects() > before, 'a refused change pulls to roll back');
   assert.ok(!useStore.getState().expenses.some((e) => e.description === 'Refused'), 'rolled back');
 });
+
+test('the full download names its columns, and each one exists in the schema', async () => {
+  fresh();
+  await syncNow();
+  const { readFileSync } = await import('node:fs');
+  const schema = readFileSync(new URL('../../../supabase/schema.sql', import.meta.url), 'utf8');
+  const pages = g.__log.filter((o: any) => o.kind === 'select' && o.range);
+  assert.equal(new Set(pages.map((o: any) => o.table)).size, 14, 'every synced table');
+  for (const o of pages) {
+    assert.ok(o.columns && o.columns !== '*', `${o.table} lists its columns`);
+    // the table's create statement plus any columns added to it later
+    const own = [...schema.matchAll(new RegExp(`create table (?:if not exists )?(?:public\\.)?${o.table}\\s*\\(([\\s\\S]*?)\\n\\);|alter table (?:public\\.)?${o.table}\\s+add column (?:if not exists )?(\\w+)`, 'g'))].map((m) => m[1] ?? m[2]).join('\n');
+    for (const c of o.columns.split(',')) assert.match(own, new RegExp(`(^|\\n)\\s*${c}\\b`), `${o.table}.${c} is in schema.sql`);
+  }
+});

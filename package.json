@@ -79,5 +79,13 @@
     "staticFeatureFlags": {
       "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
     }
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.13"
+    },
+    "css-select": {
+      "css-what": "^8.1.0"
+    }
   }
 }

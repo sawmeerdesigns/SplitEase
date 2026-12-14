@@ -1,5 +1,5 @@
 import { useStore } from '@/store';
-import { db, check } from './db';
+import { db, check, notAPhoto, photoUpload } from './db';
 
 /**
  * Cloud: save my payment details. qr: a new local image uri to upload (replaces the old one at the same
@@ -14,7 +14,9 @@ export async function savePaymentProfileRemote(me: string, providerName: string,
   } else if (qr !== 'keep' && qr !== 'remove') {
     path = `${me}/qr.jpg`;
     const blob = await (await fetch(qr)).blob();
-    check(await db().storage.from('payment-qr').upload(path, blob, { upsert: true, contentType: blob.type || 'image/jpeg' }));
+    const opts = await photoUpload(blob);
+    if (!opts) throw notAPhoto();
+    check(await db().storage.from('payment-qr').upload(path, blob, opts));
   }
   check(await db().from('payment_profiles').upsert(
     { user_id: me, provider_name: providerName, account_display_name: accountDisplayName, qr_path: path },

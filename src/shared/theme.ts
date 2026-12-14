@@ -37,10 +37,10 @@ export const cssVars = (s: Scheme) =>
 /** NativeWind style that sets the palette for everything under it. */
 export const themeStyle = { dark: vars(cssVars('dark')), light: vars(cssVars('light')) };
 
-/** The scheme in use: the saved choice, or the device's when it is "system". */
+/** The scheme in use: the saved choice, or the device's when it is "system". Web pages are pre-rendered dark. */
 export function useScheme(): Scheme {
   const pref = useStore((s) => s.theme);
-  const system = useColorScheme();
+  const system = typeof window === 'undefined' ? 'dark' : useColorScheme(); // eslint-disable-line react-hooks/rules-of-hooks -- fixed per environment
   return pref === 'system' ? (system === 'light' ? 'light' : 'dark') : pref;
 }
 

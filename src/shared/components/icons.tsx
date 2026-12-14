@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CATEGORIES } from '@/core/categories/categories';
 import type { Category, Group } from '@/core/types';
 import { useColors, useThemed } from '@/shared/theme';
+import { useHydrated } from '@/shared/hooks/useHydrated';
 
 export const MUTED = '#aaa195';
 
@@ -12,6 +13,9 @@ export const MUTED = '#aaa195';
 export function Icon({ name, size = 18, color = MUTED, filled }: { name: string; size?: number; color?: string; filled?: boolean }) {
   // Colours are given from the dark palette; useThemed swaps them for the same role in the theme in use
   const themed = useThemed();
+  const hydrated = useHydrated();
+  // The icon font's state differs between the web pre-render and the browser: an empty box of the same size until hydrated
+  if (!hydrated) return <View style={{ width: size, height: size }} />;
   return <Ionicons name={(filled || name.startsWith('logo-') ? name : `${name}-outline`) as keyof typeof Ionicons.glyphMap} size={size} color={themed(color)} />;
 }
 
