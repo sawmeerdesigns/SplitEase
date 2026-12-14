@@ -142,3 +142,24 @@ test('a reset link for another account does not replace the signed-in session', 
   assert.deepEqual(sessions, ['a-other', 'a-me']);
   await startRecovery({ kind: 'tokens', accessToken: 'a-me', refreshToken: 'r-me' }); // my own link still works
 });
+
+test('an unchanged server fingerprint skips the full download; a changed one or a refused change does not', async () => {
+  const srv = fresh();
+  let print = 'one';
+  srv.inject['rpc:sync_fingerprint'] = () => ({ data: print, error: null });
+  const selects = () => g.__log.filter((o: any) => o.kind === 'select' && o.table === 'expenses').length;
+  await syncNow();
+  const first = selects();
+  assert.ok(first > 0, 'the first sync downloads everything');
+  await syncNow();
+  assert.equal(selects(), first, 'same fingerprint: nothing downloaded');
+  print = 'two';
+  await syncNow();
+  assert.ok(selects() > first, 'new fingerprint: downloads again');
+  const before = selects();
+  srv.inject['rpc:save_expense'] = () => ({ data: null, error: { code: 'P0001', message: 'refused' } });
+  useStore.getState().saveExpense(expense({ description: 'Refused' }));
+  await syncNow();
+  assert.ok(selects() > before, 'a refused change pulls to roll back');
+  assert.ok(!useStore.getState().expenses.some((e) => e.description === 'Refused'), 'rolled back');
+});

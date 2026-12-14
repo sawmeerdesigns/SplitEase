@@ -38,7 +38,8 @@ export default function LoginScreen() {
     // Autofill and the iOS keyboard can add a trailing space; validate what is actually sent.
     const mail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter a valid email address');
-    if (password.length < 6) return setError('Use at least 6 characters for the password');
+    // New passwords need 8; signing in still accepts older, shorter ones
+    if (mode === 'up' ? password.length < 8 : !password) return setError(mode === 'up' ? 'Use at least 8 characters for the password' : 'Enter your password');
     if (mode === 'up' && !agreed) { haptics.warn(); return setNudge('email'); }
     if (!supabase) return setError('Cloud sign-in needs Supabase keys in .env, see the README. The demo workspace works meanwhile');
     setBusy(true);

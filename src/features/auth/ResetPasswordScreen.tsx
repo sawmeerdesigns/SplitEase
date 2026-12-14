@@ -34,7 +34,7 @@ export default function ResetPasswordScreen() {
 
   const save = async () => {
     setError('');
-    if (password.length < 6) { haptics.warn(); return setError('Use at least 6 characters'); }
+    if (password.length < 8) { haptics.warn(); return setError('Use at least 8 characters'); }
     if (password !== again) { haptics.warn(); return setError('The two passwords don’t match'); }
     setBusy(true);
     try {

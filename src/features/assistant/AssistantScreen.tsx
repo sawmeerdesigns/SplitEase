@@ -2,10 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMe, useStore } from '@/store';
-import { parseDescription } from '@/infrastructure/assistant/assistant';
 import { putPrefill } from '@/features/expenses';
 import { buildDraft, confirmDraft, draftToPrefill, GUEST_PREFIX, resolveGroupHint, type DraftChoices, type DraftContext } from '.';
-import type { ParsedExpense } from '@/core/parsing/expenseParser';
+import { parseExpenseText, type ParsedExpense } from '@/core/parsing/expenseParser';
 import { CATEGORIES } from '@/core/categories/categories';
 import { formatMoney } from '@/core/money/currency';
 import { labelFor } from '@/core/people/people';
@@ -15,7 +14,6 @@ import { Avatar, Banner, Button, Card, Pill, SectionTitle, goBack, Input, Keyboa
 import { Icon } from '@/shared/components/icons';
 import { FriendPicker } from '@/shared/components/RecentPicker';
 import { VoiceInput } from './VoiceInput';
-import { LLM_ASSIST } from '@/config/env';
 import { toast } from '@/shared/components/Toast';
 import { haptics } from '@/infrastructure/haptics';
 
@@ -29,12 +27,11 @@ const METHOD = { equal: 'Split equally', shares: 'Split by portions', exact: 'Ex
 export default function AssistantScreen() {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const me = useMe();
-  const { users, groups, defaultCurrency, session, saveExpense, addGuest } = useStore();
+  const { users, groups, defaultCurrency, saveExpense, addGuest } = useStore();
   const leaving = useRef(false); // a double tap must not add the expense (or its guests) twice
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ parsed: ParsedExpense; source: 'local' | 'llm'; note?: string; text: string } | null>(null);
+  const [result, setResult] = useState<{ parsed: ParsedExpense; text: string } | null>(null);
   const [choices, setChoices] = useState<DraftChoices>({ groupId: params.groupId ?? null, picks: {}, friendId: params.friendId });
   const ctx: DraftContext = { me, users, groups, defaultCurrency };
   // Words the on-device recognizer should expect: your people's and groups' names first, then everyday words
@@ -44,12 +41,11 @@ export default function AssistantScreen() {
 
   const read = async (t = text) => {
     if (!t.trim()) return;
-    setBusy(true);
-    const r = await parseDescription(t, { defaultCurrency, knownNames: otherNames, knownGroups: groupNames });
-    setBusy(false);
-    const hinted = resolveGroupHint(r.parsed.groupHint, groups);
+    // On-device parser only: the typed text never leaves the phone
+    const parsed = parseExpenseText(t, { defaultCurrency, knownNames: otherNames, knownGroups: groupNames });
+    const hinted = resolveGroupHint(parsed.groupHint, groups);
     setChoices({ groupId: params.groupId ?? (!params.friendId && hinted.length === 1 ? hinted[0].id : null), picks: {}, friendId: params.friendId });
-    setResult({ ...r, text: t });
+    setResult({ parsed, text: t });
   };
 
   const draft = useMemo(() => (result ? buildDraft(result.parsed, ctx, choices) : null), [result, choices, users, groups, me]); // eslint-disable-line react-hooks/exhaustive-deps -- ctx is a new object every render, so its parts (users, groups, me) are listed instead; follow-up: defaultCurrency (also in ctx) isn't listed
@@ -114,14 +110,13 @@ export default function AssistantScreen() {
           style={{ textAlignVertical: 'top' }}
         />
         <Text className="mt-2 text-[14px] text-muted">
-          Read on this device{LLM_ASSIST === '1' && session?.mode === 'cloud' ? ' (or by your online helper, if set up)' : ''}. Nothing is added until you confirm.
+          Read on this device. Nothing is added until you confirm.
         </Text>
-        <View className="mt-3"><Button variant={draft ? 'secondary' : 'primary'} title="Read it" pending={busy && 'Reading…'} disabled={!text.trim()} onPress={() => read()} /></View>
+        <View className="mt-3"><Button variant={draft ? 'secondary' : 'primary'} title="Read it" disabled={!text.trim()} onPress={() => read()} /></View>
         {result && result.text !== text && <Text className="mt-2 text-[14px] text-muted">You changed the text. Tap “Read it” again to update the draft.</Text>}
 
         {draft && result && (
           <View>
-            {result.note && <Banner ok={false} text={result.note} />}
 
             {draft.resolutions.filter((r) => r.status !== 'unique').map((r) => r.status === 'unknown' ? (
               <Card key={r.name} className="mt-4">
@@ -163,7 +158,7 @@ export default function AssistantScreen() {
               ))}
             </ScrollView>
 
-            <SectionTitle right={<Text className="text-[14px] text-muted">{result.source === 'llm' ? 'Read by your online helper' : 'Read offline'}</Text>}>Final draft</SectionTitle>
+            <SectionTitle>Final draft</SectionTitle>
             <Card>
               <Text className="text-[17px] font-medium text-ink">{draft.title}</Text>
               <Text className="mt-0.5 text-[26px] font-semibold tracking-tight text-ink">{draft.amount > 0 ? fmt(draft.amount) : 'Amount missing'}</Text>

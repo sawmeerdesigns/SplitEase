@@ -52,7 +52,7 @@ async function doSync() {
   // Optimistic UI: local writes already showed instantly. Rejected rows are un-dirtied too, so the pull
   // below rolls them back to the server copy (or removes them if they never existed there).
   after.clearDirty([...pushed].filter(([id, json]) => !failed.has(id) && JSON.stringify(findRow(after, id) ?? null) === json).map(([id]) => id));
-  await pull();
+  await pull(rejected.size > 0); // a refused change must roll back even though the server didn't change
   // Recurring occurrences are generated from the fresh server copy of each template (never a stale one).
   useStore.getState().runRecurring();
   useStore.getState().markSynced();
@@ -206,8 +206,20 @@ async function fetchAll(table: string): Promise<any[]> {
   }
 }
 
-async function pull() {
+/**
+ * The fingerprint of the last full pull. When the server's is the same, nothing anyone can see has changed, so
+ * the full download is skipped. A pull older than FRESH_MS always runs, because group photo links last an hour.
+ */
+let lastPull: { user: string; print: string; at: number } | null = null;
+const FRESH_MS = 40 * 60 * 1000;
+
+async function pull(force = false) {
   const savesAtStart = settingsSaves;
+  const state = useStore.getState();
+  const user = state.session!.userId;
+  // Fails soft: no fingerprint (an older server, a hiccup) means a full pull, as before.
+  const print = await db().rpc('sync_fingerprint').then((r) => check(r) as string | null, () => null);
+  if (!force && print && state.lastSyncedAt && lastPull?.user === user && lastPull.print === print && Date.now() - lastPull.at < FRESH_MS) return;
   const [groups, members, expenses, payers, splits, comments, settlements, activity, guestRows, notifications, payProfiles, receipts, receiptItems, assignments] = await Promise.all(
     ['groups', 'group_members', 'expenses', 'expense_payers', 'expense_splits', 'expense_comments', 'settlements', 'activity', 'guest_profiles', 'notifications', 'payment_profiles',
       'expense_receipts', 'receipt_items', 'receipt_item_assignments'].map(fetchAll),
@@ -293,4 +305,5 @@ async function pull() {
     settlements: byDate(merge(server.settlements, st.settlements)),
     activity: merge(server.activity, st.activity).sort((a, b) => b.at.localeCompare(a.at)),
   });
+  lastPull = print ? { user, print, at: Date.now() } : null;
 }

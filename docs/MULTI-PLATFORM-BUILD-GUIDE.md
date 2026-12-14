@@ -20,7 +20,7 @@ Quick reference (run from the project folder, `~/Desktop/splitwise/fracX`):
 ```
   iPhone app ─┐
   Android app ─┼──►  ONE hosted Supabase project (production)
-  Web (Vercel) ┘      auth · Postgres + RLS · storage (receipts, payment-qr, avatars) · Edge Function parse-expense
+  Web (Vercel) ┘      auth · Postgres + RLS · storage (receipts, payment-qr, avatars)
 ```
 
 - There is **no separate API server**. Every client talks straight to Supabase with the **publishable key**. Row Level Security (RLS) policies in `supabase/migrations/` decide what each signed-in user can read or write, so the publishable key is safe to ship inside the app. A secret / `service_role` key must **never** go in the app (the build refuses one).
@@ -30,7 +30,6 @@ Quick reference (run from the project folder, `~/Desktop/splitwise/fracX`):
   |---|---|---|
   | `EXPO_PUBLIC_SUPABASE_URL` | yes | `https://<project-ref>.supabase.co` |
   | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | `sb_publishable_…` (older projects: the "anon public" key) |
-  | `EXPO_PUBLIC_LLM_ASSIST` | no | `1` = the assistant may also ask the `parse-expense` Edge Function |
 | `EXPO_PUBLIC_WEB_URL` | phones: yes, for share links | The Vercel address, e.g. `https://fracx.vercel.app`. The Share → **Link** button opens `<this>/s/<code>`; the web app uses its own address |
 
 - App identifiers: iOS bundle id **`com.sawmeeracharya.splitease`** (the old `com.splitease.app` belongs to another Apple team, so a free Personal Team can't sign it). Android package **`com.splitease.app`**. URL scheme **`fracx://`**.
@@ -79,7 +78,6 @@ There is no staging environment. Both files are git-ignored (only `.env.example`
    - **Site URL:** your Vercel address once you have one (section 7), e.g. `https://fracx.vercel.app`.
    - **Redirect URLs:** `fracx://reset-password` (phones) and `https://<your-vercel-domain>/reset-password` (web). Add `http://localhost:8081/reset-password` only if you test the web app locally against production.
    - Free-plan email is rate-limited to a few emails per hour. For real users, set up SMTP (e.g. Resend) under **Authentication → Emails → SMTP Settings**.
-5. Optional, for the smarter assistant: `supabase functions deploy parse-expense` and `supabase secrets set LLM_BASE_URL=… LLM_API_KEY=… LLM_MODEL=…` (see the README's "Optional: a free online LLM"). Then put `EXPO_PUBLIC_LLM_ASSIST=1` in `.env.production` (and in Vercel). The LLM key lives only in Supabase secrets, never in the app.
 
 Free projects are paused after a period of inactivity. If the app suddenly can't sync, check whether the project needs **Restore** in the dashboard.
 
@@ -156,7 +154,6 @@ How signing is wired: `plugins/withReleaseSigning.js` (registered in `app.json`)
 2. **Project → Settings → Environment Variables**, for the **Production** environment:
    - `EXPO_PUBLIC_SUPABASE_URL` = `https://<project-ref>.supabase.co`
    - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_…`
-   - optional: `EXPO_PUBLIC_LLM_ASSIST=1`
 
    Vercel has no `.env.production` (it's git-ignored), so `build:vercel` validates these with the same rules and fails the deploy if they're missing or local. With only one database, any **Preview** deployment you give these variables also writes to production data. Leave them unset for Preview unless you mean that.
 3. Deploy. Then add the Vercel domain to Supabase **Site URL** and **Redirect URLs** (`https://<domain>/reset-password`), as in section 3.4.

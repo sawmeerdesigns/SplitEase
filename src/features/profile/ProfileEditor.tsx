@@ -115,7 +115,7 @@ export function ChangePassword({ plain }: { plain?: boolean } = {}) {
   const save = async () => {
     setMsg(null);
     if (needsCurrent && !current) { haptics.warn(); return setMsg({ ok: false, text: 'Enter your current password' }); }
-    if (password.length < 6) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 6 characters for the new password' }); }
+    if (password.length < 8) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 8 characters for the new password' }); }
     if (password !== again) { haptics.warn(); return setMsg({ ok: false, text: 'The new password and its confirmation don’t match' }); }
     setBusy(true);
     try {

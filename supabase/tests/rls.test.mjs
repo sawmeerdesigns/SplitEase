@@ -28,6 +28,7 @@ select 'col '||table_name||'.'||column_name||' '||data_type||' '||is_nullable||'
 union all select 'con '||conrelid::regclass||' '||conname||' '||replace(pg_get_constraintdef(oid),' NOT VALID','') from pg_constraint where connamespace='public'::regnamespace
 union all select 'pol '||schemaname||'.'||tablename||' '||policyname||' '||cmd||' '||coalesce(qual,'')||' '||coalesce(with_check,'') from pg_policies
 union all select 'fn '||proname||' '||md5(prosrc)||' '||prosecdef from pg_proc where pronamespace='public'::regnamespace
+union all select 'fnacl '||proname||' '||coalesce(proacl::text,'default') from pg_proc where pronamespace='public'::regnamespace
 union all select 'trg '||tgrelid::regclass||' '||tgname||' '||tgtype from pg_trigger where not tgisinternal
 union all select 'idx '||indexdef from pg_indexes where schemaname='public'
 union all select 'grant '||table_name||' '||privilege_type from information_schema.role_table_grants where grantee='authenticated' and table_schema='public'
@@ -457,6 +458,36 @@ await adminCheck('DEL ...E is now a blocked "Deleted user" with no identities', 
   const ok = r.length === 5 && r.every((x) => x.file_size_limit === 5242880 && !x.allowed_mime_types.includes('text/html'));
   if (!ok) bad++;
   console.log(ok ? 'PASS' : 'XXXX', 'QA buckets are images only, 5 MiB ->', JSON.stringify(r));
+}
+
+// Logged-out callers: only the share page's functions answer; every other owner-rights function refuses.
+{
+  await db.exec('grant usage on schema public to anon');
+  const anon = async (label, q, expect) => {
+    let ok, out = '';
+    try { await db.exec(`reset role; select set_config('request.jwt.sub','',false); set role anon;`); out = JSON.stringify((await db.query(q)).rows).slice(0, 120); ok = true; }
+    catch (e) { ok = false; out = e.message; }
+    await db.exec('reset role');
+    const pass = ok === expect; if (!pass) bad++;
+    console.log(pass ? 'PASS' : 'XXXX', `${label} [expected ${expect ? 'OK' : 'REJECT'}] ->`, out);
+  };
+  await anon('LK1 anon cannot call save_expense', save(E, G, [[A, 1000]], [[A, 500], [B, 500]]), false);
+  await anon('LK2 anon cannot call member_balance', `select member_balance('${G}','${A}',null)`, false);
+  await anon('LK3 anon cannot call find_profile_by_email', `select * from find_profile_by_email('a@x')`, false);
+  await anon('LK4 anon cannot call delete_my_account', `select delete_my_account()`, false);
+  await anon('LK5 anon cannot call sync_fingerprint', `select sync_fingerprint()`, false);
+  await anon('LK6 anon can still open a share link', `select get_balance_share('nosuchtokennosuchtoken00')`, true);
+  await anon('LK7 anon can still ask if shared receipts are visible', `select balance_share_receipts_visible('nosuchtokennosuchtoken00')`, true);
+  await as(A, 'LK8 signed-in A can still call member_balance', `select member_balance('${G}','${A}',null)`, true);
+}
+// Sync fingerprint: the same until something A can see changes; C's is untouched by A's group.
+{
+  const fp = async (u) => { await db.exec(`reset role; select set_config('request.jwt.sub','${u}',false); set role authenticated;`); const r = (await db.query('select sync_fingerprint() f')).rows[0].f; await db.exec('reset role'); return r; };
+  const a1 = await fp(A), a2 = await fp(A), c1 = await fp(C);
+  await as(A, 'FP1 group rename for the fingerprint test', `update groups set name='Trip renamed' where id='${G}'`, true);
+  const a3 = await fp(A), c2 = await fp(C);
+  const checks = [['FP2 unchanged data gives the same fingerprint', a1 === a2], ['FP3 a change A can see changes it', a3 !== a1], ['FP4 a change C cannot see leaves C alone', c1 === c2], ['FP5 users see different fingerprints', a1 !== c1]];
+  for (const [label, ok] of checks) { if (!ok) bad++; console.log(ok ? 'PASS' : 'XXXX', label); }
 }
 console.log(bad ? `\n${bad} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(bad ? 1 : 0);

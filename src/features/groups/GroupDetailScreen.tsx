@@ -29,12 +29,14 @@ const changePhoto = (groupId: string) =>
     .catch((e) => toast('Couldn’t open your photos', 'error', e?.message ?? ''));
 
 type Tab = 'expenses' | 'balances' | 'charts' | 'members';
+const FEED_PAGE = 50;
 
 export default function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useMe();
   const { groups, users, expenses, settlements, updateGroup } = useStore();
   const [tab, setTab] = useState<Tab>('expenses');
+  const [shown, setShown] = useState(FEED_PAGE); // long groups draw the newest entries first, more on request
   const desktop = useDesktop();
   const g = groups.find((x) => x.id === id);
   if (!g) return <Empty icon="people" title="We can’t find this group" body="It may have been deleted, or it hasn’t synced yet" action={{ label: 'Back to groups', onPress: () => router.replace('/') }} />;
@@ -139,7 +141,10 @@ export default function GroupDetailScreen() {
               {feed.length === 0 && (
                 <Empty inline icon="receipt" title="No expenses yet" body="Add the first one and everyone’s balance updates instantly" action={{ label: 'Add the first expense', onPress: addExpense }} />
               )}
-              {feed.map((f, i) => <Row key={f.kind === 'e' ? f.e.id : f.s.id} index={i}>{f.kind === 'e' ? <ExpenseRow e={f.e} me={me} first={first} /> : <SettlementCard s={f.s} showGroup={false} />}</Row>)}
+              {feed.slice(0, shown).map((f, i) => <Row key={f.kind === 'e' ? f.e.id : f.s.id} index={i}>{f.kind === 'e' ? <ExpenseRow e={f.e} me={me} first={first} /> : <SettlementCard s={f.s} showGroup={false} />}</Row>)}
+              {feed.length > shown && (
+                <View className="mt-2"><Button variant="secondary" title={`Show ${Math.min(FEED_PAGE, feed.length - shown)} more`} onPress={() => setShown((n) => n + FEED_PAGE)} /></View>
+              )}
             </View>
           )}
 

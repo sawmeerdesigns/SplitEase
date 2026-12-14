@@ -112,30 +112,7 @@ Supabase is the free online service that stores users, groups and expenses.
 
 ---
 
-## PART 3: Smarter AI assistant (optional, free, about 10 minutes)
-
-The assistant already works without this. This step only makes it better at understanding unusual sentences.
-
-1. Go to **https://console.groq.com**, sign up for free, open **API Keys**, and click **Create API Key**. Copy the key (starts with `gsk_`).
-2. Run this. Replace `gsk_YOURKEY` with your key and keep everything else the same:
-   ```
-   supabase secrets set LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=gsk_YOURKEY LLM_MODEL=llama-3.1-8b-instant
-   ```
-3. Upload the assistant's server code:
-   ```
-   supabase functions deploy parse-expense
-   ```
-4. Turn it on in the app:
-   - Run `open -e .env`.
-   - Find `# EXPO_PUBLIC_LLM_ASSIST=1` and delete the `# ` at the start.
-   - Save with ⌘ + S.
-5. Restart the app (Control + C, then `npx expo start --web`).
-
-Never paste this key into a chat, email or the code. It only goes in the `supabase secrets` command.
-
----
-
-## PART 4: Make the Android app (APK) (about 30 minutes, mostly waiting)
+## PART 3: Make the Android app (APK) (about 30 minutes, mostly waiting)
 
 > **Building the real (production) apps and website?** Use **[docs/MULTI-PLATFORM-BUILD-GUIDE.md](docs/MULTI-PLATFORM-BUILD-GUIDE.md)**. It covers the iPhone over USB, a signed APK on your Mac and the website on Vercel, all sharing one online database. The EAS steps below are the cloud alternative.
 
@@ -162,7 +139,7 @@ The easiest way is **EAS**, Expo's free cloud service that builds the app for yo
    ```
    eas env:create --name EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY --value sb_publishable_xxxxxxxx --environment preview --visibility plaintext
    ```
-   Use your own values from Step 2.3. If you did Part 3, also run the same command with `EXPO_PUBLIC_LLM_ASSIST` and the value `1`.
+   Use your own values from Step 2.3.
 6. Start the build:
    ```
    eas build --platform android --profile preview
@@ -175,7 +152,7 @@ The easiest way is **EAS**, Expo's free cloud service that builds the app for yo
 
 ---
 
-## PART 5: Make the iPhone app (about 30 minutes)
+## PART 4: Make the iPhone app (about 30 minutes)
 
 ### Option A: Free, on the iPhone simulator on your Mac
 1. Open **Xcode** once from Applications so it can finish setting up. Accept its terms if asked.
@@ -195,7 +172,7 @@ The easiest way is **EAS**, Expo's free cloud service that builds the app for yo
 
 ---
 
-## PART 6: Test everything on a real phone (about 30 minutes)
+## PART 5: Test everything on a real phone (about 30 minutes)
 
 - [ ] Sign up and log in
 - [ ] Create a group and add 2–3 friends (try one as a "guest")
@@ -213,7 +190,7 @@ For anything that breaks, take a screenshot and note what you did.
 
 ---
 
-## PART 7: Clean up (optional, 1 minute)
+## PART 6: Clean up (optional, 1 minute)
 
 Stop the practice database that runs on your Mac (this doesn't touch your online Supabase):
 ```

@@ -102,17 +102,7 @@ In cloud mode a *friend* is looked up by the email of their fracX account. Someo
 - Names are matched to your friends / the group's members: one match is used; several matches ask you to pick; no match offers to add a **guest** (never an account), created only when you confirm. All amounts are recomputed by the split calculator; the parser's numbers are only suggestions.
 - The draft shows payer, people, method and each person's amount, and highlights anything missing. Then: **Confirm & Add Expense**, **Edit Split** (opens Add expense pre-filled; available once every name is someone already in your list, since new guests are only created by Confirm) or **Cancel**. Nothing is saved and no balance changes before Confirm.
 
-### Optional: a free online LLM for the assistant
-
-The offline parser is the default and the app works fully without this. If you want a language model to read descriptions too, use any **free** OpenAI-compatible endpoint (Groq's free tier, Google Gemini's OpenAI-compatible endpoint, an OpenRouter `:free` model, or your own Ollama). Anthropic/Claude endpoints are refused. The key lives only in Supabase Edge Function secrets:
-
-```bash
-supabase functions deploy parse-expense
-supabase secrets set LLM_BASE_URL=https://api.groq.com/openai/v1 LLM_API_KEY=your-free-key LLM_MODEL=llama-3.1-8b-instant
-# Gemini: LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai LLM_MODEL=gemini-2.0-flash
-# Ollama (self-hosted, no key): LLM_BASE_URL=https://your-ollama-host/v1 LLM_MODEL=llama3.1
-```
-Then set `EXPO_PUBLIC_LLM_ASSIST=1` in `.env` (cloud accounts only; demo mode always uses the offline parser). Only the typed text is sent, never your friends list. The function asks for JSON, and the app checks every field (`validateParsedExpense`) before using it. If the function isn't configured, fails, times out or returns anything invalid, the app quietly uses the offline parser. `EXPO_PUBLIC_AI_SESSION_LOG=1` additionally logs your own sessions (text, result, confirmed/edited/cancelled) to `ai_expense_sessions`, which only you can read or delete.
+The assistant reads descriptions with an on-device parser only; the typed text never leaves the phone.
 
 ## Insights, dashboard, sharing, notifications and account
 
@@ -166,7 +156,7 @@ src/
   demo/            demo workspace data (import it only through src/demo/index.ts)
   config/          env.ts: the EXPO_PUBLIC_* variables
   test-utils/      node:test loader, stubs, fake Supabase server
-supabase/schema.sql, supabase/migrations/, supabase/tests/ (rls + live), supabase/functions/parse-expense (optional free LLM)
+supabase/schema.sql, supabase/migrations/, supabase/tests/ (rls + live)
 ```
 
 The full plan and rules: [docs/architecture/folder-structure.md](docs/architecture/folder-structure.md).

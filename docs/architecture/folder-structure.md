@@ -358,8 +358,6 @@ fracX/
 │   │   │   └── ocr.types.ts              * Same: OcrResult lives in index.ts today
 │   │   ├── share-image/
 │   │   │   └── index.ts                    Save / share an image (one file; view-shot's web path uses html2canvas-pro)
-│   │   ├── assistant/
-│   │   │   └── assistant.ts                Offline parser + optional parse-expense edge function
 │   │   ├── media/                        * expo-image-picker, media-library, file-system
 │   │   └── persistence/                  * AsyncStorage setup for Zustand persist
 │   │
@@ -418,8 +416,6 @@ fracX/
 │   ├── migrations/                       # Source of truth for the database
 │   ├── schema.sql                        # Equivalent to the migrations (checked by rls.test.mjs). Never edit by hand
 │   ├── config.jsonc
-│   ├── functions/
-│   │   └── parse-expense/
 │   │       └── index.ts
 │   └── tests/
 │       ├── rls.test.mjs                    PGlite: RLS checks + the schema-drift check (migrations ≠ schema.sql fails)
