@@ -63,7 +63,7 @@ export async function signInWithGoogle(): Promise<boolean> {
       ? 'Google sign-in is off on the local server. Add the Google client id and secret to supabase/.env, then restart Supabase (see supabase/config.jsonc)'
       : 'Google sign-in isn’t available right now. Use your email instead');
   }
-  const redirectTo = Linking.createURL('/auth-callback');
+  const redirectTo = appUrl('/auth-callback');
   const { data, error } = await db().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw error;
   const back = await openAuthSession(data.url, redirectTo);
@@ -125,8 +125,14 @@ export async function deleteAccount() {
 
 // ---------- Passwords ----------
 
+/**
+ * The app's own link to a route, for Supabase's redirect list (exact match). Release builds make `fracx:///path`, which
+ * doesn't match `fracx://path`, so Supabase sent Google sign-in to the website instead: drop the extra slash.
+ */
+export const appUrl = (path: string) => Linking.createURL(path).replace(':///', '://');
+
 /** Where the emailed reset link opens: the app's /reset-password screen (add it to Supabase's redirect URLs). */
-export const resetRedirectUrl = () => Linking.createURL('/reset-password');
+export const resetRedirectUrl = () => appUrl('/reset-password');
 
 export async function requestPasswordReset(email: string) {
   const { error } = await db().auth.resetPasswordForEmail(email.trim(), { redirectTo: resetRedirectUrl() });

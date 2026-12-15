@@ -2,7 +2,7 @@
 // The fake Supabase client sends every awaited call to globalThis.__handler(op) and logs it in globalThis.__log.
 export const AppState = { addEventListener() {} };
 export const Platform = { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default };
-export const createURL = () => 'fracx://';
+export const createURL = (path = '') => `fracx://${path}`; // a Release build's shape: '/x' gives fracx:///x
 const mem = new Map();
 export default { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v), removeItem: async (k) => void mem.delete(k) };
 

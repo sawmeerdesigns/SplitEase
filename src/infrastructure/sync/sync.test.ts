@@ -178,3 +178,9 @@ test('the full download names its columns, and each one exists in the schema', a
     for (const c of o.columns.split(',')) assert.match(own, new RegExp(`(^|\\n)\\s*${c}\\b`), `${o.table}.${c} is in schema.sql`);
   }
 });
+
+test('app links for Supabase redirects have two slashes, as the redirect list has them', async () => {
+  const { appUrl, resetRedirectUrl } = await import('../supabase/repositories/auth.repo.ts');
+  assert.equal(appUrl('/auth-callback'), 'fracx://auth-callback');
+  assert.equal(resetRedirectUrl(), 'fracx://reset-password');
+});
