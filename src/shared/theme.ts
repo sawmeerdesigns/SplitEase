@@ -12,14 +12,14 @@ export type ThemePref = 'system' | Scheme;
  */
 export const PALETTE = {
   dark: {
-    brand: '#447acb', 'brand-soft': '#1b2433',
+    brand: '#5384d0', 'brand-soft': '#1b2433',
     owed: '#68b889', 'owed-soft': '#10281c',
     owe: '#e47a73', 'owe-soft': '#381512',
     ink: '#faf9f7', muted: '#aaa195', line: '#514b44',
     canvas: '#121110', surface: '#1e1b19', 'surface-2': '#35312d',
   },
   light: {
-    brand: '#2383e2', 'brand-soft': '#e7f1fb',
+    brand: '#1b70c4', 'brand-soft': '#e7f1fb',
     owed: '#327b53', 'owed-soft': '#eff8f2',
     owe: '#ae3b35', 'owe-soft': '#fff1ef',
     ink: '#1e1b19', muted: '#756e66', line: '#ded9d0',

@@ -40,6 +40,8 @@ export function HtmlDocument({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <style>{'html,body{background:#090909;color-scheme:dark}'}</style>
         {headNodes}
+        {/* Vercel Speed Insights: anonymous page-load timings, no cookies (described in the privacy policy) */}
+        <script defer src="/_vercel/speed-insights/script.js" />
       </head>
       <body {...bodyAttributes}>{children}{bodyNodes}</body>
     </html>

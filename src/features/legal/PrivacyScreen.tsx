@@ -13,9 +13,9 @@ const SECTIONS: Section[] = [
     'fracX does not collect your location, contacts, phone number, date of birth or any government ID, and does not ask for bank or card details. It never handles your money.',
   ]],
   ['Why', 'Only to run the ledger you asked for: show each person what they owe, sync it across your devices, let you share a link, and keep the service secure. fracX has no advertising, sells nothing about you, and does no profiling. We rely on your consent (given when you create an account) and on providing the service you signed up for.'],
-  ['Cookies and storage on your device', 'fracX uses no advertising or analytics cookies and no tracking of any kind. The app keeps your sign-in and a copy of your ledger in your browser’s or phone’s storage, so it opens quickly and works offline. That storage is needed for the service to work; clearing it signs you out.'],
+  ['Cookies and storage on your device', 'fracX sets no cookies and has no ads or advertising trackers. The app keeps your sign-in and a copy of your ledger in your browser’s or phone’s storage, so it opens quickly and works offline. That storage is needed for the service to work; clearing it signs you out.'],
   ['Who else handles it', [
-    'Supabase runs our database, file storage and sign-in, on servers in Mumbai, India. Vercel serves the website. Google handles sign-in only if you choose Continue with Google.',
+    'Supabase runs our database, file storage and sign-in, on servers in Mumbai, India. Vercel serves the website and, through Vercel Speed Insights, measures how fast its pages load: which page, how long it took, and the browser, device type and country. That uses no cookies and nothing that identifies you or follows you between visits or sites. Google handles sign-in only if you choose Continue with Google.',
     'Receipt scanning reads the photo on your own device; the photo is never sent anywhere to be read. On the web, the reading engine comes from fracX’s own website.',
     'Voice input uses only your device’s own speech recognition. If your device can’t do that offline, voice input stays off.',
     'Your data may be stored and processed outside your country (in India). These providers act on our instructions and may not use it for anything else.',

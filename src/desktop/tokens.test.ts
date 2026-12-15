@@ -11,7 +11,7 @@ const files = (dir: string): string[] =>
     d.isDirectory() ? files(join(dir, d.name)) : /\.tsx?$/.test(d.name) ? [join(dir, d.name)] : []);
 
 // The colours in tailwind.config.js (the dark palette in src/shared/theme.ts).
-const TOKENS = new Set(['#447acb', '#68b889', '#e47a73', '#faf9f7', '#aaa195', '#514b44', '#121110', '#1e1b19', '#35312d', '#1b2433', '#10281c', '#381512']);
+const TOKENS = new Set(['#447acb', '#5384d0', '#68b889', '#e47a73', '#faf9f7', '#aaa195', '#514b44', '#121110', '#1e1b19', '#35312d', '#1b2433', '#10281c', '#381512']);
 const BANNED: [string, RegExp][] = [
   ['BoardUI class vocabulary', /\b(text-text-|bg-background-|border-border-|foreground-|accent-|status-|shadow-|rounded-2lg|text-(body|caption|title|headline|display)-)/],
   ['default Tailwind hue', /\b(bg|text|border|from|to|via|ring|fill|stroke)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d|\b(bg|text|border|from|to|via|ring|fill|stroke)-(black|white)\b/],

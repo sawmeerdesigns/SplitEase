@@ -13,4 +13,4 @@ export const OPERATOR = {
 };
 
 /** Shown at the top of every legal page and kept on the account with each consent (auth.repo CONSENT_VERSION). */
-export const LEGAL_UPDATED = '14 December 2026';
+export const LEGAL_UPDATED = '15 December 2026';
