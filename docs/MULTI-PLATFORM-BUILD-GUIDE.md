@@ -76,7 +76,7 @@ There is no staging environment. Both files are git-ignored (only `.env.example`
    Set the two values from **Project Settings → API Keys**: the Project URL (`https://<project-ref>.supabase.co`) and the **Publishable** key (`sb_publishable_…`). Leave the optional lines commented out unless you set up section 3.5. Check it with `node scripts/production-env.mjs`.
 4. **Authentication → URL Configuration**:
    - **Site URL:** your Vercel address once you have one (section 7), e.g. `https://fracx.vercel.app`.
-   - **Redirect URLs:** `fracx://reset-password` (phones) and `https://<your-vercel-domain>/reset-password` (web). Add `http://localhost:8081/reset-password` only if you test the web app locally against production.
+   - **Redirect URLs:** `fracx://reset-password` and `fracx://auth-callback` (phones), `https://<your-vercel-domain>/reset-password` and `https://<your-vercel-domain>/auth-callback` (web). Without the `auth-callback` ones, Google sign-in on the phone ends on the website inside the sign-in sheet instead of returning to the app. Add `http://localhost:8081/reset-password` only if you test the web app locally against production.
    - Free-plan email is rate-limited to a few emails per hour. For real users, set up SMTP (e.g. Resend) under **Authentication → Emails → SMTP Settings**.
 
 Free projects are paused after a period of inactivity. If the app suddenly can't sync, check whether the project needs **Restore** in the dashboard.

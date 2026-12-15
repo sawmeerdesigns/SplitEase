@@ -98,9 +98,11 @@ Supabase is the free online service that stores users, groups and expenses.
 2. Under **Redirect URLs**, add these one at a time:
    ```
    fracx://reset-password
+   fracx://auth-callback
    http://localhost:8081/reset-password
+   http://localhost:8081/auth-callback
    ```
-   If you put the website online, also add `https://your-site-address/reset-password`.
+   If you put the website online, also add `https://your-site-address/reset-password` and `https://your-site-address/auth-callback`. The `auth-callback` lines bring Google sign-in back to the app.
 3. **Email sending:** Supabase's free built-in email only sends a few emails per hour. That's fine for testing. For real users:
    - Create a free account at **https://resend.com**.
    - In Supabase, go to **Authentication** → **Emails** → **SMTP Settings** and enter the details Resend gives you.
