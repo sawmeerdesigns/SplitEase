@@ -146,8 +146,10 @@ How signing is wired: `plugins/withReleaseSigning.js` (registered in `app.json`)
 
 `app.json` has `web.output: "static"`, so `expo export -p web` pre-renders every route to its own HTML file (`welcome.html`, `group/[id].html` and so on), signed out. The landing page's text and images show before any JavaScript runs; the app then takes over in the browser. `src/app/+html.tsx` is the page around every route (title, link-preview tags). `vercel.json` serves them with clean URLs, sends the dynamic routes to their pre-rendered pages, and everything else to `/`:
 ```json
-{ "cleanUrls": true, "rewrites": [{ "source": "/group/:id", "destination": "/group/[id].html" }, …, { "source": "/:path*", "destination": "/" }] }
+{ "cleanUrls": true, "rewrites": [{ "source": "/group/:id", "destination": "/group/%5Bid%5D" }, …, { "source": "/:path*", "destination": "/" }] }
 ```
+
+Write the brackets encoded (`%5B`, `%5D`) and leave off `.html`: Vercel ignores a plain `[id].html` destination and falls through to `/`.
 Code that runs while a page renders must not touch `window`, `localStorage` or the window size directly, because the pre-render has none of them. Read them in an effect, or behind `useHydrated()` (`src/shared/hooks/useHydrated.ts`), so the browser's first render matches the pre-rendered page. The theme pre-renders dark. Signed-in visitors see one logged "hydration" error per load (React redraws from the signed-out page); that is expected.
 
 **Set up (once):**

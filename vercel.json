@@ -3,11 +3,11 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/s/:token", "destination": "/s/[token].html" },
-    { "source": "/b/:token", "destination": "/b/[token].html" },
-    { "source": "/group/:id", "destination": "/group/[id].html" },
-    { "source": "/friend/:id", "destination": "/friend/[id].html" },
-    { "source": "/expense/:id", "destination": "/expense/[id].html" },
+    { "source": "/s/:token", "destination": "/s/%5Btoken%5D" },
+    { "source": "/b/:token", "destination": "/b/%5Btoken%5D" },
+    { "source": "/group/:id", "destination": "/group/%5Bid%5D" },
+    { "source": "/friend/:id", "destination": "/friend/%5Bid%5D" },
+    { "source": "/expense/:id", "destination": "/expense/%5Bid%5D" },
     { "source": "/:path*", "destination": "/" }
   ],
   "headers": [
