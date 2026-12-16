@@ -36,7 +36,7 @@ const SECTIONS: Section[] = [
   ]],
   ['Children', 'fracX is for people aged 18 and over. We don’t knowingly hold data about anyone younger; if you think we do, write to us and we’ll delete it.'],
   ['Security', 'Data travels encrypted. Database rules on the server decide who may read each row and each photo, whatever the app shows. No system is perfectly secure: if a breach affects you, we’ll tell you and the authorities as the law requires.'],
-  ['Changes', 'If this policy changes, the new version is posted here with its date. Before a change that affects how your data is used takes effect, we email the address on your account.'],
+  ['Changes', 'If this policy changes, the new version is posted here with its date. Before a change to what personal data we collect about you or how we use it takes effect, we email the address on your account. Changes that involve no personal data, such as anonymous page-speed measurement, are only posted here.'],
 ];
 
 /** Public privacy policy (/privacy): linked from sign-up, Google's consent screen and the site footer. */
