@@ -10,6 +10,7 @@ import { Agree } from './Agree';
 import { Text } from '@/shared/components/Text';
 import { Logo } from '@/shared/components/Logo';
 import { Button, Field } from '@/shared/components/ui';
+import { passwordProblem, PASSWORD_RULE } from '@/core/auth/password';
 import { haptics } from '@/infrastructure/haptics';
 
 export default function LoginScreen() {
@@ -38,8 +39,9 @@ export default function LoginScreen() {
     // Autofill and the iOS keyboard can add a trailing space; validate what is actually sent.
     const mail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(mail)) return setError('Enter a valid email address');
-    // New passwords need 8; signing in still accepts older, shorter ones
-    if (mode === 'up' ? password.length < 8 : !password) return setError(mode === 'up' ? 'Use at least 8 characters for the password' : 'Enter your password');
+    // New passwords follow the server's rule; signing in still accepts older, simpler ones
+    const weak = mode === 'up' ? passwordProblem(password) : !password && 'Enter your password';
+    if (weak) return setError(weak);
     if (mode === 'up' && !agreed) { haptics.warn(); return setNudge('email'); }
     if (!supabase) return setError('Cloud sign-in needs Supabase keys in .env, see the README. The demo workspace works meanwhile');
     setBusy(true);
@@ -118,6 +120,7 @@ export default function LoginScreen() {
             {mode === 'up' && <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} />}
             <Field ref={emailRef} label="Email" value={email} onChangeText={setEmail} placeholder="you@example.com" autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} />
             <Field ref={passwordRef} label="Password" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry autoComplete="password" returnKeyType="go" onSubmitEditing={submit} />
+            {mode === 'up' && <Text className="-mt-1.5 mb-3 text-xs leading-4 text-muted">{PASSWORD_RULE}</Text>}
             {/* Below the fields, before either way in: Create account and Continue with Google both need it */}
             <Agree value={agreed} nudge={!!nudge && !agreed} onChange={(v) => { setAgreed(v); setNudge(false); }} />
             {!!error && <Text className="mb-3 text-sm text-owe">{error}</Text>}

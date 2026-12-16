@@ -7,6 +7,7 @@ import { useStore } from '@/store';
 import { supabase } from '@/infrastructure/supabase/client';
 import { setNewPassword, startRecovery } from '@/infrastructure/supabase/repositories/auth.repo';
 import { parseRecoveryUrl } from '@/core/auth/recovery';
+import { passwordProblem, PASSWORD_RULE } from '@/core/auth/password';
 import { Text } from '@/shared/components/Text';
 import { Banner, Button, Empty, Field, notify } from '@/shared/components/ui';
 import { useHydrated } from '@/shared/hooks/useHydrated';
@@ -36,7 +37,8 @@ export default function ResetPasswordScreen() {
 
   const save = async () => {
     setError('');
-    if (password.length < 8) { haptics.warn(); return setError('Use at least 8 characters'); }
+    const weak = passwordProblem(password);
+    if (weak) { haptics.warn(); return setError(weak); }
     if (password !== again) { haptics.warn(); return setError('The two passwords don’t match'); }
     setBusy(true);
     try {
@@ -63,6 +65,7 @@ export default function ResetPasswordScreen() {
     <ScrollView className="flex-1 bg-canvas" contentContainerClassName="mx-auto w-full max-w-md p-4" keyboardShouldPersistTaps="handled">
       <Text className="mb-4 text-sm text-muted">Choose a new password for your fracX account.</Text>
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+      <Text className="-mt-1.5 mb-3 text-xs leading-4 text-muted">{PASSWORD_RULE}</Text>
       <Field label="Repeat it" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
       {!!error && <Banner ok={false} text={error} />}
       <View className="mt-2"><Button title="Set new password" pending={busy && 'Saving…'} onPress={save} /></View>

@@ -8,6 +8,7 @@ import { Text } from '@/shared/components/Text';
 import { Avatar, Banner, Button, Card, Field, confirm, relDate } from '@/shared/components/ui';
 import { haptics } from '@/infrastructure/haptics';
 import { toast } from '@/shared/components/Toast';
+import { passwordProblem, PASSWORD_RULE } from '@/core/auth/password';
 
 /** Your picture, name, email and sync status. Changes show at once; in the cloud they upload behind, and roll back if that fails. */
 export function ProfileCard() {
@@ -115,7 +116,8 @@ export function ChangePassword({ plain }: { plain?: boolean } = {}) {
   const save = async () => {
     setMsg(null);
     if (needsCurrent && !current) { haptics.warn(); return setMsg({ ok: false, text: 'Enter your current password' }); }
-    if (password.length < 8) { haptics.warn(); return setMsg({ ok: false, text: 'Use at least 8 characters for the new password' }); }
+    const weak = passwordProblem(password);
+    if (weak) { haptics.warn(); return setMsg({ ok: false, text: weak }); }
     if (password !== again) { haptics.warn(); return setMsg({ ok: false, text: 'The new password and its confirmation don’t match' }); }
     setBusy(true);
     try {
@@ -137,6 +139,7 @@ export function ChangePassword({ plain }: { plain?: boolean } = {}) {
     <Wrap>
       {needsCurrent && <Field label="Current password" value={current} onChangeText={setCurrent} secureTextEntry autoComplete="current-password" />}
       <Field label="New password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+      <Text className="-mt-1.5 mb-3 text-xs leading-4 text-muted">{PASSWORD_RULE}</Text>
       <Field label="Confirm new password" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={save} />
       {msg && <Banner ok={msg.ok} text={msg.text} />}
       <Button variant="secondary" title="Change password" disabled={needsCurrent === null} pending={busy && 'Saving…'} onPress={save} />
