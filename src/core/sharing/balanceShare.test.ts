@@ -89,3 +89,18 @@ test('payees are the people the money goes to: their QR is the one to show', () 
   assert.deepEqual(sharePayees({ expenses: [bashPaid], settlements: [] }, [], 'me', 'friend', 'bash', 'NPR'), ['bash']);
   assert.deepEqual(sharePayees({ expenses: [], settlements: [] }, [], 'me', 'friend', 'bash', 'NPR'), []);
 });
+
+test('links show only the bills behind what is still owed, not everything from the start', () => {
+  const bill = (id: string, day: string, amt: number) => base({ id, groupId: null, description: id, date: `2026-12-${day}T09:00:00Z`, amount: amt, originalAmount: amt, payers: [{ userId: 'me', amount: amt }], splits: [{ userId: 'bash', amount: amt }] });
+  const paid = { id: 's', groupId: null, fromId: 'bash', toId: 'me', amount: 1000, currency: 'NPR' as const, method: 'Cash' as const, date: '2026-12-11' };
+  const d = { expenses: [bill('Old', '10', 1000), bill('Lunch', '12', 400), bill('Taxi', '13', 300)], settlements: [paid] };
+  const s = friendShare(d, [], users, 'me', 'bash', 'NPR');
+  assert.equal(s.people[1].net, -700);
+  assert.deepEqual(s.people[1].had.map((h) => h.title), ['Taxi', 'Lunch']);
+  // a part payment leaves the newest bills open; settled shows none
+  assert.deepEqual(friendShare({ ...d, settlements: [{ ...paid, amount: 1500 }] }, [], users, 'me', 'bash', 'NPR').people[1].had.map((h) => h.title), ['Taxi']);
+  assert.deepEqual(friendShare({ ...d, settlements: [{ ...paid, amount: 1700 }] }, [], users, 'me', 'bash', 'NPR').people[1].had, []);
+  // group link: same rule per person
+  const g = groupShare({ expenses: [tea], settlements: [{ ...paid, groupId: 'g', amount: 5500 }] }, group, users, 'me');
+  assert.deepEqual(g.people.map((p) => [p.name, p.had.length]), [['Sameer', 1], ['Sarad', 1], ['Bashistha', 0]]);
+});

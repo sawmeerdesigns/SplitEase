@@ -1,5 +1,6 @@
 import type { Currency, Expense, Group, Settlement, User } from '../types/index.ts';
 import { friendBalances, groupBalances, groupData, groupTransfers } from '../balances/balances.ts';
+import { pairwiseDebts } from '../debt-simplification/debtSimplifier.ts';
 import { allocate } from '../splitting/splitCalculator.ts';
 
 /**
@@ -65,16 +66,32 @@ export function personLines(e: Expense, userId: string, receipts?: string[]): Sh
 
 const newest = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
 
+/**
+ * The bills behind what's still open: newest first, until they add up to `owed` (payments clear the oldest
+ * bills first). Settled → none. `delta` is what a bill moved the balance, in the same sign as `owed`.
+ * If they never add up (simplified group debts, other currencies), every bill is kept.
+ */
+export function openBills(sorted: Expense[], owed: number, delta: (e: Expense) => number): Expense[] {
+  if (!owed) return [];
+  let sum = 0;
+  for (const [k, e] of sorted.entries()) {
+    sum += Math.sign(owed) * delta(e);
+    if (sum >= Math.abs(owed)) return sorted.slice(0, k + 1);
+  }
+  return sorted;
+}
+
 /** Whole group: every member's lines, net balance and the group's who-pays-whom list. `receipts` collects the bills' photos. */
 export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }, group: Group, users: User[], me: string, receipts?: string[]): BalanceShare {
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Someone';
   const { expenses } = groupData(d, group.id);
   const bal = groupBalances(d, group.id);
-  const people = group.memberIds.map((id) => ({
-    name: name(id),
-    net: bal[id] ?? 0,
-    had: [...expenses].sort(newest).flatMap((e) => personLines(e, id, receipts) ?? []).slice(0, MAX_EXPENSES),
-  }));
+  const sorted = [...expenses].sort(newest);
+  const people = group.memberIds.map((id) => {
+    const amt = (xs: { userId: string; amount: number }[]) => xs.find((x) => x.userId === id)?.amount ?? 0;
+    const open = openBills(sorted, bal[id] ?? 0, (e) => amt(e.payers) - amt(e.splits));
+    return { name: name(id), net: bal[id] ?? 0, had: open.flatMap((e) => personLines(e, id, receipts) ?? []).slice(0, MAX_EXPENSES) };
+  });
   return {
     v: 1, kind: 'group', title: group.name, sharer: name(me), currency: group.currency, groups: [],
     people,
@@ -84,14 +101,17 @@ export function groupShare(d: { expenses: Expense[]; settlements: Settlement[] }
 
 /**
  * You and one friend: the same total the Friends tab shows (all groups + non-group, in `display`), the
- * per-group parts, and every bill you were both in, item by item.
+ * per-group parts, and the bills you were both in that make up what's still open, item by item.
  */
 export function friendShare(d: { expenses: Expense[]; settlements: Settlement[] }, groups: Group[], users: User[], me: string, friendId: string, display: Currency, receipts?: string[]): BalanceShare {
   const name = (id: string) => users.find((u) => u.id === id)?.name ?? 'Someone';
   const f = friendBalances(d, groups, me, display)[friendId] ?? { total: 0, lines: [] };
   // every bill you were both in, group or not (in the link's currency, so the amounts add up as shown)
   const inIt = (e: Expense, id: string) => [...e.payers, ...e.splits].some((s) => s.userId === id);
-  const solo = d.expenses.filter((e) => !e.deletedAt && e.currency === display && inIt(e, friendId) && inIt(e, me)).sort(newest);
+  const both = d.expenses.filter((e) => !e.deletedAt && e.currency === display && inIt(e, friendId) && inIt(e, me)).sort(newest);
+  // what one bill moved between you two (+ = the friend owes you)
+  const owes = (e: Expense) => pairwiseDebts([e]).reduce((a, t) => a + (t.from === friendId && t.to === me ? t.amount : t.from === me && t.to === friendId ? -t.amount : 0), 0);
+  const solo = openBills(both, f.total, owes);
   const had = (id: string) => solo.flatMap((e) => personLines(e, id, receipts) ?? []).slice(0, MAX_EXPENSES);
   return {
     v: 1, kind: 'friend', title: `${name(me)} and ${name(friendId)}`, sharer: name(me), currency: display,
